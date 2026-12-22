@@ -2256,6 +2256,35 @@ fn create_widget_window(
         }
         return None;
     };
+    let mut desk_owner: Option<HWND> = None;
+    let mut scan_desk = unsafe { GetTopWindow(None) }.ok();
+    while let Some(dh) = scan_desk {
+        if !dh.0.is_null() && unsafe { IsWindowVisible(dh) }.as_bool() {
+            let dcls = window_class_name(dh);
+            if dcls == "Progman" || dcls == "WorkerW" {
+                let has_dv = unsafe {
+                    FindWindowExW(Some(dh), None, windows::core::w!("SHELLDLL_DefView"), None)
+                }.is_ok();
+                if has_dv {
+                    desk_owner = Some(dh);
+                    break;
+                }
+                if dcls == "Progman" && desk_owner.is_none() {
+                    desk_owner = Some(dh);
+                }
+            }
+        }
+        scan_desk = unsafe { GetWindow(dh, GW_HWNDNEXT) }.ok();
+    }
+    if let Some(owner_h) = desk_owner {
+        unsafe {
+            SetWindowLongPtrW(
+                hwnd,
+                windows::Win32::UI::WindowsAndMessaging::WINDOW_LONG_PTR_INDEX(-8),
+                owner_h.0 as isize,
+            );
+        }
+    }
     let exclude_peek: u32 = 1;
     let _ = unsafe {
         windows::Win32::Graphics::Dwm::DwmSetWindowAttribute(

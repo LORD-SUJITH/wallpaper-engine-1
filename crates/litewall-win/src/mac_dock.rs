@@ -431,7 +431,7 @@ unsafe extern "system" fn enum_windows_cb(hwnd: HWND, lparam: LPARAM) -> BOOL {
     let mut cls_buf = [0u16; 48];
     let clen = GetClassNameW(hwnd, &mut cls_buf) as usize;
     let cls = String::from_utf16_lossy(&cls_buf[..clen]);
-    if matches!(cls.as_str(), "Progman" | "WorkerW" | "Shell_TrayWnd" | "Windows.UI.Core.CoreWindow") {
+    if matches!(cls.as_str(), "Progman" | "WorkerW" | "Shell_TrayWnd" | "Windows.UI.Core.CoreWindow" | "CEF-OSC-WIDGET") {
         return BOOL(1);
     }
 
@@ -442,7 +442,7 @@ unsafe extern "system" fn enum_windows_cb(hwnd: HWND, lparam: LPARAM) -> BOOL {
             exe_name.as_str(),
             "textinputhost.exe" | "searchhost.exe" | "startmenuexperiencehost.exe"
                 | "shellexperiencehost.exe" | "lockapp.exe" | "wallpaperengine1.runtime.exe"
-                | "applicationframehost.exe"
+                | "applicationframehost.exe" | "nvidia overlay.exe"
         ) {
             return None;
         }
@@ -453,6 +453,8 @@ unsafe extern "system" fn enum_windows_cb(hwnd: HWND, lparam: LPARAM) -> BOOL {
             "Terminal".into()
         } else if stem.eq_ignore_ascii_case("wallpaperengine1") {
             "Wallpaper Engine".into()
+        } else if stem.eq_ignore_ascii_case("whatsapp.root") {
+            "WhatsApp".into()
         } else if stem.eq_ignore_ascii_case("explorer") {
             "File Explorer".into()
         } else {
@@ -570,6 +572,7 @@ struct DockInner {
     pinned_cache: Vec<DockItem>,
     pid_cache: HashMap<u32, Option<(String, String, String)>>,
     items: Vec<DockItem>,
+    extra_order: Vec<String>,
     icons: IconAtlas,
     label_fmt: Option<IDWriteTextFormat>,
     clock_fmt: Option<IDWriteTextFormat>,
@@ -619,6 +622,7 @@ impl DockInner {
             pinned_cache: Vec::new(),
             pid_cache: HashMap::with_capacity(64),
             items: Vec::new(),
+            extra_order: Vec::new(),
             icons: IconAtlas::new(),
             label_fmt: None,
             clock_fmt: None,
@@ -711,7 +715,7 @@ impl DockInner {
             item.scale = sc;
             item.bounce = bn;
             if let DockAction::App { match_exe, hwnd, .. } = &mut item.action {
-                if let Some(rw) = ctx.out.iter().find(|w| w.exe_name == *match_exe) {
+                if let Some(rw) = ctx.out.iter().find(|w| w.exe_name == *match_exe || (*match_exe == "whatsapp.exe" && w.exe_name == "whatsapp.root.exe") || (*match_exe == "blender.exe" && w.exe_name == "blender-launcher.exe")) {
                     item.running = true;
                     item.focused = rw.focused;
                     *hwnd = Some(rw.hwnd);
@@ -722,22 +726,37 @@ impl DockInner {
             list.push(item);
         }
 
-        let mut extras: Vec<DockItem> = Vec::new();
-        let mut seen_extra = HashSet::new();
+        let mut extra_map: HashMap<String, RunningWin> = HashMap::new();
         for rw in ctx.out {
-            if matched_exes.contains(&rw.exe_name) || !seen_extra.insert(rw.exe_name.clone()) { continue; }
+            if matched_exes.contains(&rw.exe_name) { continue; }
+            extra_map.entry(rw.exe_name.clone()).or_insert(rw);
+        }
+        self.extra_order.retain(|exe| extra_map.contains_key(exe));
+        let mut newly_opened: Vec<String> = extra_map
+            .keys()
+            .filter(|exe| !self.extra_order.contains(*exe))
+            .cloned()
+            .collect();
+        newly_opened.sort();
+        for exe in newly_opened {
+            self.extra_order.push(exe);
+        }
+        let mut extras: Vec<DockItem> = Vec::new();
+        for exe in &self.extra_order {
             if extras.len() >= 6 { break; }
-            sig = sig.wrapping_mul(31).wrapping_add(rw.hwnd.0 as usize as u64 ^ if rw.focused { 3 } else { 0 });
-            let (sc, bn) = find_springs(&rw.exe_path);
-            extras.push(DockItem {
-                name: rw.clean_name,
-                icon_path: rw.exe_path,
-                action: DockAction::Running { hwnd: rw.hwnd },
-                running: true,
-                focused: rw.focused,
-                scale: sc,
-                bounce: bn,
-            });
+            if let Some(rw) = extra_map.remove(exe) {
+                sig = sig.wrapping_mul(31).wrapping_add(rw.hwnd.0 as usize as u64 ^ if rw.focused { 3 } else { 0 });
+                let (sc, bn) = find_springs(&rw.exe_path);
+                extras.push(DockItem {
+                    name: rw.clean_name,
+                    icon_path: rw.exe_path,
+                    action: DockAction::Running { hwnd: rw.hwnd },
+                    running: true,
+                    focused: rw.focused,
+                    scale: sc,
+                    bounce: bn,
+                });
+            }
         }
         if !extras.is_empty() {
             list.push(DockItem { name: String::new(), icon_path: String::new(), action: DockAction::Divider, running: false, focused: false, scale: Spring::at(1.0), bounce: Spring::at(0.0) });
