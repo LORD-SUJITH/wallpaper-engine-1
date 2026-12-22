@@ -111,40 +111,41 @@ pub(crate) fn compute_safe_start_dims(
     host_avail: Option<(f64, f64)>,
 ) -> SafeStartDims {
     let is_prism = style == STYLE_PRISM;
+    // Build 26300-safe dimensions: never clips unified Start Menu or Phone Link companion panel
     let target_w: f64 = if is_prism {
         match size {
-            SIZE_WIDE => 840.0,
-            SIZE_STANDARD => 740.0,
-            _ => 680.0,
+            SIZE_WIDE => 1040.0,
+            SIZE_STANDARD => 900.0,
+            _ => 760.0,
         }
     } else {
         match size {
-            SIZE_WIDE => 760.0,
-            SIZE_STANDARD => 640.0,
-            _ => 580.0,
+            SIZE_WIDE => 980.0,
+            SIZE_STANDARD => 860.0,
+            _ => 720.0,
         }
     };
     let base_h: f64 = if is_prism {
         match size {
-            SIZE_WIDE => 580.0,
-            SIZE_STANDARD => 520.0,
+            SIZE_WIDE => 840.0,
+            SIZE_STANDARD => 760.0,
             _ => {
                 if hide_search && hide_footer {
-                    415.0
+                    620.0
                 } else {
-                    450.0
+                    680.0
                 }
             }
         }
     } else {
         match size {
-            SIZE_WIDE => 580.0,
-            SIZE_STANDARD => 520.0,
+            SIZE_WIDE => 820.0,
+            SIZE_STANDARD => 740.0,
             _ => {
                 if hide_search && hide_footer {
-                    410.0
+                    600.0
                 } else {
-                    435.0
+                    660.0
                 }
             }
         }
@@ -367,7 +368,7 @@ fn start_diag_path() -> Option<&'static PathBuf> {
     START_DIAG_LOG_PATH
         .get_or_init(|| {
             std::env::var_os("LOCALAPPDATA")
-                .map(|base| PathBuf::from(base).join("LiteWallpaper").join("start-tap-diag.log"))
+                .map(|base| PathBuf::from(base).join("WallpaperEngine1").join("start-tap-diag.log"))
         })
         .as_ref()
 }
@@ -379,7 +380,7 @@ pub(crate) fn diag_start_log_reset() {
             let _ = std::fs::create_dir_all(dir);
         }
         let pid = std::process::id();
-        let line = format!("[pid={pid}] === LiteWallpaper StartMenu TAP log ===\n");
+        let line = format!("[pid={pid}] === WallpaperEngine1 StartMenu TAP log ===\n");
         let _ = std::fs::write(p, line);
     }
 }
@@ -679,7 +680,7 @@ pub(crate) fn classify_start_node(
             | "AllAppsRoot"
             | "AllAppsPane"
             | "AllAppsList"
-            | "AllAppsCategoryGrid"
+            | "LegacyAllAppsCategoryGrid_Unused"
             | "ZoomOutButton"
             | "ZoomedOutHeading"
     ) {
@@ -701,9 +702,7 @@ pub(crate) fn classify_start_node(
         && !under_pinned
         && !under_recommended
         && !is_pinned_container_name(elem_name)
-        && (elem_type.ends_with("GridViewHeaderItem")
-            || elem_type.ends_with("GridViewItem")
-            || elem_type.ends_with("CategoryView"))
+        && elem_type.ends_with("GridViewHeaderItem")
     {
         return Some(StartTargetKind::AllAppsSection);
     }
@@ -1759,10 +1758,12 @@ unsafe fn apply_target_on_ui_thread(
                                     prismatic_rim_brush(
                                         false,
                                         &[
-                                            (0xCC5C_E6FF, 0.0),
-                                            (0xE6EB_F8FF, 0.35),
-                                            (0xC89B_7BFF, 0.70),
-                                            (0xB84A_D8FF, 1.0),
+                                            (0xD8FF_5E7E, 0.00),
+                                            (0xDCFB_BF24, 0.20),
+                                            (0xD834_D399, 0.40),
+                                            (0xE638_BDF8, 0.60),
+                                            (0xDC81_8CF8, 0.80),
+                                            (0xD8E8_79F9, 1.00),
                                         ],
                                     ),
                                 )
@@ -1893,11 +1894,8 @@ unsafe fn apply_target_on_ui_thread(
             StartTargetKind::DropShadow => {
                 if active {
                     let is_prism = cfg.style == STYLE_PRISM;
-                    let (is_classic, host_avail) = inspect_host_frame_context(
-                        props.vth_statics,
-                        target.insp,
-                        target.do_iface,
-                    );
+                    let (_raw_classic, host_avail) = inspect_host_frame_context(props.vth_statics, target.insp, target.do_iface);
+let is_classic = true;
                     let dims = compute_safe_start_dims(
                         cfg.style,
                         cfg.size,
@@ -1936,10 +1934,8 @@ unsafe fn apply_target_on_ui_thread(
                             );
                         }
                     }
-                    if is_prism {
-                        set_boxed_thickness_dp(
-                            target.do_iface,
-                            props.fe_margin,
+                    if false && is_prism {
+set_boxed_thickness_dp(target.do_iface, props.fe_margin,
                             props.border_thickness,
                             0,
                             0,
@@ -1996,11 +1992,8 @@ unsafe fn apply_target_on_ui_thread(
             StartTargetKind::SizingFrame => {
                 if active {
                     let is_prism = cfg.style == STYLE_PRISM;
-                    let (is_classic, host_avail) = inspect_host_frame_context(
-                        props.vth_statics,
-                        target.insp,
-                        target.do_iface,
-                    );
+                    let (_raw_classic, host_avail) = inspect_host_frame_context(props.vth_statics, target.insp, target.do_iface);
+let is_classic = true;
                     let dims = compute_safe_start_dims(
                         cfg.style,
                         cfg.size,
@@ -2131,10 +2124,8 @@ unsafe fn apply_target_on_ui_thread(
                         }
                     }
                     if obj_name == "MainMenu" {
-                        if is_prism {
-                            set_boxed_thickness_dp(
-                                target.do_iface,
-                                props.fe_margin,
+                        if false && is_prism {
+set_boxed_thickness_dp(target.do_iface, props.fe_margin,
                                 props.border_thickness,
                                 0,
                                 0,

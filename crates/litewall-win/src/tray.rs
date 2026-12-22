@@ -78,7 +78,7 @@ impl RuntimeTray {
         );
         self.icon.uCallbackMessage = TRAY_CALLBACK;
         self.icon.hIcon = crate::icon::load_app_icons(instance).1;
-        set_tip(&mut self.icon, "Lite Wallpaper \u{00b7} Open controls");
+        set_tip(&mut self.icon, "Wallpaper Engine 1.0 \u{00b7} Open controls");
         self.recreate();
     }
 
@@ -120,9 +120,9 @@ impl RuntimeTray {
         set_tip(
             &mut self.icon,
             if paused {
-                "Lite Wallpaper \u{00b7} Paused"
+                "Wallpaper Engine 1.0 \u{00b7} Paused"
             } else {
-                "Lite Wallpaper \u{00b7} Open controls"
+                "Wallpaper Engine 1.0 \u{00b7} Open controls"
             },
         );
         self.icon.uFlags =
@@ -139,7 +139,7 @@ impl RuntimeTray {
         if !self.registered || self.icon.hWnd.0.is_null() {
             return;
         }
-        let title = format!("Lite Wallpaper {version_short} is available");
+        let title = format!("Wallpaper Engine 1.0 {version_short} is available");
         let body = format_update_balloon(notes, details);
         set_wide_buf(&mut self.icon.szInfoTitle, &title);
         set_wide_buf(&mut self.icon.szInfo, &body);
@@ -197,7 +197,7 @@ impl RuntimeTray {
                 )
             };
         };
-        add("Open Lite Wallpaper", Action::Open, true);
+        add("Open Wallpaper Engine 1.0", Action::Open, true);
         add("Open App Wheel", Action::OpenWheel, true);
         if let Some(version) = update_version {
             add(
@@ -249,7 +249,7 @@ impl RuntimeTray {
         );
         let _ = unsafe { AppendMenuW(menu, MF_SEPARATOR, 0, windows::core::PCWSTR::null()) };
         add("Stop && restore", Action::Restore, true);
-        add("Exit Lite Wallpaper", Action::Exit, true);
+        add("Exit Wallpaper Engine 1.0", Action::Exit, true);
         let mut point = windows::Win32::Foundation::POINT::default();
         let _ = unsafe { GetCursorPos(&mut point) };
         unsafe {

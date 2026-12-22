@@ -1,10 +1,13 @@
 //! Windows platform layer. Unsafe API calls stay here; callers receive RAII
 //! handles, checked results and plain data.
 
+pub mod app_icons;
 pub mod coverage;
 pub mod d2d_shared;
 pub mod desktop;
+pub mod desktop_icons;
 pub mod dpi;
+pub mod drag_wheel;
 pub mod error;
 pub mod event_hooks;
 pub mod fileio;
@@ -13,13 +16,16 @@ pub mod hotkeys;
 pub mod icon;
 pub mod imaging;
 pub mod ipc;
+pub mod mac_dock;
 pub mod mapping;
 pub mod paths;
 pub mod process;
 pub mod qos;
 pub mod radial;
+pub mod search_hub;
 pub mod session;
 pub mod shell_icons;
+pub mod smart_hud;
 pub mod start_menu;
 pub mod startup_task;
 pub mod strings;

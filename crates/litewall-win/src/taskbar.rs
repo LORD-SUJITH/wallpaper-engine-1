@@ -3,7 +3,7 @@
 //! - Clear, Pill, Islands, Shelf, and Prism taskbar themes with configurable tint opacity
 //! - Edge-aware, DPI-scaled floating / rounded shape + top border toggle + solid-when-maximized
 //! - Fullscreen-aware suspension & clean exit recovery
-//! - Windows 11 XAML Diagnostics TAP bridge (`LiteWallpaper.TaskbarTap.dll` v5) with
+//! - Windows 11 XAML Diagnostics TAP bridge (`WallpaperEngine1.TaskbarTap.dll` v5) with
 //!   clean v3/v4 upgrade handoff, fast boot-retry attach, `SlotBusy` detection, and auto-restore.
 
 use crate::session::windows_build;
@@ -603,7 +603,7 @@ fn ensure_appcontainer_rx_acl(path: &Path) -> bool {
 fn find_canonical_tap_dll() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let dir = exe.parent()?;
-    for name in ["LiteWallpaper.TaskbarTap.dll", "litewall_taskbar_tap.dll"] {
+    for name in ["WallpaperEngine1.TaskbarTap.dll", "litewall_taskbar_tap.dll"] {
         let candidate = dir.join(name);
         if candidate.is_file() {
             return Some(candidate);
@@ -621,7 +621,7 @@ fn stage_versioned_tap_dll(canonical: &Path) -> Option<PathBuf> {
     std::fs::create_dir_all(&cache_dir).ok()?;
     let _ = ensure_appcontainer_rx_acl(&cache_dir);
 
-    let target_name = format!("LiteWallpaper.TaskbarTap.v{TAP_SHARED_VERSION}-{hash:016x}.dll");
+    let target_name = format!("WallpaperEngine1.TaskbarTap.v{TAP_SHARED_VERSION}-{hash:016x}.dll");
     let staged = cache_dir.join(&target_name);
     let need_write = match std::fs::metadata(&staged) {
         Ok(meta) => meta.len() != bytes.len() as u64,
@@ -645,7 +645,7 @@ fn stage_versioned_tap_dll(canonical: &Path) -> Option<PathBuf> {
         for entry in entries.flatten() {
             let p = entry.path();
             if p.file_name().and_then(|n| n.to_str()).is_some_and(|n| {
-                n.starts_with("LiteWallpaper.TaskbarTap.") && n.ends_with(".dll") && n != target_name
+                n.starts_with("WallpaperEngine1.TaskbarTap.") && n.ends_with(".dll") && n != target_name
             }) {
                 let _ = std::fs::remove_file(p);
             }
@@ -1227,7 +1227,7 @@ pub fn invoke_initialize_xaml_diagnostics_inproc(
 }
 
 /// Runs `InitializeXamlDiagnosticsEx` in a short-lived `--tap-inject` child of
-/// `LiteWallpaper.Runtime.exe` so `Windows.UI.Xaml.dll` and WinUI runtime state
+/// `WallpaperEngine1.Runtime.exe` so `Windows.UI.Xaml.dll` and WinUI runtime state
 /// are never pinned inside the long-lived background process.
 pub(crate) fn invoke_initialize_xaml_diagnostics(
     shell_pid: u32,
@@ -1254,8 +1254,8 @@ pub(crate) fn invoke_initialize_xaml_diagnostics(
         .file_name()
         .and_then(|n| n.to_str())
         .is_some_and(|n| {
-            n.eq_ignore_ascii_case("litewallpaper.runtime.exe")
-                || n.eq_ignore_ascii_case("litewallpaperruntime.exe")
+            n.eq_ignore_ascii_case("wallpaperengine1.runtime.exe")
+                || n.eq_ignore_ascii_case("wallpaperengine1runtime.exe")
         });
     if !is_runtime_exe {
         return invoke_initialize_xaml_diagnostics_inproc(
@@ -1805,7 +1805,7 @@ impl TaskbarController {
                     "Paused — another taskbar styler (e.g. Windhawk) is active".to_string()
                 }
                 TapStatus::DllMissing => {
-                    "LiteWallpaper.TaskbarTap.dll missing · fallback active".to_string()
+                    "WallpaperEngine1.TaskbarTap.dll missing · fallback active".to_string()
                 }
                 TapStatus::Pending => "Attaching to Windows 11 taskbar...".to_string(),
                 TapStatus::Failed(hr) => format!("Fallback active (HRESULT=0x{:08X})", hr as u32),

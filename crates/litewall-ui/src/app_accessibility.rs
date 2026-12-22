@@ -80,7 +80,7 @@ impl Accessible {
 
     fn name(_app: &App, widget: Option<&super::Widget>) -> String {
         match widget {
-            None => "Lite Wallpaper".into(),
+            None => "Wallpaper Engine 1.0".into(),
             Some(widget) => {
                 let mut name = if !widget.name.is_empty() {
                     widget.name.clone()

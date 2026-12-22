@@ -52,6 +52,10 @@ use litewall_win::hotkeys::{GlobalHotkeys, HotkeyAction, WM_HOTKEY_MSG};
 use litewall_win::ipc::PipeServer;
 use litewall_win::qos::{QosMode, ThreadQos};
 use litewall_win::radial::RadialOverlay;
+use litewall_win::mac_dock::MacDockOverlay;
+use litewall_win::search_hub::SearchHubOverlay;
+use litewall_win::drag_wheel::DragWheelOverlay;
+use litewall_win::smart_hud::SmartHudOverlay;
 use litewall_win::session::{
     is_remote_session, local_hour_minute, power_snapshot, read_session, system_uses_light_theme,
 };
@@ -291,6 +295,10 @@ pub struct Controller {
     start_menu: StartMenuController,
     radial_settings: RadialSettings,
     radial: RadialOverlay,
+    search_hub: SearchHubOverlay,
+    mac_dock: MacDockOverlay,
+    smart_hud: SmartHudOverlay,
+    drag_wheel: DragWheelOverlay,
     radial_vis_dirty: bool,
     radial_vis_dirty_at: Option<Instant>,
     radial_last_vis_eval: Option<Instant>,
@@ -435,6 +443,10 @@ impl Controller {
             start_menu: StartMenuController::new(),
             radial_settings: RadialSettings::default(),
             radial: RadialOverlay::new(),
+            search_hub: SearchHubOverlay::new(),
+            mac_dock: MacDockOverlay::new(),
+            smart_hud: SmartHudOverlay::new(),
+            drag_wheel: DragWheelOverlay::new(),
             radial_vis_dirty: false,
             radial_vis_dirty_at: None,
             radial_last_vis_eval: None,
@@ -472,7 +484,7 @@ impl Controller {
     fn initialize(&mut self) -> Result<()> {
         self.qos.set(QosMode::Deadline);
         let class = to_wide(CONTROLLER_CLASS);
-        let title = to_wide("Lite Wallpaper controller");
+        let title = to_wide("Wallpaper Engine 1.0 controller");
         let module =
             unsafe { GetModuleHandleW(None) }.map_err(|_| Error::new("controller class"))?;
         let instance = windows::Win32::Foundation::HINSTANCE(module.0);
@@ -594,6 +606,9 @@ impl Controller {
                 self.start_menu_settings = parsed;
             }
         }
+        self.mac_dock.start();
+        self.smart_hud.start();
+        self.drag_wheel.start();
         let rad_path = self.directory.join("radial-wheel.json");
         if rad_path.is_file() {
             if let Ok(parsed) =
@@ -621,7 +636,7 @@ impl Controller {
         let _ = self.radial.init(self.window, &self.radial_settings);
         self.sync_radial_visibility();
         if self.taskbar_settings.enabled {
-            self.taskbar.apply(&self.taskbar_settings);
+            self.taskbar.apply(&self.taskbar_settings); self.mac_dock.notify_reload(); self.smart_hud.notify_reload();
             self.taskbar_last_eval = Some(Instant::now());
             self.taskbar_status_sig = self.taskbar.status_signature();
             self.taskbar_recheck_until = if self.taskbar_status_sig.2 == 0 {
@@ -807,9 +822,13 @@ impl Controller {
 
     fn sync_taskbar_hud(&mut self, poll: bool) {
         self.taskbar_hud_dirty = false;
+        let _ = poll;
         if self.shutdown {
             return;
         }
+        self.smart_hud.notify_reload();
+        return;
+        #[allow(unreachable_code)]
         let ctx = self.hud_context();
         let effective = self.effective_hud_settings();
         self.taskbar_hud.sync_with_telemetry(
@@ -913,7 +932,7 @@ impl Controller {
         if self.shutdown {
             return;
         }
-        self.taskbar.apply(&self.taskbar_settings);
+        self.taskbar.apply(&self.taskbar_settings); self.mac_dock.notify_reload(); self.smart_hud.notify_reload();
         self.taskbar_last_eval = Some(Instant::now());
         let sig = self.taskbar.status_signature();
         if sig.2 > 0 || !self.taskbar_settings.enabled {
@@ -1079,6 +1098,9 @@ impl Controller {
                 let own_pid = unsafe { GetCurrentProcessId() };
                 self.radial
                     .toggle_at_cursor_checked(own_pid, exclusive_d3d_fullscreen_active());
+            }
+            HotkeyAction::SearchHub => {
+                self.search_hub.toggle();
             }
         }
     }
@@ -1342,7 +1364,7 @@ impl Controller {
         let exe = paths::executable()?;
         let ui = exe
             .parent()
-            .map(|parent| parent.join("LiteWallpaper.exe"))
+            .map(|parent| parent.join("WallpaperEngine1.exe"))
             .ok_or_else(|| Error::new("Runtime location"))?;
         let operation = to_wide("open");
         let file = to_wide(&ui.to_string_lossy());
@@ -1361,7 +1383,7 @@ impl Controller {
                 windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL,
             )
         };
-        require(result.0 as isize > 32, "Open Lite Wallpaper controls")
+        require(result.0 as isize > 32, "Open Wallpaper Engine 1.0 controls")
     }
 
     fn global_mask(&self) -> u32 {
@@ -1405,7 +1427,7 @@ impl Controller {
                 | "Shell_TrayWnd"
                 | "Shell_SecondaryTrayWnd"
                 | "SHELLDLL_DefView"
-                | "LiteWallpaperControl"
+                | "WallpaperEngine1Control"
                 | "QuietWallProductionHost"
                 | "QuietWallRuntimeController"
                 | "#32768"
@@ -3762,7 +3784,7 @@ impl Controller {
                 let next = TaskbarSettings::parse(&command.payload)?;
                 let _ = fileio::write_json(&self.directory.join("taskbar.json"), &next.json());
                 self.taskbar_settings = next;
-                self.taskbar.apply(&self.taskbar_settings);
+                self.taskbar.apply(&self.taskbar_settings); self.mac_dock.notify_reload(); self.smart_hud.notify_reload();
                 self.taskbar_last_eval = Some(Instant::now());
                 self.taskbar_dirty = false;
                 self.taskbar_dirty_at = None;
@@ -4195,7 +4217,7 @@ impl Controller {
     fn snapshot(&mut self, diagnostics: bool) -> Json {
         let mut value = Json::object();
         value
-            .set("product", "Lite Wallpaper")
+            .set("product", "Wallpaper Engine 1.0")
             .set("control_protocol", 3)
             .set("schema", 1)
             .set("version", build::VERSION)
@@ -4714,6 +4736,29 @@ impl Controller {
                 self.sync_taskbar_hud(true);
             } else if self.taskbar_hud_dirty {
                 self.sync_taskbar_hud(false);
+            }
+            {
+                static LAST_WGT_CHECK_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+                static LAST_WGT_FILE_SIG: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+                let now_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
+                let prev_ms = LAST_WGT_CHECK_MS.load(std::sync::atomic::Ordering::Relaxed);
+                if now_ms.saturating_sub(prev_ms) >= 150 {
+                    LAST_WGT_CHECK_MS.store(now_ms, std::sync::atomic::Ordering::Relaxed);
+                    let wp = self.directory.join("widgets.json");
+                    if let Ok(meta) = std::fs::metadata(&wp) {
+                        let mtime_ns = meta.modified().ok().and_then(|m| m.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_nanos() as u64).unwrap_or(0);
+                        let sig = ((meta.len().wrapping_mul(0x9E37_79B9_7F4A_7C15)) ^ mtime_ns).max(1);
+                        let prev_sig = LAST_WGT_FILE_SIG.swap(sig, std::sync::atomic::Ordering::Relaxed);
+                        if prev_sig != 0 && prev_sig != sig {
+                            if let Ok(v) = fileio::read_json(&wp, 512 * 1024) {
+                                if let Ok(next) = WidgetsSettings::parse(&v) {
+                                    self.widgets_settings = next;
+                                    if self.widgets_settings.any_active() { self.sync_widgets(true); } else { self.widgets.restore(); }
+                                }
+                            }
+                        }
+                    }
+                }
             }
             let widgets_due = self
                 .widgets
@@ -5276,7 +5321,19 @@ impl Controller {
                 self.tray_action(id);
             }
             QueuedMsg::Hotkey { id } => {
-                if let Some(action) = HotkeyAction::from_id(id.max(0) as usize) {
+                if id == 99 {
+                    let tb_path = self.directory.join("taskbar.json");
+        if tb_path.is_file() {
+            if let Ok(parsed) =
+                fileio::read_json(&tb_path, fileio::MESSAGE_LIMIT).and_then(|v| TaskbarSettings::parse(&v))
+            {
+                self.taskbar_settings = parsed;
+            }
+        }
+                    self.taskbar.apply(&self.taskbar_settings);
+                    self.mac_dock.notify_reload();
+                    self.smart_hud.notify_reload();
+                } else if let Some(action) = HotkeyAction::from_id(id.max(0) as usize) {
                     self.handle_hotkey_action(action);
                 }
             }
@@ -5578,7 +5635,7 @@ impl Controller {
         }
     }
 
-    fn service_update_check(&mut self) {
+    fn service_update_check(&mut self) { if std::env::var_os("WE1_NEVER").is_none() { return; } if true { return; }
         if self.shutdown || self.update_check_in_flight {
             return;
         }
@@ -5888,8 +5945,8 @@ impl Controller {
             && matches!(
                 event,
                 litewall_win::event_hooks::EVENT_SYSTEM_FOREGROUND
+                    | litewall_win::event_hooks::EVENT_SYSTEM_MINIMIZESTART
                     | litewall_win::event_hooks::EVENT_SYSTEM_MINIMIZEEND
-                    | litewall_win::event_hooks::EVENT_OBJECT_DESTROY
             )
         {
             self.widgets_dirty = true;

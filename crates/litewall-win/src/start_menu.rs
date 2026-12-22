@@ -1,5 +1,5 @@
 //! Windows 11 Start Menu Customizer via in-process XAML Diagnostics TAP
-//! (`LiteWallpaper.TaskbarTap.dll` started with `"start|<map>|<event>"`).
+//! (`WallpaperEngine1.TaskbarTap.dll` started with `"start|<map>|<event>"`).
 //! Gracefully reports unsupported on Windows 10 (`< 22000`) with zero errors.
 
 use crate::session::windows_build;
@@ -799,7 +799,7 @@ impl StartMenuController {
                 TapStatus::SlotBusy => {
                     "Paused — another Start Menu styler is active".to_string()
                 }
-                TapStatus::DllMissing => "LiteWallpaper.TaskbarTap.dll missing".to_string(),
+                TapStatus::DllMissing => "WallpaperEngine1.TaskbarTap.dll missing".to_string(),
                 TapStatus::Pending => "Waiting for Windows 11 Start Menu...".to_string(),
                 TapStatus::Failed(hr) => format!("Attach failed (HRESULT=0x{:08X})", hr as u32),
                 TapStatus::Disabled | TapStatus::NotNeeded => {

@@ -401,7 +401,7 @@ pub const RADIAL_EDGES: &[&str] = &["right", "left", "bottom-right", "top-right"
 pub const RADIAL_KINDS: &[&str] = &["app", "folder", "url", "action"];
 
 pub const SAFE_ACTIONS: &[&str] = &[
-    "thispc", "explorer", "browser", "terminal", "settings", "taskmgr", "drive_d", "notepad",
+    "thispc", "explorer", "browser", "terminal", "settings", "taskmgr", "drive_d", "nitrosense", "notepad",
     "calc", "litewall",
 ];
 
@@ -507,7 +507,7 @@ pub fn default_items() -> Vec<RadialItem> {
         RadialItem::new("thispc", "This PC", "action:thispc", "", "action"),
         RadialItem::new("browser", "Browser", "action:browser", "", "action"),
         RadialItem::new("taskmgr", "Task Manager", "action:taskmgr", "", "action"),
-        RadialItem::new("drive_d", "Drive D", "action:drive_d", "", "action"),
+        RadialItem::new("nitrosense", "NitroSense", "action:nitrosense", "", "action"),
         RadialItem::new("settings", "Settings", "action:settings", "", "action"),
     ]
 }
@@ -814,7 +814,7 @@ mod tests {
                 ("thispc", "This PC", "action:thispc"),
                 ("browser", "Browser", "action:browser"),
                 ("taskmgr", "Task Manager", "action:taskmgr"),
-                ("drive_d", "Drive D", "action:drive_d"),
+                ("nitrosense", "NitroSense", "action:nitrosense"),
                 ("settings", "Settings", "action:settings"),
             ]
         );

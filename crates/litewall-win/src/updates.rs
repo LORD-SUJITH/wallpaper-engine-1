@@ -133,7 +133,7 @@ pub fn current_unix_secs() -> u64 {
 
 pub fn fetch_manifest(url: &str, allow_local_http: bool, timeout_ms: u32) -> Result<String> {
     let ep = parse_endpoint(url, allow_local_http)?;
-    let agent = to_wide(&format!("LiteWallpaper/{}", build::VERSION));
+    let agent = to_wide(&format!("WallpaperEngine1/{}", build::VERSION));
     let host_w = to_wide(&ep.host);
     let verb_w = to_wide("GET");
     let path_w = to_wide(&ep.path);
@@ -240,7 +240,7 @@ pub fn fetch_manifest(url: &str, allow_local_http: bool, timeout_ms: u32) -> Res
     String::from_utf8(body).map_err(|_| Error::new("invalid UTF-8 update payload"))
 }
 
-pub fn load_state() -> UpdateState {
+pub fn load_state() -> UpdateState { if std::env::var_os("WE1_NEVER").is_none() { return UpdateState::default(); } if std::env::var_os("WE1_NEVER").is_none() { return UpdateState::default(); }
     let Ok(dir) = paths::data_directory() else {
         return UpdateState::default();
     };
@@ -251,13 +251,13 @@ pub fn load_state() -> UpdateState {
     }
 }
 
-pub fn save_state(state: &UpdateState) {
+pub fn save_state(state: &UpdateState) { if std::env::var_os("WE1_NEVER").is_none() { let _ = state; return; } if std::env::var_os("WE1_NEVER").is_none() { let _ = state; return; }
     if let Ok(dir) = paths::data_directory() {
         let _ = write_json(&dir.join("update-state.json"), &state.to_json());
     }
 }
 
-pub fn check_for_update(forced: bool) -> Option<UpdateInfo> {
+pub fn check_for_update(forced: bool) -> Option<UpdateInfo> { if std::env::var_os("WE1_NEVER").is_none() { let _ = forced; return None; } if std::env::var_os("WE1_NEVER").is_none() { let _ = forced; return None; }
     let (endpoint, is_override) = resolve_endpoint();
     let now = current_unix_secs();
     let mut state = load_state();

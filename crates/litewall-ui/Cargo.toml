@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 
 [[bin]]
-name = "LiteWallpaper"
+name = "WallpaperEngine1"
 path = "src/main.rs"
 
 [dependencies]

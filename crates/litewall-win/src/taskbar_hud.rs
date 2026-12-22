@@ -1422,7 +1422,7 @@ fn create_hud_window() -> Option<HWND> {
     if atom == 0 && crate::error::last_error() != 1410 {
         return None;
     }
-    let title = to_wide("Lite Wallpaper Taskbar Stats");
+    let title = to_wide("Wallpaper Engine 1.0 Taskbar Stats");
     unsafe {
         CreateWindowExW(
             WS_EX_LAYERED

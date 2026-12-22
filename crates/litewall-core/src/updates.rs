@@ -147,7 +147,7 @@ fn truncate_clean(text: &str, max_chars: usize) -> String {
 fn is_version_only_heading(cleaned: &str) -> bool {
     let lower = cleaned.trim().to_ascii_lowercase();
     let rest = lower
-        .strip_prefix("lite wallpaper")
+        .strip_prefix("wallpaper engine 1.0").or_else(|| lower.strip_prefix("lite wallpaper"))
         .unwrap_or(lower.as_str())
         .trim_start_matches([' ', '-', '—', ':', 'v']);
     !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit() || c == '.')
@@ -364,16 +364,16 @@ mod tests {
 
     #[test]
     fn cloudflare_and_github_manifests_parse_safely() {
-        let cf = r####"{"version":"2.2.0","url":"https://github.com/HM-dev3/lite-wallpaper/releases/latest","notes":"### Performance update\nFaster shader load"}"####;
+        let cf = r####"{"version":"2.2.0","url":"https://github.com/local/wallpaper-engine-1/releases/latest","notes":"### Performance update\nFaster shader load"}"####;
         let info = parse_release_manifest(cf).expect("cf manifest");
         assert_eq!(info.version, "2.2.0");
         assert_eq!(
             info.url,
-            "https://github.com/HM-dev3/lite-wallpaper/releases/latest"
+            "https://github.com/local/wallpaper-engine-1/releases/latest"
         );
         assert_eq!(info.notes, "Performance update");
 
-        let gh = r#"{"tag_name":"v3.0.0","html_url":"https://github.com/HM-dev3/lite-wallpaper/releases/tag/v3.0.0","body":"\uFEFF## Lite Wallpaper 3.0.0\nAdaptive CPU Engine, Glass Taskbar, 31 Widgets & Smooth Crossfade!\n\n### Highlights\n- **Adaptive Engine:** Auto-scales GPU/CPU budget on older laptops.\n- **Smooth Crossfade:** Hardware transition between wallpapers (#9).\n- `LiteWallpaper-3.0.0-Setup.exe` — Windows installer\n- See [CHANGELOG.md](https://github.com/HM-dev3/lite-wallpaper/blob/main/CHANGELOG.md) for more.","draft":false,"prerelease":false}"#;
+        let gh = r#"{"tag_name":"v3.0.0","html_url":"https://github.com/local/wallpaper-engine-1/releases/tag/v3.0.0","body":"\uFEFF## Wallpaper Engine 1.0 3.0.0\nAdaptive CPU Engine, Glass Taskbar, 31 Widgets & Smooth Crossfade!\n\n### Highlights\n- **Adaptive Engine:** Auto-scales GPU/CPU budget on older laptops.\n- **Smooth Crossfade:** Hardware transition between wallpapers (#9).\n- `WallpaperEngine1-3.0.0-Setup.exe` — Windows installer\n- See [CHANGELOG.md](https://github.com/local/wallpaper-engine-1/blob/main/CHANGELOG.md) for more.","draft":false,"prerelease":false}"#;
         let info_gh = parse_release_manifest(gh).expect("gh manifest");
         assert_eq!(info_gh.version, "3.0.0");
         assert_eq!(
@@ -393,7 +393,7 @@ mod tests {
         let unsafe_url = r#"{"version":"2.9.0","url":"http://127.0.0.1/evil.exe"}"#;
         assert!(parse_release_manifest(unsafe_url).is_none());
 
-        let draft = r#"{"tag_name":"v2.9.0","html_url":"https://github.com/HM-dev3/lite-wallpaper/releases","draft":true}"#;
+        let draft = r#"{"tag_name":"v2.9.0","html_url":"https://github.com/local/wallpaper-engine-1/releases","draft":true}"#;
         assert!(parse_release_manifest(draft).is_none());
     }
 
@@ -404,7 +404,7 @@ mod tests {
             last_notified_version: "2.2.0".into(),
             available: Some(UpdateInfo {
                 version: "2.2.0".into(),
-                url: "https://github.com/HM-dev3/lite-wallpaper/releases/latest".into(),
+                url: "https://github.com/local/wallpaper-engine-1/releases/latest".into(),
                 notes: "New release".into(),
                 details: vec![
                     "Smooth crossfade transitions".into(),

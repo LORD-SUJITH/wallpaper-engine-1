@@ -25,7 +25,7 @@ fn init_data_directory() -> Result<PathBuf> {
     const APPMODEL_ERROR_NO_PACKAGE: u32 = 15700;
     if package.0 != APPMODEL_ERROR_NO_PACKAGE {
         return Err(Error::new(
-            "Launch installed Lite Wallpaper from Windows outside another app package",
+            "Launch installed Wallpaper Engine 1.0 from Windows outside another app package",
         ));
     }
     let mut buffer = vec![0u16; 32768];
@@ -39,7 +39,7 @@ fn init_data_directory() -> Result<PathBuf> {
     require(size != 0 && size < buffer.len() as u32, "LOCALAPPDATA")?;
     buffer.truncate(size as usize);
     let local = PathBuf::from(String::from_utf16_lossy(&buffer));
-    let result = local.join("LiteWallpaper");
+    let result = local.join("WallpaperEngine1");
     std::fs::create_dir_all(&result)
         .map_err(|_| win32_error("Restore directory", crate::error::last_error()))?;
     // Directories can resolve normally while new files are redirected. A
@@ -93,7 +93,7 @@ fn init_data_directory() -> Result<PathBuf> {
         std::path::absolute(&probe).map_err(|_| Error::new("Resolved restore directory"))?;
     if !eq_ignore_case(&actual, &expected.to_string_lossy()) {
         return Err(Error::new(
-            "Restore directory is redirected; launch Lite Wallpaper from Windows File Explorer",
+            "Restore directory is redirected; launch Wallpaper Engine 1.0 from Windows File Explorer",
         ));
     }
     // Migrate a valid legacy selection once; leave all historical data intact.
@@ -118,7 +118,7 @@ pub fn data_directory() -> Result<PathBuf> {
 }
 
 pub fn poster_directory() -> Result<PathBuf> {
-    known_folder_pictures().map(|path| path.join("LiteWallpaper"))
+    known_folder_pictures().map(|path| path.join("WallpaperEngine1"))
 }
 
 fn known_folder_pictures() -> Result<PathBuf> {
@@ -195,7 +195,7 @@ pub fn sibling_runtime() -> Result<PathBuf> {
     let dir = exe
         .parent()
         .ok_or_else(|| Error::new("Runtime directory missing"))?;
-    for name in ["LiteWallpaper.Runtime.exe", "LiteWallpaperRuntime.exe"] {
+    for name in ["WallpaperEngine1.Runtime.exe", "WallpaperEngine1Runtime.exe"] {
         let candidate = dir.join(name);
         if candidate.is_file() {
             return Ok(candidate);

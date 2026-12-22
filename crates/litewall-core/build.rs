@@ -35,12 +35,12 @@ fn main() {
         .unwrap_or_else(|_| "3.0.0".into());
     let commit =
         std::env::var("LITEWALL_COMMIT").unwrap_or_else(|_| git(&["rev-parse", "HEAD"], &root));
-    let mut author = String::from("Hasib (@HM-dev3)");
-    let mut copyright = String::from("Copyright (c) 2026 Hasib (HM-dev3)");
-    let mut repository = String::from("https://github.com/HM-dev3/lite-wallpaper");
-    let mut support = String::from("https://github.com/HM-dev3/lite-wallpaper/issues");
+    let mut author = String::from("Local Build");
+    let mut copyright = String::from("Personal Offline Build");
+    let mut repository = String::from("");
+    let mut support = String::from("");
     let mut update_url =
-        String::from("https://api.github.com/repos/HM-dev3/lite-wallpaper/releases/latest");
+        String::from("");
     if let Ok(text) = fs::read_to_string(root.join("release/identity.json")) {
         // Minimal extraction: the file is tiny, stable JSON written by the owner.
         if let Some(value) = json_string(&text, "author") {

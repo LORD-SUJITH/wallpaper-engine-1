@@ -26,9 +26,9 @@ fn main() {
         .filter(|output| output.status.success())
         .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_string())
         .unwrap_or_default();
-    let author = std::env::var("LITEWALL_AUTHOR").unwrap_or_else(|_| "Hasib (@HM-dev3)".into());
+    let author = std::env::var("LITEWALL_AUTHOR").unwrap_or_else(|_| "Local Build".into());
     let copyright = std::env::var("LITEWALL_COPYRIGHT")
-        .unwrap_or_else(|_| "Copyright (c) 2026 Hasib (HM-dev3)".into());
+        .unwrap_or_else(|_| "Personal Offline Build".into());
     let out = PathBuf::from(std::env::var("OUT_DIR").unwrap());
     let rc = out.join("version.rc");
     let text = format!(
@@ -43,16 +43,16 @@ fn main() {
           BEGIN\r\n\
            BLOCK \"040904B0\"\r\n\
            BEGIN\r\n\
-            VALUE \"FileDescription\", \"Lite Wallpaper Explorer Taskbar Helper\\0\"\r\n\
-            VALUE \"ProductName\", \"Lite Wallpaper\\0\"\r\n\
+            VALUE \"FileDescription\", \"Wallpaper Engine 1.0 Explorer Taskbar Helper\\0\"\r\n\
+            VALUE \"ProductName\", \"Wallpaper Engine 1.0\\0\"\r\n\
             VALUE \"ProductVersion\", \"{version}\\0\"\r\n\
             VALUE \"FileVersion\", \"{version}\\0\"\r\n\
             VALUE \"CompanyName\", \"{author}\\0\"\r\n\
             VALUE \"LegalCopyright\", \"{copyright}\\0\"\r\n\
             VALUE \"BuildCommit\", \"{commit}\\0\"\r\n\
             VALUE \"ReleaseChannel\", \"release\\0\"\r\n\
-            VALUE \"InternalName\", \"LiteWallpaper.TaskbarTap\\0\"\r\n\
-            VALUE \"OriginalFilename\", \"LiteWallpaper.TaskbarTap.dll\\0\"\r\n\
+            VALUE \"InternalName\", \"WallpaperEngine1.TaskbarTap\\0\"\r\n\
+            VALUE \"OriginalFilename\", \"WallpaperEngine1.TaskbarTap.dll\\0\"\r\n\
            END\r\n\
           END\r\n\
           BLOCK \"VarFileInfo\"\r\n\

@@ -78,7 +78,7 @@ fn not_running_status() -> Json {
         .set("decoder_count", 0)
         .set("version", build::VERSION)
         .set("build", build::metadata())
-        .set("product", "Lite Wallpaper")
+        .set("product", "Wallpaper Engine 1.0")
         .set("control_protocol", 3)
         .set("windows_build", f64::from(session::windows_build()));
     if let Ok(directory) = paths::data_directory() {
@@ -113,7 +113,7 @@ fn not_running_status() -> Json {
             .set("last_exit", exit)
             .set(
                 "last_exit_guidance",
-                "Lite Wallpaper stopped after a terminal media failure. Open Lite Wallpaper and press Apply, or run LiteWallpaper.Runtime --start, to relaunch playback.",
+                "Wallpaper Engine 1.0 stopped after a terminal media failure. Open Wallpaper Engine 1.0 and press Apply, or run WallpaperEngine1.Runtime --start, to relaunch playback.",
             );
     }
     value
@@ -129,7 +129,7 @@ fn load_json_file(path: &str) -> Result<Json> {
 fn run_cli(args: Vec<String>) -> Result<i32> {
     let command = command_from_args(&args, load_json_file)?;
     if command.verb == "help" {
-        println!("Lite Wallpaper beta: --set-video LOCAL.mp4 --poster FRAME.png [--fit fill|fit|stretch] [--run-for 1..3600]\n--set-image IMAGE | --start | --pause | --resume | --stop | --restore | --status | --diagnostics | --fix-fit\n--fix-fit sets the Windows wallpaper fit to Fill when a global Span fit blocks motion (it changes the fit for all displays).");
+        println!("Wallpaper Engine 1.0 beta: --set-video LOCAL.mp4 --poster FRAME.png [--fit fill|fit|stretch] [--run-for 1..3600]\n--set-image IMAGE | --start | --pause | --resume | --stop | --restore | --status | --diagnostics | --fix-fit\n--fix-fit sets the Windows wallpaper fit to Fill when a global Span fit blocks motion (it changes the fit for all displays).");
         return Ok(0);
     }
     if matches!(
@@ -366,7 +366,7 @@ fn run_cli(args: Vec<String>) -> Result<i32> {
             .set("state", "fit-changed")
             .set(
                 "guidance",
-                "Windows wallpaper fit is now Fill. Open Lite Wallpaper and press Apply to start motion.",
+                "Windows wallpaper fit is now Fill. Open Wallpaper Engine 1.0 and press Apply to start motion.",
             );
         print_json(&value);
         return Ok(0);
@@ -516,7 +516,7 @@ fn main() {
             if autostart {
                 record_autostart("error", error.message());
             }
-            eprintln!("Lite Wallpaper: {error}");
+            eprintln!("Wallpaper Engine 1.0: {error}");
             std::process::exit(2);
         }
     }

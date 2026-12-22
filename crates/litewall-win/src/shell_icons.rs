@@ -129,6 +129,17 @@ pub fn resolve_icon_source(item: &RadialItem) -> Option<String> {
         let action = item.target.strip_prefix("action:").unwrap_or(&item.target);
         return match action {
             "thispc" | "explorer" => Some(format!(r"{sys}\explorer.exe")),
+            "nitrosense" => {
+                let candidates = [
+                    r"C:\Program Files\Acer\NitroSense\NitroSense.exe",
+                    r"C:\Program Files (x86)\Acer\NitroSense\NitroSense.exe",
+                ];
+                candidates
+                    .iter()
+                    .find(|p| std::path::Path::new(p).exists())
+                    .map(|p| (*p).to_string())
+                    .or_else(|| Some(format!(r"{sys}\Taskmgr.exe")))
+            }
             "drive_d" => {
                 if std::path::Path::new(r"D:\").exists() {
                     Some(r"D:\".to_string())
@@ -163,7 +174,7 @@ pub fn resolve_icon_source(item: &RadialItem) -> Option<String> {
             "litewall" => std::env::current_exe().ok().map(|exe| {
                 let ui = exe
                     .parent()
-                    .map(|p| p.join("LiteWallpaper.exe"))
+                    .map(|p| p.join("WallpaperEngine1.exe"))
                     .filter(|p| p.is_file())
                     .unwrap_or(exe);
                 ui.to_string_lossy().to_string()
@@ -531,6 +542,15 @@ pub fn launch_radial_item(item: &RadialItem, owner_hwnd: HWND) -> Result<RadialL
                         "open",
                         &format!(r"{sys}\explorer.exe"),
                         "shell:MyComputerFolder",
+                    )?;
+                    Ok(RadialLaunchOutcome::Launched)
+                }
+                "nitrosense" => {
+                    shell_open(
+                        owner_hwnd,
+                        "open",
+                        &format!(r"{sys}\explorer.exe"),
+                        r"shell:AppsFolder\ULICTekInc.NitroSenseforNotebook_nt9dgb7efx6bt!NitroSense",
                     )?;
                     Ok(RadialLaunchOutcome::Launched)
                 }

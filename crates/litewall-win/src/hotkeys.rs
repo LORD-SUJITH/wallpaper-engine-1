@@ -21,6 +21,7 @@ pub enum HotkeyAction {
     NextWallpaper = 3,
     PrevWallpaper = 4,
     RadialMenu = 5,
+    SearchHub = 6,
 }
 
 impl HotkeyAction {
@@ -31,6 +32,7 @@ impl HotkeyAction {
             3 => Some(Self::NextWallpaper),
             4 => Some(Self::PrevWallpaper),
             5 => Some(Self::RadialMenu),
+            6 | 7 => Some(Self::SearchHub),
             _ => None,
         }
     }
@@ -42,6 +44,7 @@ impl HotkeyAction {
             "next" => Some(Self::NextWallpaper),
             "previous" | "prev" => Some(Self::PrevWallpaper),
             "radial" | "wheel" | "radial-menu" | "launcher" => Some(Self::RadialMenu),
+            "search" | "search-hub" | "spotlight" => Some(Self::SearchHub),
             _ => None,
         }
     }
@@ -53,6 +56,7 @@ impl HotkeyAction {
             Self::NextWallpaper => "Ctrl+Alt+Right",
             Self::PrevWallpaper => "Ctrl+Alt+Left",
             Self::RadialMenu => "Ctrl+Alt+Space",
+            Self::SearchHub => "Ctrl+Shift+Space",
         }
     }
 }
@@ -98,6 +102,8 @@ pub fn mods_from_binding(b: &HotkeyBinding) -> HOT_KEY_MODIFIERS {
 pub struct GlobalHotkeys {
     hwnd: HWND,
     registered: [bool; 5],
+    search_registered: bool,
+    search_alt_registered: bool,
     applied_specs: [String; 5],
 }
 
@@ -112,6 +118,8 @@ impl GlobalHotkeys {
         Self {
             hwnd: HWND::default(),
             registered: [false; 5],
+            search_registered: false,
+            search_alt_registered: false,
             applied_specs: [
                 HotkeyAction::PauseResume.label().into(),
                 HotkeyAction::MuteToggle.label().into(),
@@ -186,6 +194,7 @@ impl GlobalHotkeys {
         if self.hwnd == hwnd
             && self.applied_specs == effective
             && self.registered == wants
+            && self.search_registered
         {
             return;
         }
@@ -229,6 +238,7 @@ impl GlobalHotkeys {
                 None => false,
             };
         }
+        self.search_registered = unsafe { RegisterHotKey(Some(hwnd), HotkeyAction::SearchHub as i32, HOT_KEY_MODIFIERS(MOD_CONTROL.0 | MOD_SHIFT.0 | MOD_NOREPEAT.0), 0x20) }.is_ok() || unsafe { RegisterHotKey(Some(hwnd), HotkeyAction::SearchHub as i32, HOT_KEY_MODIFIERS(MOD_CONTROL.0 | MOD_ALT.0 | MOD_NOREPEAT.0), 0x53) }.is_ok();
         self.applied_specs = effective;
     }
 
@@ -251,6 +261,7 @@ impl GlobalHotkeys {
                 self.registered[idx] = false;
             }
         }
+        if self.search_registered { unsafe { let _ = UnregisterHotKey(Some(self.hwnd), 6); } self.search_registered = false; } if self.search_alt_registered { unsafe { let _ = UnregisterHotKey(Some(self.hwnd), 7); } self.search_alt_registered = false; }
         self.hwnd = HWND::default();
     }
 

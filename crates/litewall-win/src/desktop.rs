@@ -825,7 +825,7 @@ impl DesktopHost {
                 controller,
                 identity,
             };
-            let title = to_wide("Lite Wallpaper wallpaper");
+            let title = to_wide("Wallpaper Engine 1.0 wallpaper");
             let module = unsafe { GetModuleHandleW(None).map_err(|_| Error::new("host class"))? };
             unsafe { SetLastError(WIN32_ERROR(0)) };
             unsafe {
@@ -1076,7 +1076,7 @@ pub fn observe_foreground(window: HWND, bounds: RECT, runtime_pid: u32) -> Foreg
         "Shell_TrayWnd",
         "Shell_SecondaryTrayWnd",
         "SHELLDLL_DefView",
-        "LiteWallpaperControl",
+        "WallpaperEngine1Control",
         "QuietWallProductionHost",
         "QuietWallRuntimeController",
         "#32768",
@@ -1186,7 +1186,7 @@ pub fn is_remote_session() -> bool {
 
 /// The class/proc used by the UI process, exported so the runtime's foreground
 /// filter and the control app cannot drift.
-pub const CONTROL_CLASS: &str = "LiteWallpaperControl";
+pub const CONTROL_CLASS: &str = "WallpaperEngine1Control";
 pub const CONTROLLER_CLASS: &str = "QuietWallRuntimeController";
 
 #[cfg(test)]

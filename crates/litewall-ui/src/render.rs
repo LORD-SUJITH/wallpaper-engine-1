@@ -6,7 +6,142 @@ use crate::layout::{
 use litewall_core::speed::speed_fraction;
 use litewall_core::widgets::WIDGET_ACCENT_PRESETS;
 use litewall_win::imaging::Still;
+use std::cell::Cell;
 use std::sync::Arc;
+
+thread_local! {
+    static UI_THEME: Cell<u8> = const { Cell::new(0) };
+    static UI_ACCENT: Cell<u32> = const { Cell::new(0x60A5FA) };
+    static MOTION_HOVER: Cell<f32> = const { Cell::new(0.0) };
+    static MOTION_PRESS: Cell<f32> = const { Cell::new(0.0) };
+}
+
+pub fn set_ui_theme(theme: u8, accent: u32) {
+    UI_THEME.with(|c| c.set(theme));
+    UI_ACCENT.with(|c| c.set(accent));
+}
+
+pub fn set_motion_state(hover_t: f32, press_t: f32) {
+    MOTION_HOVER.with(|c| c.set(hover_t.clamp(0.0, 1.0)));
+    MOTION_PRESS.with(|c| c.set(press_t.clamp(0.0, 1.0)));
+}
+
+#[derive(Clone, Copy)]
+struct UiPalette {
+    bg: u32,
+    sidebar_bg: u32,
+    well: u32,
+    surface_lo: u32,
+    surface: u32,
+    surface_top: u32,
+    surface_hi: u32,
+    surface_active: u32,
+    line_soft: u32,
+    line: u32,
+    line_lit: u32,
+    faint: u32,
+    muted: u32,
+    text2: u32,
+    text: u32,
+}
+
+fn mix_rgb(base: u32, tint: u32, k: f32) -> u32 {
+    let ch = |sh: u32| -> u32 {
+        let a = ((base >> sh) & 0xFF) as f32;
+        let b = ((tint >> sh) & 0xFF) as f32;
+        (a * (1.0 - k) + b * k).clamp(0.0, 255.0) as u32
+    };
+    (ch(16) << 16) | (ch(8) << 8) | ch(0)
+}
+
+fn ui_pal() -> UiPalette {
+    match UI_THEME.with(|c| c.get()) {
+        // 1: Nitro Carbon (strictly same-hue dark carbon-crimson ramp + vivid red accent)
+        1 => UiPalette {
+            bg: 0x090204,
+            sidebar_bg: 0x0E0406,
+            well: 0x080506,
+            surface_lo: 0x140C0E,
+            surface: 0x17070B,
+            surface_top: 0x221519,
+            surface_hi: 0x2B1A1F,
+            surface_active: 0x382026,
+            line_soft: 0x29181C,
+            line: 0x3C2228,
+            line_lit: 0x6E343E,
+            faint: 0x6F575C,
+            muted: 0x9C8388,
+            text2: 0xCBB7BB,
+            text: 0xFAF4F5,
+        },
+        // 2: Adaptive Mica (every surface shade derived from live Windows DWM accent hue)
+        2 => {
+            let acc = UI_ACCENT.with(|c| c.get());
+            UiPalette {
+                bg: mix_rgb(0x090B0E, acc, 0.08),
+                sidebar_bg: mix_rgb(0x0D1015, acc, 0.10),
+                well: mix_rgb(0x07090C, acc, 0.06),
+                surface_lo: mix_rgb(0x11151C, acc, 0.11),
+                surface: mix_rgb(0x161B24, acc, 0.13),
+                surface_top: mix_rgb(0x1D2430, acc, 0.15),
+                surface_hi: mix_rgb(0x252E3D, acc, 0.18),
+                surface_active: mix_rgb(0x2E3A4D, acc, 0.24),
+                line_soft: mix_rgb(0x1D2430, acc, 0.18),
+                line: mix_rgb(0x2B3547, acc, 0.24),
+                line_lit: mix_rgb(0x465875, acc, 0.38),
+                faint: mix_rgb(0x636E7E, acc, 0.16),
+                muted: mix_rgb(0x8D9AA8, acc, 0.14),
+                text2: mix_rgb(0xC2CDD9, acc, 0.10),
+                text: 0xF5F8FC,
+            }
+        }
+        // 3: Optical Prism (deep crystal sapphire glass + rainbow caustic accents)
+        3 => UiPalette {
+            bg: 0x070A12,
+            sidebar_bg: 0x0B101C,
+            well: 0x05080F,
+            surface_lo: 0x0F1626,
+            surface: 0x141D31,
+            surface_top: 0x1B2742,
+            surface_hi: 0x223254,
+            surface_active: 0x2A3E68,
+            line_soft: 0x1B2945,
+            line: 0x293E66,
+            line_lit: 0x4C74B8,
+            faint: 0x5B6E91,
+            muted: 0x8CA0C4,
+            text2: 0xC4D2EC,
+            text: 0xF8FAFC,
+        },
+        // 0: Obsidian (crisp neutral dark obsidian, zero purple cast)
+        _ => UiPalette {
+            bg: 0x050506,
+            sidebar_bg: 0x09090B,
+            well: 0x07080A,
+            surface_lo: 0x111317,
+            surface: 0x111113,
+            surface_top: 0x1D2129,
+            surface_hi: 0x242933,
+            surface_active: 0x2E3440,
+            line_soft: 0x1D2027,
+            line: 0x2A2F39,
+            line_lit: 0x454D5D,
+            faint: 0x5E6573,
+            muted: 0x8C93A1,
+            text2: 0xC2C8D2,
+            text: 0xF5F6F8,
+        },
+    }
+}
+
+fn active_accent() -> u32 {
+    match UI_THEME.with(|c| c.get()) {
+        1 => 0xFF1E32,
+        2 => UI_ACCENT.with(|c| c.get()),
+        3 => 0x38BDF8,
+        _ => WHITE,
+    }
+}
 
 use crate::social_links::{SocialLink, SocialPlatform, WallpaperSource};
 
@@ -572,15 +707,17 @@ fn switch_control(c: &mut Canvas, r: Rect, on: bool, enabled: bool) {
 pub fn shell(c: &mut Canvas, s: &Scene, v: &View) {
     // Deep pure obsidian canvas + directional top-left sunlight key-light wash
     c.fill(Rect::new(0.0, 0.0, s.width, s.height), BG, 0.0);
+    let theme_wash = active_accent();
+    let wash_a = if UI_THEME.with(|c| c.get()) == 0 { 0.065 } else { 0.11 };
     c.fill_radial_light(
         Rect::new(0.0, 0.0, s.width, s.footer_y),
         140.0,
         24.0,
         s.width * 0.72,
         s.footer_y * 0.85,
-        (WHITE, 0.065),
-        (WHITE, 0.018),
-        (WHITE, 0.0),
+        (theme_wash, wash_a),
+        (theme_wash, wash_a * 0.30),
+        (theme_wash, 0.0),
     );
 
     // Sidebar field with subtle key-light radiance
@@ -607,7 +744,7 @@ pub fn shell(c: &mut Canvas, s: &Scene, v: &View) {
         c.image(brand, Rect::new(14.0, 14.0, 32.0, 32.0), false, false);
     }
     c.label(
-        "Lite Wallpaper",
+        "Wallpaper Engine 1.0",
         Rect::new(54.0, 14.0, s.sidebar.w - 102.0, 32.0),
         15.0,
         TEXT,
@@ -660,7 +797,7 @@ pub fn shell(c: &mut Canvas, s: &Scene, v: &View) {
         let (head, sub) = if v.library_total > 0 {
             ("No matches", "Clear search or switch filter")
         } else {
-            ("Empty library", "Drop a file or click Add")
+            ("No wallpapers yet", "Drop a video or image here, or click + Add")
         };
         let mid = empty.y + empty.h * 0.5;
         if empty.h >= 120.0 {
@@ -760,7 +897,7 @@ pub fn shell(c: &mut Canvas, s: &Scene, v: &View) {
     let header_right = s.right.right();
     let pill_w = telemetry_pill_w(&v.telemetry, s, header_right);
     let wheel_reserve = WHEEL_PILL_W + 8.0;
-    let support_reserve = SUPPORT_PILL_W + 10.0;
+    let support_reserve = 0.0;
     let update_reserve = if v.update_version.is_empty() {
         0.0
     } else {
@@ -807,7 +944,7 @@ pub fn shell(c: &mut Canvas, s: &Scene, v: &View) {
 }
 
 pub const WHEEL_PILL_W: f32 = 86.0;
-pub const SUPPORT_PILL_W: f32 = 104.0;
+pub const SUPPORT_PILL_W: f32 = 0.0;
 
 pub fn telemetry_pill_w(telemetry: &str, s: &Scene, header_right: f32) -> f32 {
     if telemetry.is_empty() {
@@ -1133,7 +1270,9 @@ pub fn content(c: &mut Canvas, s: &Scene, v: &View, right: bool) {
         let pad = 18.0;
         let iw = card_w - 2.0 * pad;
         eyebrow(c, "QUALITY PROFILE", Rect::new(pad, 40.0, iw, 12.0));
-        sunlit_card(c, Rect::new(0.0, 230.0, card_w, 182.0), "Creator Links");
+        sunlit_card(c, Rect::new(0.0, 230.0, card_w, 182.0), "Appearance & Desktop");
+        eyebrow(c, "VISUAL THEME (LIVE SYNC)", Rect::new(pad, 268.0, iw, 12.0));
+        eyebrow(c, "LIQUID DOCK & DESKTOP", Rect::new(pad, 316.0, iw, 12.0));
         sunlit_card(
             c,
             Rect::new(0.0, 422.0, card_w, 88.0),
@@ -1522,6 +1661,7 @@ pub fn content(c: &mut Canvas, s: &Scene, v: &View, right: bool) {
     }
 }
 
+#[allow(dead_code)]
 fn social_icon(c: &mut Canvas, platform: SocialPlatform, tile: Rect, color: u32) {
     recessed_well(c, tile, 6.0);
     let x = tile.x;
@@ -1548,6 +1688,7 @@ fn social_icon(c: &mut Canvas, platform: SocialPlatform, tile: Rect, color: u32)
     }
 }
 
+#[allow(dead_code)]
 pub fn social_row(c: &mut Canvas, r: Rect, v: &Component, link: &SocialLink) {
     let hover = v.hover || v.pressed;
     c.fill_linear(
@@ -1679,19 +1820,25 @@ pub fn button(c: &mut Canvas, r: Rect, v: &Component) {
         || (518..=521).contains(&v.id);
 
     if nav {
+        let ht = MOTION_HOVER.with(|m| m.get());
+        let pt = MOTION_PRESS.with(|m| m.get());
+        let r = Rect::new(r.x, r.y + pt * 1.0, r.w, r.h);
+        let acc = active_accent();
         if v.selected {
             c.fill_linear(r, 7.0, (SURFACE_ACTIVE, 1.0), (SURFACE, 1.0));
             c.border_sunlit(
                 r,
                 7.0,
                 1.0,
-                (WHITE, 0.28),
-                (WHITE, 0.10),
+                (acc, 0.36),
+                (acc, 0.14),
                 (WHITE, 0.03),
             );
-            c.fill(Rect::new(r.x + 1.0, r.y + 7.0, 2.5, r.h - 14.0), WHITE, 1.2);
-        } else if v.hover {
-            c.fill(r, SURFACE_HI, 7.0);
+            c.fill(Rect::new(r.x + 1.0, r.y + 7.0, 2.5, r.h - 14.0), acc, 1.2);
+        } else if ht > 0.01 || v.hover {
+            let a = if ht > 0.01 { ht } else { 1.0 };
+            c.fill_rgba(r, SURFACE_HI, 0.85 * a, 7.0);
+            c.border_sunlit(r, 7.0, 1.0, (acc, 0.22 * a), (WHITE, 0.06 * a), (WHITE, 0.01));
         }
         if v.focus {
             c.border(r, WHITE, 1.2, 7.0);
@@ -2331,7 +2478,7 @@ pub fn update_modal(
         false,
     );
     c.label(
-        &format!("Lite Wallpaper {short} is ready"),
+        &format!("Wallpaper Engine 1.0 {short} is ready"),
         Rect::new(pad_x, m.card.y + 34.0, content_w - 40.0, 30.0),
         19.0,
         WHITE,
@@ -2360,7 +2507,7 @@ pub fn update_modal(
     c.label("×", m.close, 15.0, TEXT, false, true);
 
     let lead = if info.notes.trim().is_empty() {
-        "A newer official release of Lite Wallpaper is available on GitHub."
+        "A newer official release of Wallpaper Engine 1.0 is available on GitHub."
     } else {
         info.notes.trim()
     };

@@ -19,10 +19,10 @@ use windows::Win32::System::TaskScheduler::{
 };
 use windows::Win32::System::Variant::{VARIANT, VT_BSTR};
 
-const TASK_NAME: &str = "Lite Wallpaper Startup";
-const TASK_SOURCE: &str = "LiteWallpaper/Startup/v1";
+const TASK_NAME: &str = "Wallpaper Engine 1.0 Startup";
+const TASK_SOURCE: &str = "WallpaperEngine1/Startup/v1";
 const RUN_KEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-const LEGACY_NAMES: [&str; 3] = ["Lite Wallpaper", "LiteWallpaper", "QuietWall"];
+const LEGACY_NAMES: [&str; 3] = ["Wallpaper Engine 1.0", "WallpaperEngine1", "QuietWall"];
 
 struct Apartment {
     initialized: bool,
@@ -361,8 +361,8 @@ fn same_user(name: &str, expected: &str) -> bool {
 }
 
 fn is_our_runtime_filename(name: &str) -> bool {
-    eq_ignore_case(name, "LiteWallpaper.Runtime.exe")
-        || eq_ignore_case(name, "LiteWallpaperRuntime.exe")
+    eq_ignore_case(name, "WallpaperEngine1.Runtime.exe")
+        || eq_ignore_case(name, "WallpaperEngine1Runtime.exe")
         || eq_ignore_case(name, "QuietWall.Runtime.exe")
         || eq_ignore_case(name, "quietwall-runtime.exe")
 }
@@ -760,7 +760,7 @@ mod tests {
 
     #[test]
     fn same_exec_action_handles_quotes_spaces_and_case() {
-        let path_with_space = r"C:\Program Files\Lite Wallpaper\LiteWallpaper.Runtime.exe";
+        let path_with_space = r"C:\Program Files\Wallpaper Engine 1.0\WallpaperEngine1.Runtime.exe";
         assert!(same_exec_action(
             path_with_space,
             "--autostart",
@@ -772,9 +772,9 @@ mod tests {
             &path_with_space.to_ascii_lowercase()
         ));
         assert!(same_exec_action(
-            r"C:\Program Files\LiteWallpaper\LiteWallpaper.Runtime.exe",
+            r"C:\Program Files\WallpaperEngine1\WallpaperEngine1.Runtime.exe",
             "--autostart",
-            r"c:\program files\litewallpaper\litewallpaper.runtime.exe"
+            r"c:\program files\litewallpaper\wallpaperengine1.runtime.exe"
         ));
         assert!(!same_exec_action(
             r"C:\Program Files\Other\Other.exe",
@@ -787,8 +787,8 @@ mod tests {
     #[test]
     fn is_our_runtime_exec_accepts_known_binaries_and_rejects_foreign() {
         for exe in [
-            r"D:\LiteWallpaper\LiteWallpaper.Runtime.exe",
-            r#""C:\Program Files\Lite Wallpaper\LiteWallpaperRuntime.exe""#,
+            r"D:\WallpaperEngine1\WallpaperEngine1.Runtime.exe",
+            r#""C:\Program Files\Wallpaper Engine 1.0\WallpaperEngine1Runtime.exe""#,
             r"C:\Apps\QuietWall.Runtime.exe",
             r"C:\Apps\quietwall-runtime.exe",
         ] {
@@ -796,7 +796,7 @@ mod tests {
             assert!(is_our_runtime_exec(exe, " --AutoStart "), "expected {exe}");
         }
         assert!(!is_our_runtime_exec(
-            r"D:\LiteWallpaper\LiteWallpaper.Runtime.exe",
+            r"D:\WallpaperEngine1\WallpaperEngine1.Runtime.exe",
             "--start"
         ));
         assert!(!is_our_runtime_exec(
@@ -808,15 +808,15 @@ mod tests {
     #[test]
     fn ours_matches_legacy_run_commands_case_insensitively() {
         assert!(ours(
-            r#""C:\Program Files\Lite Wallpaper\LiteWallpaper.Runtime.exe" --autostart"#
+            r#""C:\Program Files\Wallpaper Engine 1.0\WallpaperEngine1.Runtime.exe" --autostart"#
         ));
         assert!(ours(
-            r"D:\LiteWallpaper\LiteWallpaperRuntime.exe --AutoStart  "
+            r"D:\WallpaperEngine1\WallpaperEngine1Runtime.exe --AutoStart  "
         ));
         assert!(ours(r#""D:\QuietWall\QuietWall.Runtime.exe" --autostart"#));
         assert!(!ours(r#""C:\Other\app.exe" --autostart"#));
         assert!(!ours(
-            r#""D:\LiteWallpaper\LiteWallpaper.Runtime.exe" --start"#
+            r#""D:\WallpaperEngine1\WallpaperEngine1.Runtime.exe" --start"#
         ));
     }
 

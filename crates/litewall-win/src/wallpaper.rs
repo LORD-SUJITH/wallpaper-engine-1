@@ -240,7 +240,7 @@ fn position_allows_targeted_poster(api: &IDesktopWallpaper, reason: &mut String)
     match unsafe { api.GetPosition() } {
         Ok(position) => {
             if position == DWPOS_SPAN {
-                *reason = "Windows wallpaper 'Choose a fit' is Span, which stretches a single image across all displays and blocks the per-display static wallpaper, so motion cannot start. Set it to Fill in Windows wallpaper settings, or press Apply in Lite Wallpaper and accept the prompt that sets it to Fill.".into();
+                *reason = "Windows wallpaper 'Choose a fit' is Span, which stretches a single image across all displays and blocks the per-display static wallpaper, so motion cannot start. Set it to Fill in Windows wallpaper settings, or press Apply in Wallpaper Engine 1.0 and accept the prompt that sets it to Fill.".into();
                 return false;
             }
             true

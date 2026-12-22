@@ -115,13 +115,13 @@ fn main() {
         }
     }
     if media_command {
-        eprintln!("Lite Wallpaper: invalid offline media command arguments");
+        eprintln!("Wallpaper Engine 1.0: invalid offline media command arguments");
         std::process::exit(2);
     }
     match app::run(&args) {
         Ok(code) => std::process::exit(code),
         Err(error) => {
-            eprintln!("Lite Wallpaper: {error}");
+            eprintln!("Wallpaper Engine 1.0: {error}");
             std::process::exit(2);
         }
     }

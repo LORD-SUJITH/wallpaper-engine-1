@@ -288,7 +288,7 @@ fn diag_log_state() -> &'static Mutex<DiagLogState> {
 
 fn diag_log_path_for(file_name: &str) -> PathBuf {
     if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-        let dir = PathBuf::from(local).join("LiteWallpaper");
+        let dir = PathBuf::from(local).join("WallpaperEngine1");
         let _ = std::fs::create_dir_all(&dir);
         return dir.join(file_name);
     }
@@ -326,7 +326,7 @@ pub(crate) fn diag_log_reset_file(file_name: &str, banner: &str) {
 fn diag_log_reset() {
     diag_log_reset_file(
         "tap-diag.log",
-        &format!("=== LiteWallpaper.TaskbarTap v{TAP_SHARED_VERSION} attached ==="),
+        &format!("=== WallpaperEngine1.TaskbarTap v{TAP_SHARED_VERSION} attached ==="),
     );
 }
 

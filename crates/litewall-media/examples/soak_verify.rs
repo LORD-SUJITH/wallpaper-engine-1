@@ -496,8 +496,8 @@ fn main() -> Result<()> {
     let corrupt_mp4 = assets.join("corrupt.mp4");
     let missing_mp4 = assets.join("does-not-exist.mp4");
 
-    let control = create_popup("LiteWallpaperSoakCtrl", "Ctrl", (0, 0, 16, 16), false, false)?;
-    let host1 = create_popup("LiteWallpaperSoakHost", "Host1", (0, 0, 1920, 1080), false, true)?;
+    let control = create_popup("WallpaperEngine1SoakCtrl", "Ctrl", (0, 0, 16, 16), false, false)?;
+    let host1 = create_popup("WallpaperEngine1SoakHost", "Host1", (0, 0, 1920, 1080), false, true)?;
     let mut epoch = 10u64;
 
     println!("=== TEST 1: REAL GPU CONTINUOUS SOAK ===");
@@ -545,7 +545,7 @@ fn main() -> Result<()> {
     epoch += 1;
     sleep_pumping(Duration::from_millis(800));
     let occluder = create_popup(
-        "LiteWallpaperSoakOcc",
+        "WallpaperEngine1SoakOcc",
         "Occluder",
         (0, 0, 1920, 1080),
         true,
@@ -704,7 +704,7 @@ fn main() -> Result<()> {
     );
 
     println!("=== TEST 4: DUAL-OUTPUT FANOUT + LIVE FIT/SPAN/FPS/SPEED/AUDIO ===");
-    let host2 = create_popup("LiteWallpaperSoakHost", "Host2", (1920, 0, 1280, 720), false, true)?;
+    let host2 = create_popup("WallpaperEngine1SoakHost", "Host2", (1920, 0, 1280, 720), false, true)?;
     epoch += 1;
     let settings = PlaybackSettings::default();
     let cfg = make_config("video", &audio3s, "fill", settings.clone());

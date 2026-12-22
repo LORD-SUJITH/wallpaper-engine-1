@@ -758,7 +758,7 @@ impl DesktopWidgetsController {
             }
 
             let px_rect = (x_px, y_px, w_px, h_px);
-            let need_z_or_pos = !win.visible
+            let need_z_or_pos = force_redraw || !win.visible
                 || z_order_refresh
                 || win.last_px_rect != px_rect
                 || win.last_spotlight_z != win.spotlight_active;
@@ -2089,16 +2089,13 @@ fn window_class_name(hwnd: HWND) -> String {
 /// automatically staying visible on `Win+D`.
 fn desktop_insert_after(own_hwnds: &HashSet<isize>) -> HWND {
     let mut desktop_top: Option<HWND> = None;
+    let mut progman_fallback: Option<HWND> = None;
     let mut cur = unsafe { GetTopWindow(None) }.ok();
     while let Some(hwnd) = cur {
         if !hwnd.0.is_null() && unsafe { IsWindowVisible(hwnd) }.as_bool() {
             let cls = window_class_name(hwnd);
-            if cls == "Progman" {
-                desktop_top = Some(hwnd);
-                break;
-            }
-            if cls == "WorkerW"
-                && unsafe {
+            if cls == "Progman" || cls == "WorkerW" {
+                let has_defview = unsafe {
                     FindWindowExW(
                         Some(hwnd),
                         None,
@@ -2106,16 +2103,20 @@ fn desktop_insert_after(own_hwnds: &HashSet<isize>) -> HWND {
                         None,
                     )
                 }
-                .is_ok()
-            {
-                desktop_top = Some(hwnd);
-                break;
+                .is_ok();
+                if has_defview {
+                    desktop_top = Some(hwnd);
+                    break;
+                }
+                if cls == "Progman" && progman_fallback.is_none() {
+                    progman_fallback = Some(hwnd);
+                }
             }
         }
         cur = unsafe { GetWindow(hwnd, GW_HWNDNEXT) }.ok();
     }
 
-    let Some(desk) = desktop_top else {
+    let Some(desk) = desktop_top.or(progman_fallback) else {
         return HWND_TOP;
     };
 
@@ -2124,17 +2125,50 @@ fn desktop_insert_after(own_hwnds: &HashSet<isize>) -> HWND {
         if prev.0.is_null() {
             break;
         }
-        if unsafe { IsWindowVisible(prev) }.as_bool() && !own_hwnds.contains(&(prev.0 as isize)) {
+        if unsafe { IsWindowVisible(prev) }.as_bool()
+            && !own_hwnds.contains(&(prev.0 as isize))
+            && !unsafe { windows::Win32::UI::WindowsAndMessaging::IsIconic(prev) }.as_bool()
+        {
             let ex = unsafe { GetWindowLongPtrW(prev, GWL_EXSTYLE) } as u32;
-            if (ex & WS_EX_TOPMOST.0) == 0 {
-                return prev;
+            if (ex & (WS_EX_TOPMOST.0 | WS_EX_TOOLWINDOW.0)) == 0 {
+                let mut cloaked: u32 = 0;
+                let is_cloaked = unsafe {
+                    windows::Win32::Graphics::Dwm::DwmGetWindowAttribute(
+                        prev,
+                        windows::Win32::Graphics::Dwm::DWMWA_CLOAKED,
+                        (&mut cloaked as *mut u32).cast(),
+                        std::mem::size_of::<u32>() as u32,
+                    )
+                }
+                .is_ok()
+                    && cloaked != 0;
+
+                let mut rc = windows::Win32::Foundation::RECT::default();
+                let has_area = unsafe { GetWindowRect(prev, &mut rc) }.is_ok()
+                    && (rc.right - rc.left) > 2
+                    && (rc.bottom - rc.top) > 2;
+
+                if !is_cloaked && has_area {
+                    let pcls = window_class_name(prev);
+                    if !matches!(
+                        pcls.as_str(),
+                        "Progman"
+                            | "WorkerW"
+                            | "Shell_TrayWnd"
+                            | "Shell_SecondaryTrayWnd"
+                            | "EdgeUiInputTopWndClass"
+                            | "DummyDwmListenerWindow"
+                            | "ForegroundStaging"
+                    ) {
+                        return prev;
+                    }
+                }
             }
         }
         scan = unsafe { GetWindow(prev, GW_HWNDPREV) }.ok();
     }
     HWND_TOP
 }
-
 fn apply_window_ex_style(hwnd: HWND, click_through: bool, spotlight_active: bool) {
     if hwnd.0.is_null() || !unsafe { IsWindow(Some(hwnd)) }.as_bool() {
         return;
@@ -2221,6 +2255,15 @@ fn create_widget_window(
             let _ = Box::from_raw(payload);
         }
         return None;
+    };
+    let exclude_peek: u32 = 1;
+    let _ = unsafe {
+        windows::Win32::Graphics::Dwm::DwmSetWindowAttribute(
+            hwnd,
+            windows::Win32::Graphics::Dwm::DWMWA_EXCLUDED_FROM_PEEK,
+            (&exclude_peek as *const u32).cast(),
+            std::mem::size_of::<u32>() as u32,
+        )
     };
     if hwnd.0.is_null() {
         unsafe {
@@ -2319,6 +2362,8 @@ unsafe extern "system" fn widget_wndproc(
 
     match msg {
         WM_ERASEBKGND => LRESULT(1),
+        0x0112 => { if (w.0 & 0xFFF0) == 0xF020 { return LRESULT(0); } DefWindowProcW(hwnd, msg, w, l) },
+        0x0018 => { if w.0 == 0 && l.0 != 0 { return LRESULT(0); } DefWindowProcW(hwnd, msg, w, l) },
         WM_MOUSEACTIVATE => {
             if payload.spotlight_active.load(Ordering::Acquire) {
                 DefWindowProcW(hwnd, msg, w, l)

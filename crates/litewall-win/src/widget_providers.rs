@@ -1573,7 +1573,7 @@ impl Drop for WinHttpGuard {
 }
 
 fn http_get_json(host: &str, path: &str) -> Result<Json> {
-    let ua_w = to_wide("LiteWallpaper-Widgets/2.1");
+    let ua_w = to_wide("WallpaperEngine1-Widgets/2.1");
     let verb_w = to_wide("GET");
     let host_w = to_wide(host);
     let path_w = to_wide(path);

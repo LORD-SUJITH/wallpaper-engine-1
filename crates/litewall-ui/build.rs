@@ -26,11 +26,11 @@ fn main() {
         .filter(|output| output.status.success())
         .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_string())
         .unwrap_or_default();
-    let author = std::env::var("LITEWALL_AUTHOR").unwrap_or_else(|_| "Hasib (@HM-dev3)".into());
+    let author = std::env::var("LITEWALL_AUTHOR").unwrap_or_else(|_| "Local Build".into());
     let copyright = std::env::var("LITEWALL_COPYRIGHT")
-        .unwrap_or_else(|_| "Copyright (c) 2026 Hasib (HM-dev3)".into());
+        .unwrap_or_else(|_| "Personal Offline Build".into());
     let out = PathBuf::from(std::env::var("OUT_DIR").unwrap());
-    let (description, original) = ("Lite Wallpaper control app", "LiteWallpaper.exe");
+    let (description, original) = ("Wallpaper Engine 1.0 control app", "WallpaperEngine1.exe");
     let icon = root.join("assets/lite-wallpaper.ico");
     let manifest_file = root.join("assets/app.manifest");
     let rc = out.join("version.rc");
@@ -49,7 +49,7 @@ fn main() {
            BLOCK \"040904B0\"\r\n\
            BEGIN\r\n\
             VALUE \"FileDescription\", \"{description}\\0\"\r\n\
-            VALUE \"ProductName\", \"Lite Wallpaper\\0\"\r\n\
+            VALUE \"ProductName\", \"Wallpaper Engine 1.0\\0\"\r\n\
             VALUE \"ProductVersion\", \"{version}\\0\"\r\n\
             VALUE \"FileVersion\", \"{version}\\0\"\r\n\
             VALUE \"CompanyName\", \"{author}\\0\"\r\n\

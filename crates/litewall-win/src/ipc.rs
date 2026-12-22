@@ -407,13 +407,14 @@ impl PipeServer {
                 } else {
                     let _ = unsafe { DisconnectNamedPipe(self.pipe.get()) };
                     reset_overlapped(&mut self.overlapped, self.event.get());
-                    if matches!(
-                        unsafe { ConnectNamedPipe(self.pipe.get(), Some(&mut *self.overlapped)) },
-                        Err(e) if error_win32(&e) == 997
-                    ) {
-                        self.pending = true;
-                    } else {
-                        self.event.set();
+                    match unsafe { ConnectNamedPipe(self.pipe.get(), Some(&mut *self.overlapped)) } {
+                        Ok(()) => self.event.set(),
+                        Err(e) if error_win32(&e) == 997 => self.pending = true,
+                        Err(e) if error_win32(&e) == 535 => self.event.set(),
+                        Err(_) => {
+                            self.pending = false;
+                            self.deadline = Some(Instant::now() + Duration::from_millis(250));
+                        }
                     }
                 }
             }

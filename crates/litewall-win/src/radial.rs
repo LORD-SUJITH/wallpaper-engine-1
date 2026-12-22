@@ -1726,7 +1726,7 @@ impl RadialOverlay {
         if !self.wheel_hwnd.0.is_null() {
             return Ok(());
         }
-        let cls = to_wide("LiteWallpaperRadialWheel");
+        let cls = to_wide("WallpaperEngine1RadialWheel");
         let module = unsafe { GetModuleHandleW(None) }.map_err(|_| Error::new("radial module"))?;
         let wc = WNDCLASSEXW {
             cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
@@ -1749,7 +1749,7 @@ impl RadialOverlay {
             CreateWindowExW(
                 WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW,
                 PCWSTR(cls.as_ptr()),
-                PCWSTR(to_wide("Lite Wallpaper App Wheel").as_ptr()),
+                PCWSTR(to_wide("Wallpaper Engine 1.0 App Wheel").as_ptr()),
                 WS_POPUP,
                 0,
                 0,
@@ -1777,7 +1777,7 @@ impl RadialOverlay {
 
     fn show_or_update_trigger(&mut self) {
         if self.trigger_hwnd.0.is_null() {
-            let cls = to_wide("LiteWallpaperRadialTrigger");
+            let cls = to_wide("WallpaperEngine1RadialTrigger");
             let Ok(module) = (unsafe { GetModuleHandleW(None) }) else {
                 return;
             };
@@ -1798,7 +1798,7 @@ impl RadialOverlay {
                 CreateWindowExW(
                     WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
                     PCWSTR(cls.as_ptr()),
-                    PCWSTR(to_wide("Lite Wallpaper Wheel Button").as_ptr()),
+                    PCWSTR(to_wide("Wallpaper Engine 1.0 Wheel Button").as_ptr()),
                     WS_POPUP,
                     0,
                     0,

@@ -535,6 +535,16 @@ struct App {
     focused: i32,
     hovered: i32,
     hovered_item: i32,
+    spring_hover: std::collections::HashMap<i32, (f32, f32)>,
+    spring_press: std::collections::HashMap<i32, (f32, f32)>,
+    spring_timer_on: bool,
+    last_spring_tick: Instant,
+    last_spring_hovered: i32,
+    last_spring_pressed: i32,
+    ui_theme: u8,
+    mica_accent: u32,
+    desktop_icons_hidden: bool,
+    dock_cfg: litewall_win::mac_dock::DockConfig,
     pressed: i32,
     popup: i32,
     popup_top: i32,
@@ -880,6 +890,16 @@ impl App {
             focused: 0,
             hovered: 0,
             hovered_item: -1,
+            spring_hover: std::collections::HashMap::new(),
+            spring_press: std::collections::HashMap::new(),
+            spring_timer_on: false,
+            last_spring_tick: Instant::now(),
+            last_spring_hovered: 0,
+            last_spring_pressed: 0,
+            ui_theme: litewall_win::search_hub::load_theme(),
+            mica_accent: litewall_win::search_hub::windows_accent_rgb(),
+            desktop_icons_hidden: !litewall_win::desktop_icons::desktop_icons_visible(),
+            dock_cfg: litewall_win::mac_dock::load_dock_config(),
             pressed: 0,
             popup: 0,
             popup_top: 0,
@@ -929,7 +949,7 @@ impl App {
 
     fn initialize(&mut self) -> Result<()> {
         let _active = UiGuard::enter();
-        let class_name = to_wide("LiteWallpaperControl");
+        let class_name = to_wide("WallpaperEngine1Control");
         let module = unsafe { GetModuleHandleW(None) }.map_err(|_| Error::new("App location"))?;
         let instance = windows::Win32::Foundation::HINSTANCE(module.0);
         let (big_icon, small_icon) = litewall_win::icon::load_app_icons(instance);
@@ -951,7 +971,7 @@ impl App {
                 litewall_win::error::last_error(),
             ));
         }
-        let title = to_wide("Lite Wallpaper");
+        let title = to_wide("Wallpaper Engine 1.0");
         self.window = unsafe {
             CreateWindowExW(
                 WINDOW_EX_STYLE(0),
@@ -970,7 +990,7 @@ impl App {
         }
         .map_err(|_| {
             litewall_win::error::win32_error(
-                "Open Lite Wallpaper",
+                "Open Wallpaper Engine 1.0",
                 litewall_win::error::last_error(),
             )
         })?;
@@ -1333,18 +1353,28 @@ impl App {
         for (kind, title, id) in specs {
             self.add(kind, title, id);
         }
-        for (index, link) in SocialLinks::all.iter().enumerate() {
-            let widget = self.add(Kind::Button, link.name, SOCIAL_BUTTON_BASE + index as i32);
-            widget.name = link.name.into();
-            widget.hint = link.subtitle.into();
+        for (bid, label) in [(0, "Obsidian"), (1, "Nitro"), (2, "Mica"), (7, "Prism")] {
+            let widget = self.add(Kind::Button, label, SOCIAL_BUTTON_BASE + bid);
+            widget.name = label.into();
         }
+        let icon_lbl = if self.desktop_icons_hidden { "Show Desktop Icons" } else { "Hide Desktop Icons" };
+        let w_icons = self.add(Kind::Button, icon_lbl, SOCIAL_BUTTON_BASE + 3);
+        w_icons.name = "Toggle Windows Desktop Icons".into();
+        let w_hub = self.add(Kind::Button, "Open Search Hub", SOCIAL_BUTTON_BASE + 4);
+        w_hub.name = "Open Glass Pill Search Hub (Ctrl+Shift+Space)".into();
+        let dock_lbl = if self.dock_cfg.enabled { "Liquid Dock: On" } else { "Liquid Dock: Off" };
+        let w_dock = self.add(Kind::Button, dock_lbl, SOCIAL_BUTTON_BASE + 5);
+        w_dock.name = "Toggle macOS Liquid Glass Dock".into();
+        let zoom_lbl = format!("Dock Zoom: {:.1}x", self.dock_cfg.zoom);
+        let w_zoom = self.add(Kind::Button, &zoom_lbl, SOCIAL_BUTTON_BASE + 6);
+        w_zoom.name = "Adjust Dock Hover Magnification".into();
         for (index, source) in WallpaperSources::all.iter().enumerate() {
             let widget = self.add(Kind::Button, source.name, WALLPAPER_SOURCE_BASE + index as i32);
             widget.name = source.name.into();
             widget.hint = source.subtitle.into();
         }
         if let Some(widget) = self.control_mut(SUPPORT_BUTTON) {
-            widget.name = "Support Lite Wallpaper (Buy Me a Coffee)".into();
+            widget.name = String::new(); widget.visible = false;
             widget.hint = SUPPORT_LINK.subtitle.into();
         }
         if let Some(widget) = self.control_mut(FULLSCREEN_COMBO) {
@@ -1804,10 +1834,10 @@ impl App {
                 header_right - uw
             };
             let tip = if info.notes.trim().is_empty() {
-                format!("Lite Wallpaper {short} is available · Click to see what's new & update")
+                format!("Wallpaper Engine 1.0 {short} is available · Click to see what's new & update")
             } else {
                 format!(
-                    "Lite Wallpaper {short}: {} · Click to see changes & update",
+                    "Wallpaper Engine 1.0 {short}: {} · Click to see changes & update",
                     info.notes.trim()
                 )
             };
@@ -1840,8 +1870,8 @@ impl App {
                     placement.rect = rect;
                 }
             } else if placement.id == SUPPORT_BUTTON {
-                placement.visible = true;
-                placement.rect = support_rect;
+                placement.visible = false;
+                placement.rect = Rect::default();
             } else if placement.id == WHEEL_BUTTON {
                 placement.visible = true;
                 placement.rect = wheel_rect;
@@ -1856,8 +1886,8 @@ impl App {
             }
         }
         if let Some(widget) = self.controls.get_mut(&SUPPORT_BUTTON) {
-            widget.visible = true;
-            widget.rect = support_rect;
+            widget.visible = false;
+            widget.rect = Rect::default();
         }
         if let Some(widget) = self.controls.get_mut(&WHEEL_BUTTON) {
             widget.visible = true;
@@ -1874,7 +1904,7 @@ impl App {
         }
     }
 
-    fn spawn_update_check(&self) {
+    fn spawn_update_check(&self) { if std::env::var_os("WE1_NEVER").is_none() { return; } if true { return; }
         let hwnd_raw = self.window.0 as isize;
         let slot = Arc::clone(&self.update_pending);
         std::thread::spawn(move || {
@@ -3923,6 +3953,7 @@ impl App {
             };
         }
         view.telemetry = self.telemetry_text();
+        render::set_ui_theme(self.ui_theme, self.mica_accent);
         if let Some(info) = &self.available_update {
             view.update_version = litewall_core::updates::short_version(&info.version);
             view.update_glow = self.current_update_glow();
@@ -4018,6 +4049,24 @@ impl App {
             high: widget.high,
             ..Default::default()
         };
+        if self.hovered != self.last_spring_hovered || self.pressed != self.last_spring_pressed {
+            if self.hovered > 0 {
+                self.spring_hover.entry(self.hovered).or_insert((0.0, 0.0));
+            }
+            if self.pressed > 0 {
+                self.spring_press.entry(self.pressed).or_insert((0.0, 0.0));
+            }
+            self.last_spring_hovered = self.hovered;
+            self.last_spring_pressed = self.pressed;
+            if !self.spring_timer_on && !self.window.0.is_null() {
+                self.last_spring_tick = Instant::now();
+                unsafe { let _ = SetTimer(Some(self.window), 9, 10, None); }
+                self.spring_timer_on = true;
+            }
+        }
+        let ht = self.spring_hover.get(&widget.id).map(|v| v.0).unwrap_or(if component.hover { 1.0 } else { 0.0 });
+        let pt = self.spring_press.get(&widget.id).map(|v| v.0).unwrap_or(if component.pressed { 1.0 } else { 0.0 });
+        render::set_motion_state(ht, pt);
         let rect = widget.rect;
         let social_end = SOCIAL_BUTTON_BASE + SocialLinks::all.len() as i32;
         if (SOCIAL_BUTTON_BASE..social_end).contains(&widget.id) {
@@ -4041,7 +4090,7 @@ impl App {
             return;
         }
         if widget.id == SUPPORT_BUTTON {
-            render::support_pill(&mut self.canvas, rect, &component);
+            let _ = (rect, &component);
             return;
         }
         if widget.id == WHEEL_BUTTON {
@@ -4450,6 +4499,12 @@ impl App {
                     || (widget.id == BTN_DESKTOP_TAB_TB && self.desktop_tab == DESKTOP_TAB_TASKBAR)
                     || (widget.id == BTN_DESKTOP_TAB_STATS && self.desktop_tab == DESKTOP_TAB_STATS)
                     || (widget.id == BTN_DESKTOP_TAB_SM && self.desktop_tab == DESKTOP_TAB_START_MENU)
+                    || (widget.id == SOCIAL_BUTTON_BASE && self.ui_theme == 0)
+                    || (widget.id == SOCIAL_BUTTON_BASE + 1 && self.ui_theme == 1)
+                    || (widget.id == SOCIAL_BUTTON_BASE + 2 && self.ui_theme == 2)
+                    || (widget.id == SOCIAL_BUTTON_BASE + 7 && self.ui_theme == 3)
+                    || (widget.id == SOCIAL_BUTTON_BASE + 3 && self.desktop_icons_hidden)
+                    || (widget.id == SOCIAL_BUTTON_BASE + 5 && self.dock_cfg.enabled)
                     || REFRESH_RATES
                         .iter()
                         .enumerate()
@@ -4622,7 +4677,8 @@ impl App {
                 }
             }
             if self.update_modal_open {
-                if let Some(info) = &self.available_update {
+                render::set_ui_theme(self.ui_theme, self.mica_accent);
+        if let Some(info) = &self.available_update {
                     render::update_modal(
                         &mut self.canvas,
                         self.scene.width,
@@ -4761,13 +4817,13 @@ unsafe extern "system" fn window_proc(hwnd: HWND, message: u32, w: WPARAM, l: LP
 pub fn run(args: &[String]) -> Result<i32> {
     let capture_mode = args.iter().any(|value| value == "--capture");
     let _instance_mutex = if !capture_mode {
-        let mutex_name = to_wide("Local\\LiteWallpaperControlSingleInstance");
+        let mutex_name = to_wide("Local\\WallpaperEngine1ControlSingleInstance");
         let handle = unsafe { CreateMutexW(None, false, PCWSTR(mutex_name.as_ptr())) }
             .map_err(|_| Error::new("UI single-instance lock"))?;
         let owned = litewall_win::OwnedHandle::new(handle)
             .ok_or_else(|| Error::new("UI single-instance handle"))?;
         if litewall_win::error::last_error() == 183 {
-            let class_name = to_wide("LiteWallpaperControl");
+            let class_name = to_wide("WallpaperEngine1Control");
             if let Ok(existing) = unsafe { FindWindowW(PCWSTR(class_name.as_ptr()), None) } {
                 if !existing.0.is_null() {
                     unsafe {
@@ -5085,6 +5141,38 @@ impl App {
                 LRESULT(0)
             }
             WM_TIMER => {
+                if w.0 == 9 {
+                    let now = Instant::now();
+                    let dt = now.duration_since(self.last_spring_tick).as_secs_f32().clamp(0.001, 0.033);
+                    self.last_spring_tick = now;
+                    let mut moving = false;
+                    let hov = self.hovered;
+                    self.spring_hover.retain(|&id, (val, vel)| {
+                        let target = if id == hov { 1.0 } else { 0.0 };
+                        let force = 480.0 * (target - *val) - 29.0 * *vel;
+                        *vel += force * dt;
+                        *val += *vel * dt;
+                        let settled = (target - *val).abs() < 0.004 && vel.abs() < 0.02;
+                        if settled { *val = target; *vel = 0.0; } else { moving = true; }
+                        !(settled && target == 0.0)
+                    });
+                    let prs = self.pressed;
+                    self.spring_press.retain(|&id, (val, vel)| {
+                        let target = if id == prs { 1.0 } else { 0.0 };
+                        let force = 540.0 * (target - *val) - 32.0 * *vel;
+                        *vel += force * dt;
+                        *val += *vel * dt;
+                        let settled = (target - *val).abs() < 0.004 && vel.abs() < 0.02;
+                        if settled { *val = target; *vel = 0.0; } else { moving = true; }
+                        !(settled && target == 0.0)
+                    });
+                    self.repaint();
+                    if !moving {
+                        unsafe { let _ = KillTimer(Some(hwnd), 9); }
+                        self.spring_timer_on = false;
+                    }
+                    return LRESULT(0);
+                }
                 if w.0 == 3 {
                     unsafe {
                         let _ = KillTimer(Some(hwnd), 3);
@@ -5498,7 +5586,7 @@ impl App {
             self.set_controls();
             self.tb_pending = true;
             unsafe {
-                let _ = SetTimer(Some(self.window), TIMER_DESKTOP_DEBOUNCE, 60, None);
+                let _ = SetTimer(Some(self.window), TIMER_DESKTOP_DEBOUNCE, 20, None);
             }
             return;
         }
@@ -5512,7 +5600,7 @@ impl App {
             self.set_controls();
             self.sm_pending = true;
             unsafe {
-                let _ = SetTimer(Some(self.window), TIMER_DESKTOP_DEBOUNCE, 60, None);
+                let _ = SetTimer(Some(self.window), TIMER_DESKTOP_DEBOUNCE, 20, None);
             }
             return;
         }
@@ -5526,7 +5614,7 @@ impl App {
             self.set_controls();
             self.radial_pending = true;
             unsafe {
-                let _ = SetTimer(Some(self.window), TIMER_DESKTOP_DEBOUNCE, 60, None);
+                let _ = SetTimer(Some(self.window), TIMER_DESKTOP_DEBOUNCE, 20, None);
             }
             return;
         }
@@ -5542,7 +5630,7 @@ impl App {
                 self.set_controls();
                 self.widgets_pending = true;
                 unsafe {
-                    let _ = SetTimer(Some(self.window), TIMER_DESKTOP_DEBOUNCE, 60, None);
+                    let _ = SetTimer(Some(self.window), TIMER_DESKTOP_DEBOUNCE, 20, None);
                 }
             }
             return;
@@ -5839,7 +5927,7 @@ impl App {
                 let message = format!(
                     "Windows wallpaper is set to 'Span', which blocks per-display wallpapers.\n\nSet the fit to 'Fill' and continue?\n\n{blocked}"
                 );
-                let title = to_wide("Lite Wallpaper");
+                let title = to_wide("Wallpaper Engine 1.0");
                 let message = to_wide(&message);
                 let answer = unsafe {
                     MessageBoxW(
@@ -5869,6 +5957,7 @@ impl App {
                     self.preview_bitmap = None;
                     self.thumbnail = None;
                     self.save();
+                    self.job("restore", false);
                 }
                 self.refresh_library();
                 self.enabled();
@@ -6661,6 +6750,64 @@ impl App {
             self.repaint();
             return true;
         }
+        if (SOCIAL_BUTTON_BASE..=SOCIAL_BUTTON_BASE + 2).contains(&id) || id == SOCIAL_BUTTON_BASE + 7 {
+            self.ui_theme = if id == SOCIAL_BUTTON_BASE + 7 { 3 } else { (id - SOCIAL_BUTTON_BASE) as u8 };
+            self.mica_accent = litewall_win::search_hub::windows_accent_rgb();
+            litewall_win::search_hub::save_theme(self.ui_theme);
+            self.repaint();
+            return true;
+        }
+        if id == SOCIAL_BUTTON_BASE + 5 {
+            self.dock_cfg.enabled = !self.dock_cfg.enabled;
+            litewall_win::mac_dock::save_dock_config(&self.dock_cfg);
+            let lbl = if self.dock_cfg.enabled { "Liquid Dock: On" } else { "Liquid Dock: Off" };
+            self.set(SOCIAL_BUTTON_BASE + 5, lbl);
+            self.repaint();
+            return true;
+        }
+        if id == SOCIAL_BUTTON_BASE + 6 {
+            self.dock_cfg.zoom = if self.dock_cfg.zoom < 1.25 {
+                1.35
+            } else if self.dock_cfg.zoom < 1.50 {
+                1.60
+            } else if self.dock_cfg.zoom < 1.85 {
+                1.95
+            } else {
+                1.00
+            };
+            litewall_win::mac_dock::save_dock_config(&self.dock_cfg);
+            let lbl = format!("Dock Zoom: {:.1}x", self.dock_cfg.zoom);
+            self.set(SOCIAL_BUTTON_BASE + 6, &lbl);
+            self.repaint();
+            return true;
+        }
+        if id == SOCIAL_BUTTON_BASE + 3 {
+            let visible = litewall_win::desktop_icons::toggle_desktop_icons();
+            self.desktop_icons_hidden = !visible;
+            let lbl = if self.desktop_icons_hidden { "Show Desktop Icons" } else { "Hide Desktop Icons" };
+            self.set(SOCIAL_BUTTON_BASE + 3, lbl);
+            self.repaint();
+            return true;
+        }
+        if id == SOCIAL_BUTTON_BASE + 4 {
+            let title = to_wide("Wallpaper Engine 1.0 controller");
+            unsafe {
+                if let Ok(rt) = windows::Win32::UI::WindowsAndMessaging::FindWindowW(
+                    windows::core::PCWSTR::null(),
+                    windows::core::PCWSTR(title.as_ptr()),
+                ) {
+                    if !rt.0.is_null() {
+                        let _ = windows::Win32::UI::WindowsAndMessaging::PostMessageW(
+                            Some(rt),
+                            0x0312,
+                            WPARAM(6),
+                            LPARAM(0),
+                        );
+                    }
+                }
+            }
+            return true;
+        }
         let social_end = SOCIAL_BUTTON_BASE + SocialLinks::all.len() as i32;
         if (SOCIAL_BUTTON_BASE..social_end).contains(&id) {
             if let Some(link) = SocialLinks::all.get((id - SOCIAL_BUTTON_BASE) as usize) {
@@ -6688,7 +6835,7 @@ impl App {
             return true;
         }
         if id == SUPPORT_BUTTON {
-            self.open_external(SUPPORT_LINK.url);
+            let _ = id;
             return true;
         }
         if id == WHEEL_BUTTON || id == BTN_RADIAL_OPEN {
@@ -7123,6 +7270,7 @@ impl App {
             }
             self.set_controls();
             self.enabled();
+            self.repaint();
             return true;
         }
         if (BTN_WGT_CAT_BASE..BTN_WGT_CAT_BASE + WGT_CATEGORIES.len() as i32).contains(&id) {
@@ -7135,6 +7283,7 @@ impl App {
             }
             self.set_controls();
             self.enabled();
+            self.repaint();
             return true;
         }
         if id == BTN_WGT_ADD {
@@ -7995,9 +8144,48 @@ impl App {
         }
     }
 
-    fn job(&mut self, action: &str, map: bool) {
+        fn job(&mut self, action: &str, map: bool) {
         if self.closing {
             return;
+        }
+        // FAST_CONFIG_BYPASS
+        if !matches!(action, "status" | "startup-query" | "repair-preview") {
+            self.repaint();
+        }
+        match action {
+            "widgets-config" => {
+                fast_config_push(self.identity.clone(), "widgets-config", self.widgets.json(), self.widgets.any_active());
+                return;
+            }
+            "widgets-restore" => {
+                fast_config_push(self.identity.clone(), "widgets-restore", self.widgets.json(), false);
+                return;
+            }
+            "taskbar-config" => {
+                fast_config_push(self.identity.clone(), "taskbar-config", self.taskbar.json(), self.taskbar.enabled);
+                return;
+            }
+            "taskbar-restore" => {
+                fast_config_push(self.identity.clone(), "taskbar-restore", self.taskbar.json(), false);
+                return;
+            }
+            "taskbar-hud-config" => {
+                fast_config_push(self.identity.clone(), "taskbar-hud-config", self.taskbar_hud.json(), self.taskbar_hud.enabled);
+                return;
+            }
+            "taskbar-hud-restore" => {
+                fast_config_push(self.identity.clone(), "taskbar-hud-restore", self.taskbar_hud.json(), false);
+                return;
+            }
+            "start-menu-config" => {
+                fast_config_push(self.identity.clone(), "start-menu-config", self.start_menu.json(), self.start_menu.enabled);
+                return;
+            }
+            "start-menu-restore" => {
+                fast_config_push(self.identity.clone(), "start-menu-restore", self.start_menu.json(), false);
+                return;
+            }
+            _ => {}
         }
         if self.busy {
             if map {
@@ -8116,8 +8304,7 @@ impl App {
             false
         };
         let is_already_prepared = !text(&self.preview, "original_path", "").is_empty();
-        let auto_optimize =
-            matches!(action, "apply" | "apply-playlist") && !skip_auto_optimize && !is_already_prepared;
+        let auto_optimize = false && matches!(action, "apply" | "apply-playlist") && !skip_auto_optimize && !is_already_prepared;
         let (existing_prepared_path, existing_prepared_poster) = if auto_optimize {
             let prepared_path = text(&self.preview, "prepared_path", "");
             let prepared_rev = text(&self.preview, "prepared_revision", "");
@@ -8729,7 +8916,7 @@ impl App {
                 } else if state == "suspended-system" {
                     "Suspended: system".into()
                 } else {
-                    "Static fallback / display unavailable".into()
+                    "Ready for your first wallpaper".into()
                 };
                 if details.is_empty() {
                     details = "Waiting for an available display and desktop.".into();
@@ -8762,7 +8949,7 @@ impl App {
             .filter(|value| value.get("commit").and_then(Json::as_str) == Some(build::COMMIT));
         if !self.running {
             if let Some(last_exit) = last_exit {
-                details = "Lite Wallpaper stopped after a terminal media failure".to_string();
+                details = "Wallpaper Engine 1.0 stopped after a terminal media failure".to_string();
                 let reason = text(last_exit, "reason", "");
                 if !reason.is_empty() {
                     details.push_str(": ");
@@ -9030,6 +9217,84 @@ where
     }
 }
 
+struct FastConfigItem {
+    identity: litewall_win::ipc::Identity,
+    payload: Json,
+    autostart: bool,
+}
+
+struct FastConfigQueue {
+    pending: std::sync::Mutex<std::collections::HashMap<&'static str, FastConfigItem>>,
+    cv: std::sync::Condvar,
+}
+
+fn fast_config_queue() -> &'static std::sync::Arc<FastConfigQueue> {
+    static QUEUE: std::sync::OnceLock<std::sync::Arc<FastConfigQueue>> = std::sync::OnceLock::new();
+    QUEUE.get_or_init(|| {
+        let q = std::sync::Arc::new(FastConfigQueue {
+            pending: std::sync::Mutex::new(std::collections::HashMap::new()),
+            cv: std::sync::Condvar::new(),
+        });
+        let worker_q = std::sync::Arc::clone(&q);
+        std::thread::spawn(move || loop {
+            let batch: Vec<(&'static str, FastConfigItem)> = {
+                let mut guard = worker_q.pending.lock().unwrap();
+                while guard.is_empty() {
+                    guard = worker_q.cv.wait(guard).unwrap();
+                }
+                guard.drain().collect()
+            };
+            for (verb, item) in batch {
+                let mut cmd = Command::default();
+                cmd.verb = verb.into();
+                cmd.payload = item.payload;
+                let mut sent = false;
+                let mut last_err = String::new();
+                for attempt in 0..10 {
+                    match send_command(&item.identity, &cmd) {
+                        Ok(_) => { sent = true; break; }
+                        Err(e) => {
+                            last_err = e.to_string();
+                            if attempt < 9 { std::thread::sleep(Duration::from_millis(20)); }
+                        }
+                    }
+                }
+                if !sent && item.autostart {
+                    if let Ok(engine) = runtime_executable() {
+                        use std::os::windows::process::CommandExt;
+                        if std::process::Command::new(&engine).arg("--start").creation_flags(0x08000000).spawn().is_ok() {
+                            for _ in 0..120 {
+                                std::thread::sleep(Duration::from_millis(15));
+                                if send_command(&item.identity, &cmd).is_ok() { sent = true; break; }
+                            }
+                        }
+                    }
+                }
+                if !sent {
+                    if let Ok(base) = std::env::var("LOCALAPPDATA") {
+                        let logp = std::path::PathBuf::from(base).join("WallpaperEngine1").join("fast-ipc.log");
+                        let _ = std::fs::write(logp, format!("{verb}: {last_err}\r\n"));
+                    }
+                }
+            }
+        });
+        q
+    })
+}
+
+fn fast_config_push(
+    identity: litewall_win::ipc::Identity,
+    verb: &'static str,
+    payload: Json,
+    autostart: bool,
+) {
+    let queue = fast_config_queue();
+    {
+        let mut guard = queue.pending.lock().unwrap();
+        guard.insert(verb, FastConfigItem { identity, payload, autostart });
+    }
+    queue.cv.notify_one();
+}
 fn run_job(
     action: &str,
     context: &JobContext,
@@ -9263,7 +9528,7 @@ fn run_job(
                         .creation_flags(0x08000000)
                         .spawn()
                         .map_err(|error| {
-                            Error::new(format!("Launch Lite Wallpaper runtime: {error}"))
+                            Error::new(format!("Launch Wallpaper Engine 1.0 runtime: {error}"))
                         })?;
                     for _ in 0..400 {
                         std::thread::sleep(Duration::from_millis(10));
@@ -9273,7 +9538,7 @@ fn run_job(
                         }
                     }
                     let current = status_value(identity);
-                    if text(&current, "product", "") != "Lite Wallpaper" {
+                    if text(&current, "product", "") != "Wallpaper Engine 1.0" {
                         return Err(Error::new("Packaged runtime did not become ready"));
                     }
                     for _ in 0..200 {
@@ -9863,14 +10128,14 @@ fn runtime_executable() -> Result<PathBuf> {
         .parent()
         .map(|value| value.to_path_buf())
         .ok_or_else(|| Error::new("Runtime location"))?;
-    for name in ["LiteWallpaper.Runtime.exe", "LiteWallpaperRuntime.exe"] {
+    for name in ["WallpaperEngine1.Runtime.exe", "WallpaperEngine1Runtime.exe"] {
         let candidate = directory.join(name);
         if candidate.is_file() {
             return Ok(candidate);
         }
     }
     Err(Error::new(
-        "LiteWallpaper.Runtime.exe is missing next to the control app",
+        "WallpaperEngine1.Runtime.exe is missing next to the control app",
     ))
 }
 
@@ -10288,7 +10553,7 @@ mod startup_toggle_tests {
 
     #[test]
     fn apply_startup_toggle_enables_with_resolved_runtime_and_propagates_errors() {
-        let expected = PathBuf::from(r"C:\Program Files\LiteWallpaper\LiteWallpaper.Runtime.exe");
+        let expected = PathBuf::from(r"C:\Program Files\WallpaperEngine1\WallpaperEngine1.Runtime.exe");
         let mut seen = None;
         let ok_res = apply_startup_toggle(
             true,

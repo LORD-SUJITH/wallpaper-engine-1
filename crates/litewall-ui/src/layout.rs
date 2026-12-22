@@ -752,18 +752,21 @@ pub fn layout(width: f32, height: f32, page: i32, inspector_tab: i32) -> Scene {
         }
 
         let item_w = (riw - 10.0) / 2.0;
-        for (index, _) in SocialLinks::all.iter().enumerate() {
-            let col = (index % 2) as f32;
-            let row = (index / 2) as f32;
+        let theme_w = (riw - 24.0) / 4.0;
+        for (col, bid) in [0, 1, 2, 7].into_iter().enumerate() {
             put(
-                SOCIAL_BUTTON_BASE + index as i32,
+                SOCIAL_BUTTON_BASE + bid,
                 Pane::Right,
-                rpad + col * (item_w + 10.0),
-                274.0 + row * 44.0,
-                item_w,
-                38.0,
+                rpad + col as f32 * (theme_w + 8.0),
+                280.0,
+                theme_w,
+                30.0,
             );
         }
+        put(SOCIAL_BUTTON_BASE + 5, Pane::Right, rpad, 332.0, item_w, 30.0);
+        put(SOCIAL_BUTTON_BASE + 6, Pane::Right, rpad + item_w + 10.0, 332.0, item_w, 30.0);
+        put(SOCIAL_BUTTON_BASE + 3, Pane::Right, rpad, 370.0, item_w, 30.0);
+        put(SOCIAL_BUTTON_BASE + 4, Pane::Right, rpad + item_w + 10.0, 370.0, item_w, 30.0);
         for (index, _) in WallpaperSources::all.iter().enumerate() {
             let col = (index % 2) as f32;
             put(
