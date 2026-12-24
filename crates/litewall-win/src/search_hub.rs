@@ -182,123 +182,163 @@ pub(crate) fn draw_optical_prism_animated(
     cursor_norm: f32,
     phase: f32,
 ) {
+    use windows::Win32::Graphics::Direct2D::Common::D2D1_GRADIENT_STOP;
+    use windows::Win32::Graphics::Direct2D::{
+        D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1_ELLIPSE, D2D1_EXTEND_MODE_CLAMP, D2D1_GAMMA_2_2,
+        D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES, D2D1_ROUNDED_RECT,
+    };
+
     let w = (rect.right - rect.left).max(1.0);
     let h = (rect.bottom - rect.top).max(1.0);
-    // Seamless continuous hue + orbital light flow (zero bounce, zero jump)
-    let hue_base = (phase * 0.12 + (cursor_norm.clamp(0.0, 1.0) - 0.5) * 0.15).rem_euclid(1.0);
-    let tilt = (phase * 0.75).sin();
-    let shift = ((cursor_norm.clamp(0.0, 1.0) - 0.5) + tilt * 0.12) * (w * 0.22);
+    let rr = D2D1_ROUNDED_RECT { rect, radiusX: radius, radiusY: radius };
+    let shift = (cursor_norm - 0.5) * w * 0.35 + (phase * 0.55).sin() * w * 0.12;
+    let glare_x = rect.left + w * cursor_norm.clamp(0.12, 0.88);
 
-    // 1. Drifting diagonal refracted rainbow light rays clipped softly inside the dark crystal glass
-    let inner = D2D_RECT_F {
-        left: rect.left + 1.5,
-        top: rect.top + 1.5,
-        right: rect.right - 1.5,
-        bottom: rect.bottom - 1.5,
+    // 1. Soft watery outer glow (subtle, never harsh)
+    let glow_r = D2D1_ROUNDED_RECT {
+        rect: D2D_RECT_F {
+            left: rect.left - 1.2,
+            top: rect.top - 1.2,
+            right: rect.right + 1.2,
+            bottom: rect.bottom + 1.2,
+        },
+        radiusX: radius + 1.2,
+        radiusY: radius + 1.2,
     };
-    unsafe { target.PushAxisAlignedClip(&inner, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE); }
-    for i in 0..4 {
-        let frac = 0.16 + i as f32 * 0.23;
-        let drift = (phase * 0.9 + i as f32 * 1.4).sin() * 18.0;
-        let x_top = rect.left + w * frac + shift * 0.55 + drift;
-        let rgb = prism_rainbow_rgb(hue_base + i as f32 * 0.24);
-        let c = color_f(rgb, 0.068 * alpha);
-        unsafe {
-            brush.SetColor(&c);
-            target.DrawLine(
-                Vector2 { X: x_top, Y: rect.top - 10.0 },
-                Vector2 { X: x_top - h * 0.50, Y: rect.bottom + 10.0 },
-                brush,
-                32.0,
-                None,
-            );
-        }
-    }
-    let glare_x = rect.left + w * (cursor_norm.clamp(0.12, 0.88) + tilt * 0.08).clamp(0.08, 0.92);
-    let glare_c = color_f(0xFFFFFF, 0.085 * alpha);
+    let glow_c = color_f(0x7DD3FC, 0.14 * alpha);
     unsafe {
-        brush.SetColor(&glare_c);
-        target.DrawLine(
-            Vector2 { X: glare_x + 12.0, Y: rect.top - 6.0 },
-            Vector2 { X: glare_x - h * 0.36, Y: rect.bottom + 6.0 },
-            brush,
-            9.0,
-            None,
-        );
-        target.PopAxisAlignedClip();
+        brush.SetColor(&glow_c);
+        target.DrawRoundedRectangle(&glow_r, brush, 2.2, None);
     }
 
-    // 2. Smooth 7-stop continuously flowing rainbow overglow (3 layered bloom passes)
-    let mk_stops = |a_scale: f32| -> [D2D1_GRADIENT_STOP; 7] {
-        [
-            D2D1_GRADIENT_STOP { position: 0.00, color: color_f(prism_rainbow_rgb(hue_base + 0.00), a_scale * alpha) },
-            D2D1_GRADIENT_STOP { position: 0.17, color: color_f(prism_rainbow_rgb(hue_base + 0.16), a_scale * alpha) },
-            D2D1_GRADIENT_STOP { position: 0.33, color: color_f(prism_rainbow_rgb(hue_base + 0.33), a_scale * alpha) },
-            D2D1_GRADIENT_STOP { position: 0.50, color: color_f(prism_rainbow_rgb(hue_base + 0.50), a_scale * alpha) },
-            D2D1_GRADIENT_STOP { position: 0.67, color: color_f(prism_rainbow_rgb(hue_base + 0.67), a_scale * alpha) },
-            D2D1_GRADIENT_STOP { position: 0.83, color: color_f(prism_rainbow_rgb(hue_base + 0.83), a_scale * alpha) },
-            D2D1_GRADIENT_STOP { position: 1.00, color: color_f(prism_rainbow_rgb(hue_base + 1.00), a_scale * alpha) },
-        ]
-    };
+    unsafe { target.PushAxisAlignedClip(&rect, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE); }
 
-    let props = D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES {
-        startPoint: Vector2 { X: rect.left, Y: rect.top + h * (0.28 + 0.20 * tilt) },
-        endPoint: Vector2 { X: rect.right, Y: rect.bottom - h * (0.28 + 0.20 * tilt) },
-    };
-
-    // Pass A: Soft dreamy outer rainbow overglow aura
-    let aura_r = D2D_RECT_F {
-        left: rect.left - 1.6,
-        top: rect.top - 1.6,
-        right: rect.right + 1.6,
-        bottom: rect.bottom + 1.6,
-    };
-    let aura_rr = D2D1_ROUNDED_RECT { rect: aura_r, radiusX: radius + 1.6, radiusY: radius + 1.6 };
-    let stops_a = mk_stops(0.20);
-    if let Ok(coll) = unsafe { target.CreateGradientStopCollection(&stops_a, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP) } {
+    // 2. Smooth, toned-down rainbow watery wash covering
+    let wash_stops = [
+        D2D1_GRADIENT_STOP { position: 0.00, color: color_f(0x38BDF8, 0.11 * alpha) },
+        D2D1_GRADIENT_STOP { position: 0.28, color: color_f(0x67E8F9, 0.08 * alpha) },
+        D2D1_GRADIENT_STOP { position: 0.56, color: color_f(0xA78BFA, 0.09 * alpha) },
+        D2D1_GRADIENT_STOP { position: 0.82, color: color_f(0xF472B6, 0.07 * alpha) },
+        D2D1_GRADIENT_STOP { position: 1.00, color: color_f(0x7DD3FC, 0.10 * alpha) },
+    ];
+    if let Ok(coll) = unsafe { target.CreateGradientStopCollection(&wash_stops, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP) } {
+        let props = D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES {
+            startPoint: Vector2 { X: rect.left + shift * 0.4, Y: rect.top },
+            endPoint: Vector2 { X: rect.right + shift * 0.4, Y: rect.bottom },
+        };
         if let Ok(grad) = unsafe { target.CreateLinearGradientBrush(&props, None, &coll) } {
-            unsafe { target.DrawRoundedRectangle(&aura_rr, &grad, 7.2, None); }
+            unsafe { target.FillRoundedRectangle(&rr, &grad); }
         }
     }
 
-    // Pass B: Luminous mid chromatic bloom
-    let mid_r = D2D_RECT_F {
-        left: rect.left - 0.6,
-        top: rect.top - 0.6,
-        right: rect.right + 0.6,
-        bottom: rect.bottom + 0.6,
-    };
-    let mid_rr = D2D1_ROUNDED_RECT { rect: mid_r, radiusX: radius + 0.6, radiusY: radius + 0.6 };
-    let stops_b = mk_stops(0.40);
-    if let Ok(coll) = unsafe { target.CreateGradientStopCollection(&stops_b, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP) } {
+    // 3. Optical glass top reflection sheen
+    let sheen_stops = [
+        D2D1_GRADIENT_STOP { position: 0.0, color: color_f(0xFFFFFF, 0.15 * alpha) },
+        D2D1_GRADIENT_STOP { position: 0.45, color: color_f(0xE0F2FE, 0.04 * alpha) },
+        D2D1_GRADIENT_STOP { position: 1.0, color: color_f(0xFFFFFF, 0.0) },
+    ];
+    if let Ok(coll) = unsafe { target.CreateGradientStopCollection(&sheen_stops, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP) } {
+        let sheen_r = D2D_RECT_F { left: rect.left, top: rect.top, right: rect.right, bottom: rect.top + (h * 0.46).min(38.0) };
+        let props = D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES {
+            startPoint: Vector2 { X: rect.left, Y: sheen_r.top },
+            endPoint: Vector2 { X: rect.left, Y: sheen_r.bottom },
+        };
         if let Ok(grad) = unsafe { target.CreateLinearGradientBrush(&props, None, &coll) } {
-            unsafe { target.DrawRoundedRectangle(&mid_rr, &grad, 3.4, None); }
+            unsafe { target.FillRoundedRectangle(&D2D1_ROUNDED_RECT { rect: sheen_r, radiusX: radius, radiusY: radius }, &grad); }
         }
     }
 
-    // Pass C: Crisp optical prism rainbow rim
-    let core_rr = D2D1_ROUNDED_RECT { rect, radiusX: radius, radiusY: radius };
-    let stops_c = mk_stops(0.84);
-    if let Ok(coll) = unsafe { target.CreateGradientStopCollection(&stops_c, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP) } {
-        if let Ok(grad) = unsafe { target.CreateLinearGradientBrush(&props, None, &coll) } {
-            unsafe { target.DrawRoundedRectangle(&core_rr, &grad, 1.35, None); }
+    // 4. Watery rising & popping bubbles
+    let bubble_count: usize = if h > 90.0 { 9 } else { 6 };
+    for i in 0..bubble_count {
+        let fi = i as f32;
+        let speed = 0.16 + (i % 3) as f32 * 0.055;
+        let life = (phase * speed + fi * 0.371).fract();
+        let x_frac = ((fi * 0.618_034 + 0.13).fract() * 0.84) + 0.08;
+        let wobble = (phase * 1.4 + fi * 2.1).sin() * (4.0 + (i % 2) as f32 * 2.5);
+        let bx = rect.left + w * x_frac + wobble;
+        let base_r = 2.6 + (i % 4) as f32 * 1.35;
+
+        if life < 0.80 {
+            let rise = life / 0.80;
+            let by = rect.bottom - 4.0 - rise * (h - 10.0);
+            let fade = if rise < 0.15 { rise / 0.15 } else { 1.0 };
+            let ba = fade * alpha;
+            let fill_c = color_f(0xE0F7FF, 0.10 * ba);
+            let rim_c = color_f(0xFFFFFF, 0.30 * ba);
+            let dot_c = color_f(0xFFFFFF, 0.58 * ba);
+            let el = D2D1_ELLIPSE { point: Vector2 { X: bx, Y: by }, radiusX: base_r, radiusY: base_r };
+            let dot = D2D1_ELLIPSE {
+                point: Vector2 { X: bx - base_r * 0.34, Y: by - base_r * 0.34 },
+                radiusX: (base_r * 0.28).max(0.7),
+                radiusY: (base_r * 0.28).max(0.7),
+            };
+            unsafe {
+                brush.SetColor(&fill_c);
+                target.FillEllipse(&el, brush);
+                brush.SetColor(&rim_c);
+                target.DrawEllipse(&el, brush, 0.85, None);
+                brush.SetColor(&dot_c);
+                target.FillEllipse(&dot, brush);
+            }
+        } else {
+            // Popping ripple + 4 tiny water-droplet sparks
+            let pop = (life - 0.80) / 0.20;
+            let by = rect.top + 6.0;
+            let ring_r = base_r * (1.0 + pop * 1.55);
+            let pa = (1.0 - pop) * alpha;
+            let ring_c = color_f(0xBAE6FD, 0.36 * pa);
+            let el = D2D1_ELLIPSE { point: Vector2 { X: bx, Y: by }, radiusX: ring_r, radiusY: ring_r };
+            unsafe {
+                brush.SetColor(&ring_c);
+                target.DrawEllipse(&el, brush, 0.9, None);
+                let spark_c = color_f(0xFFFFFF, 0.50 * pa);
+                brush.SetColor(&spark_c);
+                for k in 0..4 {
+                    let ang = fi + (k as f32) * 1.5708 + pop * 0.5;
+                    let dist = base_r * (1.1 + pop * 2.1);
+                    let sx = bx + ang.cos() * dist;
+                    let sy = by + ang.sin() * dist;
+                    let sp = D2D1_ELLIPSE { point: Vector2 { X: sx, Y: sy }, radiusX: 0.95, radiusY: 0.95 };
+                    target.FillEllipse(&sp, brush);
+                }
+            }
         }
     }
 
-    // 3. Gliding pearl-white specular highlight along top bevel
+    unsafe { target.PopAxisAlignedClip(); }
+
+    // 5. Smooth rainbow glass rim (balanced, not over-bright)
+    let rim_stops = [
+        D2D1_GRADIENT_STOP { position: 0.00, color: color_f(0x7DD3FC, 0.44 * alpha) },
+        D2D1_GRADIENT_STOP { position: 0.25, color: color_f(0x67E8F9, 0.36 * alpha) },
+        D2D1_GRADIENT_STOP { position: 0.50, color: color_f(0xC4B5FD, 0.42 * alpha) },
+        D2D1_GRADIENT_STOP { position: 0.75, color: color_f(0xF9A8D4, 0.34 * alpha) },
+        D2D1_GRADIENT_STOP { position: 1.00, color: color_f(0x93C5FD, 0.44 * alpha) },
+    ];
+    if let Ok(coll) = unsafe { target.CreateGradientStopCollection(&rim_stops, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP) } {
+        let props = D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES {
+            startPoint: Vector2 { X: rect.left + shift * 0.6, Y: rect.top },
+            endPoint: Vector2 { X: rect.right + shift * 0.6, Y: rect.bottom },
+        };
+        if let Ok(grad) = unsafe { target.CreateLinearGradientBrush(&props, None, &coll) } {
+            unsafe { target.DrawRoundedRectangle(&rr, &grad, 1.5, None); }
+        }
+    }
+
+    // 6. Crisp cursor-reactive top specular reflection
     let spot = color_f(0xFFFFFF, 0.58 * alpha);
     unsafe {
         brush.SetColor(&spot);
         target.DrawLine(
-            Vector2 { X: (glare_x - 38.0).max(rect.left + radius), Y: rect.top + 0.8 },
-            Vector2 { X: (glare_x + 38.0).min(rect.right - radius), Y: rect.top + 0.8 },
+            Vector2 { X: (glare_x - 46.0).max(rect.left + radius), Y: rect.top + 0.9 },
+            Vector2 { X: (glare_x + 46.0).min(rect.right - radius), Y: rect.top + 0.9 },
             brush,
             1.3,
             None,
         );
     }
 }
-/// Draws fierce Nitro Demon crimson-ember angled energy streaks + molten scarlet caustic rim.
 pub(crate) fn draw_nitro_demon_effects(
     target: &ID2D1DCRenderTarget,
     brush: &ID2D1SolidColorBrush,
