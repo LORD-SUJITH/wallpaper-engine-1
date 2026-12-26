@@ -1828,6 +1828,18 @@ unsafe extern "system" fn hub_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
         WM_TIMER if wparam.0 == TIMER_SPRING => { state.tick_springs(); LRESULT(0) }
         WM_TIMER if wparam.0 == TIMER_AMBIENT => { if state.visible && !state.timer_on { state.prism_phase += 0.045; state.render(); } LRESULT(0) }
         WM_ACTIVATE => {
+            use std::sync::atomic::{AtomicU64, Ordering};
+            static LAST_ACT_MS: AtomicU64 = AtomicU64::new(0);
+            let now_ms = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_millis() as u64)
+                .unwrap_or(0);
+            if (wparam.0 & 0xFFFF) != 0 {
+                LAST_ACT_MS.store(now_ms, Ordering::Relaxed);
+            } else if now_ms.saturating_sub(LAST_ACT_MS.load(Ordering::Relaxed)) < 350 {
+                let _ = windows::Win32::UI::WindowsAndMessaging::SetForegroundWindow(hwnd);
+                return LRESULT(0);
+            }
             if (wparam.0 & 0xFFFF) == 0
                 && state.visible
                 && !state.closing

@@ -1,30 +1,23 @@
 //! System-wide desktop wallpaper hotkeys registered via Win32 RegisterHotKey,
-//! plus a dedicated zero-blocking hook thread for Win+S / 3-finger Search tap.
+//! plus a dedicated zero-blocking keyboard hook thread for Win+S.
 
-use crate::strings::to_wide;
 use litewall_core::radial::{key_name_to_vk, parse_trigger_binding, TriggerBinding, TriggerKind};
 use litewall_core::settings::{parse_hotkey_binding, HotkeyBinding};
 use litewall_core::Json;
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU64, Ordering};
 use std::time::Duration;
-use windows::core::{PCWSTR, PWSTR};
-use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, LRESULT, WPARAM};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::System::Threading::{
-    GetCurrentThreadId, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
-    PROCESS_QUERY_LIMITED_INFORMATION,
-};
-use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
+use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, keybd_event, RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS,
     KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN,
     VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, DispatchMessageW, FindWindowW, GetMessageW, GetWindowThreadProcessId,
-    IsWindowVisible, PeekMessageW, PostMessageW, PostThreadMessageW, SetWindowsHookExW, ShowWindow,
-    TranslateMessage, UnhookWindowsHookEx, KBDLLHOOKSTRUCT, MSG, PM_NOREMOVE, SW_HIDE,
+    CallNextHookEx, DispatchMessageW, GetMessageW, PeekMessageW, PostMessageW, PostThreadMessageW,
+    SetWindowsHookExW, TranslateMessage, UnhookWindowsHookEx, KBDLLHOOKSTRUCT, MSG, PM_NOREMOVE,
     WH_KEYBOARD_LL, WM_KEYDOWN, WM_KEYUP, WM_QUIT, WM_SYSKEYDOWN, WM_SYSKEYUP,
 };
 
@@ -42,14 +35,6 @@ fn now_epoch_ms() -> u64 {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
         .unwrap_or(0)
-}
-
-unsafe fn is_search_hub_visible() -> bool {
-    let cls = to_wide("WallpaperEngine1SearchHub");
-    if let Ok(h) = FindWindowW(PCWSTR(cls.as_ptr()), PCWSTR::null()) {
-        return !h.0.is_null() && IsWindowVisible(h).as_bool();
-    }
-    false
 }
 
 unsafe extern "system" fn low_level_search_kb_proc(
@@ -115,68 +100,6 @@ unsafe extern "system" fn low_level_search_kb_proc(
     CallNextHookEx(None, code, wparam, lparam)
 }
 
-unsafe extern "system" fn search_fg_hook_proc(
-    _hook: HWINEVENTHOOK,
-    _event: u32,
-    hwnd: HWND,
-    id_object: i32,
-    _id_child: i32,
-    _thread: u32,
-    _time: u32,
-) {
-    if id_object != 0 || hwnd.0.is_null() || !SEARCH_HOOK_ACTIVE.load(Ordering::Acquire) {
-        return;
-    }
-    let mut pid: u32 = 0;
-    let _ = GetWindowThreadProcessId(hwnd, Some(&mut pid));
-    if pid == 0 {
-        return;
-    }
-    let Ok(proc_h) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else {
-        return;
-    };
-    let mut buf = [0u16; 260];
-    let mut len = buf.len() as u32;
-    let ok = QueryFullProcessImageNameW(
-        proc_h,
-        PROCESS_NAME_WIN32,
-        PWSTR(buf.as_mut_ptr()),
-        &mut len,
-    )
-    .is_ok();
-    let _ = CloseHandle(proc_h);
-    if !ok || len == 0 {
-        return;
-    }
-    let path = String::from_utf16_lossy(&buf[..len as usize]);
-    let exe = std::path::Path::new(&path)
-        .file_name()
-        .and_then(|s| s.to_str())
-        .unwrap_or("");
-    if exe.eq_ignore_ascii_case("SearchHost.exe") || exe.eq_ignore_ascii_case("SearchApp.exe") {
-        // Silently hide Windows Search without sending Escape (which would break Start Menu)
-        let _ = ShowWindow(hwnd, SW_HIDE);
-        if is_search_hub_visible() {
-            return;
-        }
-        let now = now_epoch_ms();
-        let prev = LAST_SEARCH_MS.load(Ordering::Acquire);
-        if now.saturating_sub(prev) < 280 {
-            return;
-        }
-        LAST_SEARCH_MS.store(now, Ordering::Release);
-        let raw = SEARCH_HOOK_HWND.load(Ordering::Acquire);
-        if raw != 0 {
-            let _ = PostMessageW(
-                Some(HWND(raw as *mut c_void)),
-                WM_HOTKEY_MSG,
-                WPARAM(HotkeyAction::SearchHub as usize),
-                LPARAM(0),
-            );
-        }
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(i32)]
 pub enum HotkeyAction {
@@ -231,35 +154,19 @@ pub fn vk_from_key_name(key: &str) -> Option<u32> {
 
 pub fn mods_from_trigger(b: &TriggerBinding) -> HOT_KEY_MODIFIERS {
     let mut flags = MOD_NOREPEAT.0;
-    if b.ctrl {
-        flags |= MOD_CONTROL.0;
-    }
-    if b.alt {
-        flags |= MOD_ALT.0;
-    }
-    if b.shift {
-        flags |= MOD_SHIFT.0;
-    }
-    if b.win {
-        flags |= MOD_WIN.0;
-    }
+    if b.ctrl { flags |= MOD_CONTROL.0; }
+    if b.alt { flags |= MOD_ALT.0; }
+    if b.shift { flags |= MOD_SHIFT.0; }
+    if b.win { flags |= MOD_WIN.0; }
     HOT_KEY_MODIFIERS(flags)
 }
 
 pub fn mods_from_binding(b: &HotkeyBinding) -> HOT_KEY_MODIFIERS {
     let mut flags = MOD_NOREPEAT.0;
-    if b.ctrl {
-        flags |= MOD_CONTROL.0;
-    }
-    if b.alt {
-        flags |= MOD_ALT.0;
-    }
-    if b.shift {
-        flags |= MOD_SHIFT.0;
-    }
-    if b.win {
-        flags |= MOD_WIN.0;
-    }
+    if b.ctrl { flags |= MOD_CONTROL.0; }
+    if b.alt { flags |= MOD_ALT.0; }
+    if b.shift { flags |= MOD_SHIFT.0; }
+    if b.win { flags |= MOD_WIN.0; }
     HOT_KEY_MODIFIERS(flags)
 }
 
@@ -267,6 +174,7 @@ pub struct GlobalHotkeys {
     hwnd: HWND,
     registered: [bool; 5],
     search_registered: bool,
+    search_alt_registered: bool,
     applied_specs: [String; 5],
     search_kb_tid: u32,
     search_kb_thread: Option<std::thread::JoinHandle<()>>,
@@ -284,6 +192,7 @@ impl GlobalHotkeys {
             hwnd: HWND::default(),
             registered: [false; 5],
             search_registered: false,
+            search_alt_registered: false,
             applied_specs: [
                 HotkeyAction::PauseResume.label().into(),
                 HotkeyAction::MuteToggle.label().into(),
@@ -404,6 +313,16 @@ impl GlobalHotkeys {
                 None => false,
             };
         }
+        // Ctrl+Alt+S for Windows 11 Touchpad 3-finger custom shortcut (zero SearchHost flash)
+        self.search_alt_registered = unsafe {
+            RegisterHotKey(
+                Some(hwnd),
+                7,
+                HOT_KEY_MODIFIERS(MOD_CONTROL.0 | MOD_ALT.0 | MOD_NOREPEAT.0),
+                0x53,
+            )
+        }
+        .is_ok();
         self.start_search_kb_hook(hwnd);
         self.search_registered = self.search_kb_tid != 0;
         self.applied_specs = effective;
@@ -440,29 +359,14 @@ impl GlobalHotkeys {
                     let _ = tx.send(None);
                     return;
                 };
-                let win_ev_hook = SetWinEventHook(
-                    0x0003,
-                    0x0003,
-                    None,
-                    Some(search_fg_hook_proc),
-                    0,
-                    0,
-                    0,
-                );
                 let tid = GetCurrentThreadId();
                 if tx.send(Some(tid)).is_err() {
-                    if !win_ev_hook.0.is_null() {
-                        let _ = UnhookWinEvent(win_ev_hook);
-                    }
                     let _ = UnhookWindowsHookEx(hhook);
                     return;
                 }
                 while GetMessageW(&mut msg, None, 0, 0).0 > 0 {
                     let _ = TranslateMessage(&msg);
                     DispatchMessageW(&msg);
-                }
-                if !win_ev_hook.0.is_null() {
-                    let _ = UnhookWinEvent(win_ev_hook);
                 }
                 let _ = UnhookWindowsHookEx(hhook);
             })
@@ -523,6 +427,12 @@ impl GlobalHotkeys {
                 self.registered[idx] = false;
             }
         }
+        if self.search_alt_registered {
+            unsafe {
+                let _ = UnregisterHotKey(Some(self.hwnd), 7);
+            }
+            self.search_alt_registered = false;
+        }
         self.search_registered = false;
         self.stop_search_kb_hook();
         self.hwnd = HWND::default();
@@ -573,22 +483,10 @@ mod tests {
         assert_eq!(HotkeyAction::from_id(3), Some(HotkeyAction::NextWallpaper));
         assert_eq!(HotkeyAction::from_id(4), Some(HotkeyAction::PrevWallpaper));
         assert_eq!(HotkeyAction::from_id(0), None);
-        assert_eq!(
-            HotkeyAction::from_name("Pause"),
-            Some(HotkeyAction::PauseResume)
-        );
-        assert_eq!(
-            HotkeyAction::from_name("mute-toggle"),
-            Some(HotkeyAction::MuteToggle)
-        );
-        assert_eq!(
-            HotkeyAction::from_name("NEXT"),
-            Some(HotkeyAction::NextWallpaper)
-        );
-        assert_eq!(
-            HotkeyAction::from_name("prev"),
-            Some(HotkeyAction::PrevWallpaper)
-        );
+        assert_eq!(HotkeyAction::from_name("Pause"), Some(HotkeyAction::PauseResume));
+        assert_eq!(HotkeyAction::from_name("mute-toggle"), Some(HotkeyAction::MuteToggle));
+        assert_eq!(HotkeyAction::from_name("NEXT"), Some(HotkeyAction::NextWallpaper));
+        assert_eq!(HotkeyAction::from_name("prev"), Some(HotkeyAction::PrevWallpaper));
         assert_eq!(HotkeyAction::PauseResume.label(), "Ctrl+Alt+P");
     }
 
@@ -609,10 +507,7 @@ mod tests {
 
         let b = parse_hotkey_binding("win+shift+f9").unwrap();
         let mods = mods_from_binding(&b);
-        assert_eq!(
-            mods,
-            HOT_KEY_MODIFIERS(MOD_WIN.0 | MOD_SHIFT.0 | MOD_NOREPEAT.0)
-        );
+        assert_eq!(mods, HOT_KEY_MODIFIERS(MOD_WIN.0 | MOD_SHIFT.0 | MOD_NOREPEAT.0));
         assert_eq!(vk_from_key_name(&b.key), Some(0x78));
 
         let standalone = parse_trigger_binding("F9").unwrap();
