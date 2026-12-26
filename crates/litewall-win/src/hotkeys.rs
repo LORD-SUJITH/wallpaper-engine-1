@@ -6,7 +6,12 @@ use litewall_core::radial::{key_name_to_vk, parse_trigger_binding, TriggerBindin
 use litewall_core::settings::{parse_hotkey_binding, HotkeyBinding};
 use litewall_core::Json;
 use std::ffi::c_void;
-use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU64, Ordering};
+use windows::core::PWSTR;
+use windows::Win32::Foundation::CloseHandle;
+use windows::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
+use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
+use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
 use std::time::Duration;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -24,6 +29,70 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 pub const WM_HOTKEY_MSG: u32 = 0x0312;
+
+static LAST_SEARCHHOST_MS: AtomicU64 = AtomicU64::new(0);
+
+unsafe extern "system" fn search_fg_hook_proc(
+    _hook: HWINEVENTHOOK,
+    _event: u32,
+    hwnd: HWND,
+    id_object: i32,
+    _id_child: i32,
+    _thread: u32,
+    _time: u32,
+) {
+    if id_object != 0 || hwnd.0.is_null() || !SEARCH_HOOK_ACTIVE.load(Ordering::Acquire) {
+        return;
+    }
+    let mut pid: u32 = 0;
+    let _ = GetWindowThreadProcessId(hwnd, Some(&mut pid));
+    if pid == 0 {
+        return;
+    }
+    let Ok(proc_h) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else {
+        return;
+    };
+    let mut buf = [0u16; 260];
+    let mut len = buf.len() as u32;
+    let ok = QueryFullProcessImageNameW(
+        proc_h,
+        PROCESS_NAME_WIN32,
+        PWSTR(buf.as_mut_ptr()),
+        &mut len,
+    )
+    .is_ok();
+    let _ = CloseHandle(proc_h);
+    if !ok || len == 0 {
+        return;
+    }
+    let path = String::from_utf16_lossy(&buf[..len as usize]);
+    let exe = std::path::Path::new(&path)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("");
+    if exe.eq_ignore_ascii_case("SearchHost.exe") || exe.eq_ignore_ascii_case("SearchApp.exe") {
+        let now_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis() as u64)
+            .unwrap_or(0);
+        let prev = LAST_SEARCHHOST_MS.load(Ordering::Acquire);
+        if now_ms.saturating_sub(prev) < 450 {
+            return;
+        }
+        LAST_SEARCHHOST_MS.store(now_ms, Ordering::Release);
+        keybd_event(0x1B, 0, KEYBD_EVENT_FLAGS(0), 0);
+        keybd_event(0x1B, 0, KEYEVENTF_KEYUP, 0);
+        let raw = SEARCH_HOOK_HWND.load(Ordering::Acquire);
+        if raw != 0 {
+            let _ = PostMessageW(
+                Some(HWND(raw as *mut c_void)),
+                WM_HOTKEY_MSG,
+                WPARAM(HotkeyAction::SearchHub as usize),
+                LPARAM(0),
+            );
+        }
+    }
+}
 
 static SEARCH_HOOK_HWND: AtomicIsize = AtomicIsize::new(0);
 static SEARCH_HOOK_ACTIVE: AtomicBool = AtomicBool::new(false);
@@ -337,15 +406,18 @@ impl GlobalHotkeys {
                     let _ = tx.send(None);
                     return;
                 };
+                let win_ev_hook = SetWinEventHook(0x0003, 0x0003, None, Some(search_fg_hook_proc), 0, 0, 0);
                 let tid = GetCurrentThreadId();
                 if tx.send(Some(tid)).is_err() {
-                    let _ = UnhookWindowsHookEx(hhook);
+                    if !win_ev_hook.0.is_null() { let _ = UnhookWinEvent(win_ev_hook); }
+                let _ = UnhookWindowsHookEx(hhook);
                     return;
                 }
                 while GetMessageW(&mut msg, None, 0, 0).0 > 0 {
                     let _ = TranslateMessage(&msg);
                     DispatchMessageW(&msg);
                 }
+                if !win_ev_hook.0.is_null() { let _ = UnhookWinEvent(win_ev_hook); }
                 let _ = UnhookWindowsHookEx(hhook);
             })
         else {

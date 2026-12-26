@@ -1351,7 +1351,7 @@ impl HubInner {
     }
 
     fn sync_ambient(&mut self) {
-        let want = self.visible && !self.closing && (self.theme == THEME_PRISM || self.theme == THEME_NITRO);
+        let want = self.visible && !self.closing;
         if want && !self.ambient_on && !self.hwnd.0.is_null() {
             unsafe { let _ = SetTimer(Some(self.hwnd), TIMER_AMBIENT, 40, None); }
             self.ambient_on = true;
@@ -1462,6 +1462,7 @@ impl HubInner {
     fn tick_springs(&mut self) {
         let now = Instant::now();
         let dt = now.duration_since(self.last_tick).as_secs_f32();
+        self.prism_phase += dt.clamp(0.001, 0.05) * 1.12;
         self.last_tick = now;
 
         self.height_spring.target = self.target_height();
