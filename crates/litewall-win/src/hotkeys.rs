@@ -1,36 +1,119 @@
-//! System-wide desktop wallpaper hotkeys registered via Win32 RegisterHotKey.
-//! Uses zero background threads or keyboard hooks (WH_KEYBOARD_LL); the OS
-//! delivers WM_HOTKEY directly to the controller window only on key press.
+//! System-wide desktop wallpaper hotkeys registered via Win32 RegisterHotKey,
+//! plus a dedicated zero-blocking hook thread for Win+S / 3-finger Search tap.
 
+use crate::strings::to_wide;
 use litewall_core::radial::{key_name_to_vk, parse_trigger_binding, TriggerBinding, TriggerKind};
 use litewall_core::settings::{parse_hotkey_binding, HotkeyBinding};
 use litewall_core::Json;
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU64, Ordering};
-use windows::core::PWSTR;
-use windows::Win32::Foundation::CloseHandle;
-use windows::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
-use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
-use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
 use std::time::Duration;
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+use windows::core::{PCWSTR, PWSTR};
+use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::System::Threading::GetCurrentThreadId;
+use windows::Win32::System::Threading::{
+    GetCurrentThreadId, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
+    PROCESS_QUERY_LIMITED_INFORMATION,
+};
+use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, keybd_event, RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS,
     KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN,
     VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
 };
-
 use windows::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, DispatchMessageW, GetMessageW, PeekMessageW, PostMessageW, PostThreadMessageW,
-    SetWindowsHookExW, TranslateMessage, UnhookWindowsHookEx, KBDLLHOOKSTRUCT, MSG, PM_NOREMOVE,
+    CallNextHookEx, DispatchMessageW, FindWindowW, GetMessageW, GetWindowThreadProcessId,
+    IsWindowVisible, PeekMessageW, PostMessageW, PostThreadMessageW, SetWindowsHookExW, ShowWindow,
+    TranslateMessage, UnhookWindowsHookEx, KBDLLHOOKSTRUCT, MSG, PM_NOREMOVE, SW_HIDE,
     WH_KEYBOARD_LL, WM_KEYDOWN, WM_KEYUP, WM_QUIT, WM_SYSKEYDOWN, WM_SYSKEYUP,
 };
 
 pub const WM_HOTKEY_MSG: u32 = 0x0312;
 
-static LAST_SEARCHHOST_MS: AtomicU64 = AtomicU64::new(0);
+static SEARCH_HOOK_HWND: AtomicIsize = AtomicIsize::new(0);
+static SEARCH_HOOK_ACTIVE: AtomicBool = AtomicBool::new(false);
+static WIN_HELD: AtomicBool = AtomicBool::new(false);
+static WIN_MASKED: AtomicBool = AtomicBool::new(false);
+static S_SWALLOWED: AtomicBool = AtomicBool::new(false);
+static LAST_SEARCH_MS: AtomicU64 = AtomicU64::new(0);
+
+fn now_epoch_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+unsafe fn is_search_hub_visible() -> bool {
+    let cls = to_wide("WallpaperEngine1SearchHub");
+    if let Ok(h) = FindWindowW(PCWSTR(cls.as_ptr()), PCWSTR::null()) {
+        return !h.0.is_null() && IsWindowVisible(h).as_bool();
+    }
+    false
+}
+
+unsafe extern "system" fn low_level_search_kb_proc(
+    code: i32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
+    if code < 0 || !SEARCH_HOOK_ACTIVE.load(Ordering::Acquire) || lparam.0 == 0 {
+        return CallNextHookEx(None, code, wparam, lparam);
+    }
+    let kb = &*(lparam.0 as *const KBDLLHOOKSTRUCT);
+    let msg = wparam.0 as u32;
+    let is_down = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN;
+    let is_up = msg == WM_KEYUP || msg == WM_SYSKEYUP;
+
+    if kb.vkCode == u32::from(VK_LWIN.0) || kb.vkCode == u32::from(VK_RWIN.0) {
+        if is_down {
+            WIN_HELD.store(true, Ordering::Release);
+        } else if is_up {
+            WIN_HELD.store(false, Ordering::Release);
+            WIN_MASKED.store(false, Ordering::Release);
+            S_SWALLOWED.store(false, Ordering::Release);
+        }
+        return CallNextHookEx(None, code, wparam, lparam);
+    }
+
+    if kb.vkCode == 0x53 {
+        if is_down {
+            let win_down = WIN_HELD.load(Ordering::Acquire)
+                || GetAsyncKeyState(i32::from(VK_LWIN.0)) < 0
+                || GetAsyncKeyState(i32::from(VK_RWIN.0)) < 0;
+            let other_mods = GetAsyncKeyState(i32::from(VK_CONTROL.0)) < 0
+                || GetAsyncKeyState(i32::from(VK_MENU.0)) < 0
+                || GetAsyncKeyState(i32::from(VK_SHIFT.0)) < 0;
+            if win_down && !other_mods {
+                if !WIN_MASKED.swap(true, Ordering::AcqRel) {
+                    keybd_event(0xE8, 0, KEYBD_EVENT_FLAGS(0), 0);
+                    keybd_event(0xE8, 0, KEYEVENTF_KEYUP, 0);
+                }
+                if !S_SWALLOWED.swap(true, Ordering::AcqRel) {
+                    let now = now_epoch_ms();
+                    let prev = LAST_SEARCH_MS.load(Ordering::Acquire);
+                    if now.saturating_sub(prev) >= 220 {
+                        LAST_SEARCH_MS.store(now, Ordering::Release);
+                        let raw = SEARCH_HOOK_HWND.load(Ordering::Acquire);
+                        if raw != 0 {
+                            let _ = PostMessageW(
+                                Some(HWND(raw as *mut c_void)),
+                                WM_HOTKEY_MSG,
+                                WPARAM(HotkeyAction::SearchHub as usize),
+                                LPARAM(0),
+                            );
+                        }
+                    }
+                }
+                return LRESULT(1);
+            }
+        } else if is_up && S_SWALLOWED.swap(false, Ordering::AcqRel) {
+            return LRESULT(1);
+        }
+    }
+
+    CallNextHookEx(None, code, wparam, lparam)
+}
 
 unsafe extern "system" fn search_fg_hook_proc(
     _hook: HWINEVENTHOOK,
@@ -71,17 +154,17 @@ unsafe extern "system" fn search_fg_hook_proc(
         .and_then(|s| s.to_str())
         .unwrap_or("");
     if exe.eq_ignore_ascii_case("SearchHost.exe") || exe.eq_ignore_ascii_case("SearchApp.exe") {
-        let now_ms = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_millis() as u64)
-            .unwrap_or(0);
-        let prev = LAST_SEARCHHOST_MS.load(Ordering::Acquire);
-        if now_ms.saturating_sub(prev) < 450 {
+        // Silently hide Windows Search without sending Escape (which would break Start Menu)
+        let _ = ShowWindow(hwnd, SW_HIDE);
+        if is_search_hub_visible() {
             return;
         }
-        LAST_SEARCHHOST_MS.store(now_ms, Ordering::Release);
-        keybd_event(0x1B, 0, KEYBD_EVENT_FLAGS(0), 0);
-        keybd_event(0x1B, 0, KEYEVENTF_KEYUP, 0);
+        let now = now_epoch_ms();
+        let prev = LAST_SEARCH_MS.load(Ordering::Acquire);
+        if now.saturating_sub(prev) < 280 {
+            return;
+        }
+        LAST_SEARCH_MS.store(now, Ordering::Release);
         let raw = SEARCH_HOOK_HWND.load(Ordering::Acquire);
         if raw != 0 {
             let _ = PostMessageW(
@@ -92,53 +175,6 @@ unsafe extern "system" fn search_fg_hook_proc(
             );
         }
     }
-}
-
-static SEARCH_HOOK_HWND: AtomicIsize = AtomicIsize::new(0);
-static SEARCH_HOOK_ACTIVE: AtomicBool = AtomicBool::new(false);
-static SUPPRESS_S_UP: AtomicBool = AtomicBool::new(false);
-
-unsafe extern "system" fn low_level_search_kb_proc(
-    code: i32,
-    wparam: WPARAM,
-    lparam: LPARAM,
-) -> LRESULT {
-    if code < 0 || !SEARCH_HOOK_ACTIVE.load(Ordering::Acquire) || lparam.0 == 0 {
-        return CallNextHookEx(None, code, wparam, lparam);
-    }
-    let kb = &*(lparam.0 as *const KBDLLHOOKSTRUCT);
-    if kb.vkCode == 0x53 {
-        let msg = wparam.0 as u32;
-        if msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN {
-            let win_down = GetAsyncKeyState(i32::from(VK_LWIN.0)) < 0
-                || GetAsyncKeyState(i32::from(VK_RWIN.0)) < 0;
-            let other_mods = GetAsyncKeyState(i32::from(VK_CONTROL.0)) < 0
-                || GetAsyncKeyState(i32::from(VK_MENU.0)) < 0
-                || GetAsyncKeyState(i32::from(VK_SHIFT.0)) < 0;
-            if win_down && !other_mods {
-                if !SUPPRESS_S_UP.swap(true, Ordering::AcqRel) {
-                    // Mask Win-key release so Windows Start Menu does not pop up
-                    keybd_event(0xE8, 0, KEYBD_EVENT_FLAGS(0), 0);
-                    keybd_event(0xE8, 0, KEYEVENTF_KEYUP, 0);
-                    let raw = SEARCH_HOOK_HWND.load(Ordering::Acquire);
-                    if raw != 0 {
-                        let _ = PostMessageW(
-                            Some(HWND(raw as *mut c_void)),
-                            WM_HOTKEY_MSG,
-                            WPARAM(HotkeyAction::SearchHub as usize),
-                            LPARAM(0),
-                        );
-                    }
-                }
-                return LRESULT(1);
-            }
-        } else if (msg == WM_KEYUP || msg == WM_SYSKEYUP)
-            && SUPPRESS_S_UP.swap(false, Ordering::AcqRel)
-        {
-            return LRESULT(1);
-        }
-    }
-    CallNextHookEx(None, code, wparam, lparam)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -184,7 +220,7 @@ impl HotkeyAction {
             Self::NextWallpaper => "Ctrl+Alt+Right",
             Self::PrevWallpaper => "Ctrl+Alt+Left",
             Self::RadialMenu => "Ctrl+Alt+Space",
-            Self::SearchHub => "Ctrl+Shift+Space",
+            Self::SearchHub => "Win+S",
         }
     }
 }
@@ -231,7 +267,6 @@ pub struct GlobalHotkeys {
     hwnd: HWND,
     registered: [bool; 5],
     search_registered: bool,
-    search_alt_registered: bool,
     applied_specs: [String; 5],
     search_kb_tid: u32,
     search_kb_thread: Option<std::thread::JoinHandle<()>>,
@@ -249,7 +284,6 @@ impl GlobalHotkeys {
             hwnd: HWND::default(),
             registered: [false; 5],
             search_registered: false,
-            search_alt_registered: false,
             applied_specs: [
                 HotkeyAction::PauseResume.label().into(),
                 HotkeyAction::MuteToggle.label().into(),
@@ -370,8 +404,8 @@ impl GlobalHotkeys {
                 None => false,
             };
         }
-        self.search_registered = unsafe { RegisterHotKey(Some(hwnd), HotkeyAction::SearchHub as i32, HOT_KEY_MODIFIERS(MOD_CONTROL.0 | MOD_SHIFT.0 | MOD_NOREPEAT.0), 0x20) }.is_ok() || unsafe { RegisterHotKey(Some(hwnd), HotkeyAction::SearchHub as i32, HOT_KEY_MODIFIERS(MOD_CONTROL.0 | MOD_ALT.0 | MOD_NOREPEAT.0), 0x53) }.is_ok();
         self.start_search_kb_hook(hwnd);
+        self.search_registered = self.search_kb_tid != 0;
         self.applied_specs = effective;
     }
 
@@ -406,18 +440,30 @@ impl GlobalHotkeys {
                     let _ = tx.send(None);
                     return;
                 };
-                let win_ev_hook = SetWinEventHook(0x0003, 0x0003, None, Some(search_fg_hook_proc), 0, 0, 0);
+                let win_ev_hook = SetWinEventHook(
+                    0x0003,
+                    0x0003,
+                    None,
+                    Some(search_fg_hook_proc),
+                    0,
+                    0,
+                    0,
+                );
                 let tid = GetCurrentThreadId();
                 if tx.send(Some(tid)).is_err() {
-                    if !win_ev_hook.0.is_null() { let _ = UnhookWinEvent(win_ev_hook); }
-                let _ = UnhookWindowsHookEx(hhook);
+                    if !win_ev_hook.0.is_null() {
+                        let _ = UnhookWinEvent(win_ev_hook);
+                    }
+                    let _ = UnhookWindowsHookEx(hhook);
                     return;
                 }
                 while GetMessageW(&mut msg, None, 0, 0).0 > 0 {
                     let _ = TranslateMessage(&msg);
                     DispatchMessageW(&msg);
                 }
-                if !win_ev_hook.0.is_null() { let _ = UnhookWinEvent(win_ev_hook); }
+                if !win_ev_hook.0.is_null() {
+                    let _ = UnhookWinEvent(win_ev_hook);
+                }
                 let _ = UnhookWindowsHookEx(hhook);
             })
         else {
@@ -444,7 +490,9 @@ impl GlobalHotkeys {
     fn stop_search_kb_hook(&mut self) {
         SEARCH_HOOK_ACTIVE.store(false, Ordering::Release);
         SEARCH_HOOK_HWND.store(0, Ordering::Release);
-        SUPPRESS_S_UP.store(false, Ordering::Release);
+        WIN_HELD.store(false, Ordering::Release);
+        WIN_MASKED.store(false, Ordering::Release);
+        S_SWALLOWED.store(false, Ordering::Release);
         if self.search_kb_tid != 0 {
             unsafe {
                 let _ = PostThreadMessageW(self.search_kb_tid, WM_QUIT, WPARAM(0), LPARAM(0));
@@ -475,7 +523,7 @@ impl GlobalHotkeys {
                 self.registered[idx] = false;
             }
         }
-        if self.search_registered { unsafe { let _ = UnregisterHotKey(Some(self.hwnd), 6); } self.search_registered = false; } if self.search_alt_registered { unsafe { let _ = UnregisterHotKey(Some(self.hwnd), 7); } self.search_alt_registered = false; }
+        self.search_registered = false;
         self.stop_search_kb_hook();
         self.hwnd = HWND::default();
     }

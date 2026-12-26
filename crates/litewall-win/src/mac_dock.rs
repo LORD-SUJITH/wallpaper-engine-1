@@ -178,11 +178,12 @@ pub(crate) fn app_occupies_bottom(own_hwnd: HWND) -> bool {
         let cls = String::from_utf16_lossy(&cls_buf[..clen]);
         if matches!(
             cls.as_str(),
-            "Progman" | "WorkerW" | "Shell_TrayWnd" | "WallpaperEngine1SearchHub"
+            "Progman" | "WorkerW" | "Shell_TrayWnd"
                 | "WallpaperEngine1SmartHud" | "WallpaperEngine1MacDock" | "WallpaperEngine1DragWheel"
         ) {
             return false;
         }
+        if cls == "WallpaperEngine1SearchHub" { return true; }
         if IsZoomed(fg).as_bool() { return true; }
         let mut wr = RECT::default();
         if GetWindowRect(fg, &mut wr).is_ok() {
@@ -1480,7 +1481,7 @@ impl DockInner {
         }
         let action = self.items.get(idx).map(|i| i.action.clone());
         match action {
-            Some(DockAction::StartMenu) => press_win_key(),
+            Some(DockAction::StartMenu) => { let sh = to_wide("WallpaperEngine1SearchHub"); unsafe { if let Ok(h) = FindWindowW(PCWSTR(sh.as_ptr()), PCWSTR::null()) { if !h.0.is_null() && IsWindowVisible(h).as_bool() { let _ = ShowWindow(h, SW_HIDE); } } } press_win_key(); },
             Some(DockAction::QuickSettings) => open_quick_settings(),
             Some(DockAction::SearchHub) => {
                 let cls = to_wide(crate::desktop::CONTROLLER_CLASS);
