@@ -1,5 +1,5 @@
 //! System-wide desktop wallpaper hotkeys registered via Win32 RegisterHotKey,
-//! plus a dedicated zero-blocking hook thread for Win+S and default 3-finger tap.
+//! plus a dedicated zero-blocking hook thread for Win+S and default 3-finger Search tap.
 
 use crate::strings::to_wide;
 use litewall_core::radial::{key_name_to_vk, parse_trigger_binding, TriggerBinding, TriggerKind};
@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU64, Ordering};
 use std::time::Duration;
 use windows::core::{PCWSTR, PWSTR};
 use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, LRESULT, WPARAM};
+use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Threading::{
     GetCurrentThreadId, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
@@ -22,13 +23,17 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, DispatchMessageW, FindWindowW, GetMessageW, GetWindowThreadProcessId,
-    IsWindowVisible, PeekMessageW, PostMessageW, PostThreadMessageW, SetWindowsHookExW, ShowWindow,
-    TranslateMessage, UnhookWindowsHookEx, KBDLLHOOKSTRUCT, MSG, PM_NOREMOVE, SW_HIDE,
-    WH_KEYBOARD_LL, WM_KEYDOWN, WM_KEYUP, WM_QUIT, WM_SYSKEYDOWN, WM_SYSKEYUP,
+    CallNextHookEx, DispatchMessageW, FindWindowW, GetForegroundWindow, GetMessageW,
+    GetWindowThreadProcessId, IsWindowVisible, PeekMessageW, PostMessageW, PostThreadMessageW,
+    SetWindowsHookExW, ShowWindowAsync, TranslateMessage, UnhookWindowsHookEx, KBDLLHOOKSTRUCT,
+    MSG, PM_NOREMOVE, SW_HIDE, WH_KEYBOARD_LL, WM_KEYDOWN, WM_KEYUP, WM_QUIT, WM_SYSKEYDOWN,
+    WM_SYSKEYUP,
 };
 
 pub const WM_HOTKEY_MSG: u32 = 0x0312;
+const EVENT_SYSTEM_FOREGROUND: u32 = 0x0003;
+const EVENT_OBJECT_UNCLOAKED: u32 = 0x8018;
+const WINEVENT_SKIPOWNPROCESS: u32 = 0x0002;
 
 static SEARCH_HOOK_HWND: AtomicIsize = AtomicIsize::new(0);
 static SEARCH_HOOK_ACTIVE: AtomicBool = AtomicBool::new(false);
@@ -36,12 +41,56 @@ static WIN_HELD: AtomicBool = AtomicBool::new(false);
 static WIN_MASKED: AtomicBool = AtomicBool::new(false);
 static S_SWALLOWED: AtomicBool = AtomicBool::new(false);
 static LAST_SEARCH_MS: AtomicU64 = AtomicU64::new(0);
+static LAST_WIN_TAP_MS: AtomicU64 = AtomicU64::new(0);
+static LAST_START_MENU_MS: AtomicU64 = AtomicU64::new(0);
 
 fn now_epoch_ms() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
         .unwrap_or(0)
+}
+
+unsafe fn exe_name_for_hwnd(hwnd: HWND) -> Option<String> {
+    if hwnd.0.is_null() {
+        return None;
+    }
+    let mut pid: u32 = 0;
+    let _ = GetWindowThreadProcessId(hwnd, Some(&mut pid));
+    if pid == 0 {
+        return None;
+    }
+    let proc_h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+    let mut buf = [0u16; 260];
+    let mut len = buf.len() as u32;
+    let ok = QueryFullProcessImageNameW(
+        proc_h,
+        PROCESS_NAME_WIN32,
+        PWSTR(buf.as_mut_ptr()),
+        &mut len,
+    )
+    .is_ok();
+    let _ = CloseHandle(proc_h);
+    if !ok || len == 0 {
+        return None;
+    }
+    let path = String::from_utf16_lossy(&buf[..len as usize]);
+    std::path::Path::new(&path)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .map(|s| s.to_ascii_lowercase())
+}
+
+unsafe fn is_cloaked(hwnd: HWND) -> bool {
+    let mut cloaked: u32 = 0;
+    DwmGetWindowAttribute(
+        hwnd,
+        DWMWA_CLOAKED,
+        (&mut cloaked as *mut u32).cast(),
+        std::mem::size_of::<u32>() as u32,
+    )
+    .is_ok()
+        && cloaked != 0
 }
 
 unsafe fn is_search_hub_visible() -> bool {
@@ -87,9 +136,13 @@ unsafe extern "system" fn low_level_search_kb_proc(
         if is_down {
             WIN_HELD.store(true, Ordering::Release);
         } else if is_up {
+            let was_masked = WIN_MASKED.swap(false, Ordering::AcqRel);
             WIN_HELD.store(false, Ordering::Release);
-            WIN_MASKED.store(false, Ordering::Release);
             S_SWALLOWED.store(false, Ordering::Release);
+            if !was_masked {
+                // Bare Win key tapped (Start Menu) — block SearchHost echoes for a short window
+                LAST_WIN_TAP_MS.store(now_epoch_ms(), Ordering::Release);
+            }
         }
         return CallNextHookEx(None, code, wparam, lparam);
     }
@@ -104,6 +157,7 @@ unsafe extern "system" fn low_level_search_kb_proc(
                 || GetAsyncKeyState(i32::from(VK_SHIFT.0)) < 0;
             if win_down && !other_mods {
                 if !WIN_MASKED.swap(true, Ordering::AcqRel) {
+                    LAST_WIN_TAP_MS.store(0, Ordering::Release);
                     keybd_event(0xE8, 0, KEYBD_EVENT_FLAGS(0), 0);
                     keybd_event(0xE8, 0, KEYEVENTF_KEYUP, 0);
                 }
@@ -122,48 +176,66 @@ unsafe extern "system" fn low_level_search_kb_proc(
 
 unsafe extern "system" fn search_host_event_proc(
     _hook: HWINEVENTHOOK,
-    _event: u32,
+    event: u32,
     hwnd: HWND,
     id_object: i32,
-    _id_child: i32,
+    id_child: i32,
     _thread: u32,
     _time: u32,
 ) {
-    if id_object != 0 || hwnd.0.is_null() || !SEARCH_HOOK_ACTIVE.load(Ordering::Acquire) {
+    if id_object != 0
+        || id_child != 0
+        || hwnd.0.is_null()
+        || !SEARCH_HOOK_ACTIVE.load(Ordering::Acquire)
+    {
         return;
     }
-    let mut pid: u32 = 0;
-    let _ = GetWindowThreadProcessId(hwnd, Some(&mut pid));
-    if pid == 0 {
-        return;
-    }
-    let Ok(proc_h) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else {
+    let Some(exe) = exe_name_for_hwnd(hwnd) else {
         return;
     };
-    let mut buf = [0u16; 260];
-    let mut len = buf.len() as u32;
-    let ok = QueryFullProcessImageNameW(
-        proc_h,
-        PROCESS_NAME_WIN32,
-        PWSTR(buf.as_mut_ptr()),
-        &mut len,
-    )
-    .is_ok();
-    let _ = CloseHandle(proc_h);
-    if !ok || len == 0 {
+    let now = now_epoch_ms();
+    if exe == "startmenuexperiencehost.exe" {
+        if !is_cloaked(hwnd) {
+            LAST_START_MENU_MS.store(now, Ordering::Release);
+        }
         return;
     }
-    let path = String::from_utf16_lossy(&buf[..len as usize]);
-    let exe = std::path::Path::new(&path)
-        .file_name()
-        .and_then(|s| s.to_str())
-        .unwrap_or("");
-    if exe.eq_ignore_ascii_case("SearchHost.exe") || exe.eq_ignore_ascii_case("SearchApp.exe") {
-        // Hide native Windows Search immediately without injecting Escape
-        let _ = ShowWindow(hwnd, SW_HIDE);
-        if !is_search_hub_visible() {
-            trigger_search_hub_debounced(280);
+    if exe != "searchhost.exe" && exe != "searchapp.exe" {
+        return;
+    }
+    // Never hijack background uncloaks when SearchHost isn't actually focused
+    let fg = GetForegroundWindow();
+    if event == EVENT_OBJECT_UNCLOAKED && fg != hwnd {
+        return;
+    }
+    if is_cloaked(hwnd) {
+        return;
+    }
+    // Never fire Search Hub while pressing the Windows key / opening Start Menu
+    if let Some(fg_exe) = exe_name_for_hwnd(fg) {
+        if fg_exe == "startmenuexperiencehost.exe" {
+            LAST_START_MENU_MS.store(now, Ordering::Release);
+            return;
         }
+    }
+    if now.saturating_sub(LAST_START_MENU_MS.load(Ordering::Acquire)) < 850
+        || now.saturating_sub(LAST_WIN_TAP_MS.load(Ordering::Acquire)) < 850
+    {
+        return;
+    }
+    // Dismiss ONLY SearchHost's HWND asynchronously (no global Escape key injection)
+    let _ = PostMessageW(Some(hwnd), WM_KEYDOWN, WPARAM(0x1B), LPARAM(0x0001_0001));
+    let _ = PostMessageW(
+        Some(hwnd),
+        WM_KEYUP,
+        WPARAM(0x1B),
+        LPARAM(0xC001_0001u32 as i32 as isize),
+    );
+    let _ = PostMessageW(Some(hwnd), 0x0006, WPARAM(0), LPARAM(0));
+    let _ = ShowWindowAsync(hwnd, SW_HIDE);
+
+    if !is_search_hub_visible() {
+        trigger_search_hub_debounced(260);
     }
 }
 
@@ -414,9 +486,24 @@ impl GlobalHotkeys {
                     let _ = tx.send(None);
                     return;
                 };
-                // Catch SearchHost.exe both on foreground AND the instant it uncloaks
-                let fg_hook = SetWinEventHook(0x0003, 0x0003, None, Some(search_host_event_proc), 0, 0, 0);
-                let uncloak_hook = SetWinEventHook(0x8018, 0x8018, None, Some(search_host_event_proc), 0, 0, 0);
+                let fg_hook = SetWinEventHook(
+                    EVENT_SYSTEM_FOREGROUND,
+                    EVENT_SYSTEM_FOREGROUND,
+                    None,
+                    Some(search_host_event_proc),
+                    0,
+                    0,
+                    WINEVENT_SKIPOWNPROCESS,
+                );
+                let uncloak_hook = SetWinEventHook(
+                    EVENT_OBJECT_UNCLOAKED,
+                    EVENT_OBJECT_UNCLOAKED,
+                    None,
+                    Some(search_host_event_proc),
+                    0,
+                    0,
+                    WINEVENT_SKIPOWNPROCESS,
+                );
                 let tid = GetCurrentThreadId();
                 if tx.send(Some(tid)).is_err() {
                     if !uncloak_hook.0.is_null() { let _ = UnhookWinEvent(uncloak_hook); }

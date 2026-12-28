@@ -11,6 +11,11 @@
 //!   2 = Mica     (live Windows accent frosted glass)
 //!   3 = Prism    (crystal optical glass with angled light rays & flowing rainbow glow)
 
+#[link(name = "winmm")]
+extern "system" {
+    fn timeBeginPeriod(uPeriod: u32) -> u32;
+    fn timeEndPeriod(uPeriod: u32) -> u32;
+}
 use crate::app_icons::{target_exists, IconAtlas};
 use crate::d2d_shared;
 use crate::fileio;
@@ -593,6 +598,9 @@ struct DockInner {
     last_tick: Instant,
     anim_on: bool,
     ambient_on: bool,
+    hi_res_timer: bool,
+    cached_clock: (String, String),
+    cached_clock_sec: u16,
     mem_dc: HDC,
     hbmp: HBITMAP,
     dib_w: i32,
@@ -643,6 +651,9 @@ impl DockInner {
             last_tick: Instant::now(),
             anim_on: false,
             ambient_on: false,
+            hi_res_timer: false,
+            cached_clock: clock_and_battery(),
+            cached_clock_sec: 99,
             mem_dc: HDC::default(),
             hbmp: HBITMAP::default(),
             dib_w: 0,
@@ -842,11 +853,23 @@ impl DockInner {
         true
     }
 
+    fn sync_timer_res(&mut self) {
+        let need = self.anim_on || self.ambient_on;
+        if need && !self.hi_res_timer {
+            unsafe { let _ = timeBeginPeriod(1); }
+            self.hi_res_timer = true;
+        } else if !need && self.hi_res_timer {
+            unsafe { let _ = timeEndPeriod(1); }
+            self.hi_res_timer = false;
+        }
+    }
+
     fn start_anim(&mut self) {
         if !self.anim_on && !self.hwnd.0.is_null() {
             self.last_tick = Instant::now();
             unsafe { let _ = SetTimer(Some(self.hwnd), TIMER_ANIM, 16, None); }
             self.anim_on = true;
+            self.sync_timer_res();
         }
     }
 
@@ -854,20 +877,22 @@ impl DockInner {
         if self.anim_on && !self.hwnd.0.is_null() {
             unsafe { let _ = KillTimer(Some(self.hwnd), TIMER_ANIM); }
             self.anim_on = false;
+            self.sync_timer_res();
         }
     }
 
     fn sync_ambient(&mut self) {
-        let want = self.dock_active && self.win_shown && (self.theme == THEME_PRISM || self.theme == THEME_NITRO);
+        let want = self.dock_active && self.win_shown;
         if want && !self.ambient_on && !self.hwnd.0.is_null() {
-            unsafe { let _ = SetTimer(Some(self.hwnd), TIMER_AMBIENT, 40, None); }
+            unsafe { let _ = SetTimer(Some(self.hwnd), TIMER_AMBIENT, 18, None); }
             self.ambient_on = true;
+            self.sync_timer_res();
         } else if !want && self.ambient_on && !self.hwnd.0.is_null() {
             unsafe { let _ = KillTimer(Some(self.hwnd), TIMER_AMBIENT); }
             self.ambient_on = false;
+            self.sync_timer_res();
         }
     }
-
     fn reload_config(&mut self) {
         self.cfg = load_dock_config();
         self.theme = load_theme();
@@ -892,10 +917,13 @@ impl DockInner {
             self.position_window();
             self.refresh_pinned_cache();
             self.last_sig = self.rebuild_items();
-            let covered = app_occupies_bottom(self.hwnd) && !is_user_dragging();
-            self.reveal.target = if self.cfg.auto_hide && covered { 0.0 } else { 1.0 };
+            self.reveal.target = if self.cfg.auto_hide { 0.0 } else { 1.0 };
             if self.reveal.target > 0.5 {
                 self.show_win();
+            } else {
+                self.reveal.value = 0.0;
+                self.reveal.vel = 0.0;
+                self.hide_win();
             }
             self.sync_ambient();
             self.start_anim();
@@ -911,7 +939,7 @@ impl DockInner {
 
     fn poll_housekeeping(&mut self) {
         let now = Instant::now();
-        let do_heavy = now.duration_since(self.last_list_poll) >= Duration::from_millis(250);
+        let do_heavy = now.duration_since(self.last_list_poll) >= Duration::from_millis(500);
         if do_heavy {
             self.last_list_poll = now;
             let (tb_en, layout, op, rad) = read_taskbar_layout();
@@ -935,11 +963,11 @@ impl DockInner {
         let dragging = is_user_dragging();
 
         let prev_edge = BOTTOM_EDGE_ACTIVE.load(Ordering::Relaxed);
-        let edge_active = if dragging {
-            true
-        } else if got_pt {
-            if prev_edge {
-                let in_bottom_band = pt.y >= self.mon_bottom - (84.0 * scale) as i32;
+        let edge_active = if got_pt {
+            if dragging && pt.y >= self.mon_bottom - (72.0 * scale) as i32 {
+                true
+            } else if prev_edge || self.hovering {
+                let in_bottom_band = pt.y >= self.mon_bottom - (92.0 * scale) as i32;
                 let in_hud_zone = pt.x <= (180.0 * scale) as i32 && pt.y >= self.mon_bottom - (250.0 * scale) as i32;
                 in_bottom_band || in_hud_zone
             } else {
@@ -993,8 +1021,8 @@ impl DockInner {
             self.drag_hover_since = None;
         }
 
-        let covered = self.cfg.auto_hide && app_occupies_bottom(self.hwnd) && !edge_active;
-        let want_rev = if covered { 0.0 } else { 1.0 };
+        let want_open = !self.cfg.auto_hide || edge_active || self.hovering;
+        let want_rev = if want_open { 1.0 } else { 0.0 };
         if (self.reveal.target - want_rev).abs() > 0.01 {
             self.reveal.target = want_rev;
             if want_rev > 0.5 {
@@ -1022,7 +1050,7 @@ impl DockInner {
         let minute_changed = st.wMinute != self.last_minute;
         self.last_minute = st.wMinute;
 
-        let sig = self.rebuild_items() ^ if covered { 0xA5A5 } else { 0 };
+        let sig = self.rebuild_items() ^ if want_open { 0 } else { 0xA5A5 };
         if (sig != self.last_sig || minute_changed) && self.win_shown {
             self.last_sig = sig;
             self.sync_ambient();
@@ -1053,14 +1081,11 @@ impl DockInner {
         self.last_tick = now;
 
         let edge_active = BOTTOM_EDGE_ACTIVE.load(Ordering::Relaxed);
-        if self.hovering || edge_active {
+        if !self.cfg.auto_hide || self.hovering || edge_active {
             self.reveal.target = 1.0;
             self.show_win();
-        } else if self.cfg.auto_hide && app_occupies_bottom(self.hwnd) {
-            self.reveal.target = 0.0;
         } else {
-            self.reveal.target = 1.0;
-            self.show_win();
+            self.reveal.target = 0.0;
         }
 
         if self.theme == THEME_PRISM || self.theme == THEME_NITRO {
@@ -1175,7 +1200,12 @@ impl DockInner {
             }
             f
         });
-        let (time_s, bat_s) = clock_and_battery();
+        let st = unsafe { GetLocalTime() };
+        if st.wSecond != self.cached_clock_sec {
+            self.cached_clock = clock_and_battery();
+            self.cached_clock_sec = st.wSecond;
+        }
+        let (time_s, bat_s) = (&self.cached_clock.0, &self.cached_clock.1);
         let top_r = D2D_RECT_F { left: rect.left, top: rect.top + 3.0, right: rect.right, bottom: rect.top + 20.0 };
         let bot_r = D2D_RECT_F { left: rect.left, top: rect.top + 20.0, right: rect.right, bottom: rect.bottom - 2.0 };
         let t_w: Vec<u16> = time_s.encode_utf16().collect();
@@ -1570,7 +1600,7 @@ unsafe extern "system" fn dock_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lpa
         WM_DOCK_RELOAD => { state.reload_config(); LRESULT(0) }
         WM_TIMER if wparam.0 == TIMER_ANIM => { state.tick_anim(); LRESULT(0) }
         WM_TIMER if wparam.0 == TIMER_POLL => { state.poll_housekeeping(); LRESULT(0) }
-        WM_TIMER if wparam.0 == TIMER_AMBIENT => { if !state.anim_on && state.win_shown && state.reveal.value > 0.4 { state.prism_phase += 0.045; state.render(); } LRESULT(0) }
+        WM_TIMER if wparam.0 == TIMER_AMBIENT => { if !state.anim_on && state.win_shown && state.reveal.value > 0.4 { state.prism_phase += 0.022; state.render(); } LRESULT(0) }
         WM_MOUSEMOVE => {
             let scale = state.dpi as f32 / 96.0;
             let x = (lparam.0 & 0xFFFF) as i16 as f32 / scale;
@@ -1632,7 +1662,7 @@ impl MacDockOverlay {
         let raw_ptr: *mut DockInner = &mut *self.inner;
         unsafe {
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, raw_ptr as isize);
-            let _ = SetTimer(Some(hwnd), TIMER_POLL, 110, None);
+            let _ = SetTimer(Some(hwnd), TIMER_POLL, 50, None);
         }
         self.inner.hwnd = hwnd;
         self.inner.reload_config();
@@ -1643,6 +1673,7 @@ impl Drop for MacDockOverlay {
     fn drop(&mut self) {
         set_windows_taskbar_hidden(false);
         self.inner.stop_anim();
+        if self.inner.hi_res_timer { unsafe { let _ = timeEndPeriod(1); } self.inner.hi_res_timer = false; }
         if !self.inner.hwnd.0.is_null() {
             unsafe {
                 let _ = KillTimer(Some(self.inner.hwnd), TIMER_POLL);
