@@ -4,6 +4,11 @@
 //! - Keeps Categories curated (NVIDIA + Steam verified Games only in Games), while typing searches everything.
 //! - Instant math + Web search fallback + live uninstall auto-cleanup + cached DirectWrite formats (0% idle CPU).
 
+#[link(name = "winmm")]
+extern "system" {
+    fn timeBeginPeriod(uPeriod: u32) -> u32;
+    fn timeEndPeriod(uPeriod: u32) -> u32;
+}
 use crate::app_icons::{target_exists, IconAtlas};
 use crate::d2d_shared;
 use crate::desktop_icons;
@@ -404,15 +409,8 @@ pub(crate) fn draw_nitro_demon_effects(
         D2D1_GRADIENT_STOP { position: 1.00, color: color_f(0x7F0010, 0.82 * alpha) },
     ];
     let rr = D2D1_ROUNDED_RECT { rect, radiusX: radius, radiusY: radius };
-    if let Ok(coll) = unsafe { target.CreateGradientStopCollection(&stops, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP) } {
-        let props = D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES {
-            startPoint: Vector2 { X: rect.left + shift * 0.5, Y: rect.top },
-            endPoint: Vector2 { X: rect.right + shift * 0.5, Y: rect.bottom },
-        };
-        if let Ok(grad) = unsafe { target.CreateLinearGradientBrush(&props, None, &coll) } {
-            unsafe { target.DrawRoundedRectangle(&rr, &grad, 2.6, None); }
-        }
-    }
+    let rim_c = color_f(0xFF1744, 0.88 * alpha);
+    unsafe { brush.SetColor(&rim_c); target.DrawRoundedRectangle(&rr, brush, 2.2, None); }
     let spot = color_f(0xFFB3B8, 0.72 * alpha);
     unsafe {
         brush.SetColor(&spot);
@@ -1086,6 +1084,7 @@ struct HubInner {
     last_tick: Instant,
     timer_on: bool,
     ambient_on: bool,
+    hi_res_timer: bool,
     prism_phase: f32,
     mem_dc: HDC,
     hbmp: HBITMAP,
@@ -1130,6 +1129,7 @@ impl HubInner {
             last_tick: Instant::now(),
             timer_on: false,
             ambient_on: false,
+            hi_res_timer: false,
             prism_phase: 0.0,
             mem_dc: HDC::default(),
             hbmp: HBITMAP::default(),
@@ -1353,11 +1353,19 @@ impl HubInner {
     fn sync_ambient(&mut self) {
         let want = self.visible && !self.closing;
         if want && !self.ambient_on && !self.hwnd.0.is_null() {
-            unsafe { let _ = SetTimer(Some(self.hwnd), TIMER_AMBIENT, 40, None); }
+            unsafe { let _ = SetTimer(Some(self.hwnd), TIMER_AMBIENT, 16, None); }
             self.ambient_on = true;
+            if !self.hi_res_timer {
+                unsafe { let _ = timeBeginPeriod(1); }
+                self.hi_res_timer = true;
+            }
         } else if !want && self.ambient_on && !self.hwnd.0.is_null() {
             unsafe { let _ = KillTimer(Some(self.hwnd), TIMER_AMBIENT); }
             self.ambient_on = false;
+            if self.hi_res_timer {
+                unsafe { let _ = timeEndPeriod(1); }
+                self.hi_res_timer = false;
+            }
         }
     }
 
@@ -1481,12 +1489,12 @@ impl HubInner {
         }
 
         let mut moving = false;
-        moving |= self.open_spring.step(dt, 440.0, 31.0);
-        moving |= self.height_spring.step(dt, 360.0, 30.0);
-        moving |= self.drawer_spring.step(dt, 380.0, 29.0);
-        for s in &mut self.cat_springs { moving |= s.step(dt, 480.0, 30.0); }
-        for s in &mut self.pin_springs { moving |= s.step(dt, 520.0, 30.0); }
-        for s in &mut self.item_springs { moving |= s.step(dt, 500.0, 30.0); }
+        moving |= self.open_spring.step(dt, 1500.0, 68.0);
+        moving |= self.height_spring.step(dt, 1200.0, 62.0);
+        moving |= self.drawer_spring.step(dt, 1300.0, 64.0);
+        for s in &mut self.cat_springs { moving |= s.step(dt, 1400.0, 66.0); }
+        for s in &mut self.pin_springs { moving |= s.step(dt, 1450.0, 66.0); }
+        for s in &mut self.item_springs { moving |= s.step(dt, 1400.0, 66.0); }
 
         if self.closing && self.open_spring.value <= 0.04 {
             self.finish_hide();
@@ -1826,7 +1834,7 @@ unsafe extern "system" fn hub_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
     match msg {
         WM_ERASEBKGND => LRESULT(1), 0x8001 => { state.theme = load_theme(); state.mica_accent = windows_accent_rgb(); if state.visible { state.render(); } LRESULT(0) }
         WM_TIMER if wparam.0 == TIMER_SPRING => { state.tick_springs(); LRESULT(0) }
-        WM_TIMER if wparam.0 == TIMER_AMBIENT => { if state.visible && !state.timer_on { state.prism_phase += 0.045; state.render(); } LRESULT(0) }
+        WM_TIMER if wparam.0 == TIMER_AMBIENT => { if state.visible && !state.timer_on { state.prism_phase += 0.025; state.render(); } LRESULT(0) }
         WM_ACTIVATE => {
             use std::sync::atomic::{AtomicU64, Ordering};
             static LAST_ACT_MS: AtomicU64 = AtomicU64::new(0);

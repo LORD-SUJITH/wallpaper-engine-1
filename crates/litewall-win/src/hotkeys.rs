@@ -203,40 +203,28 @@ unsafe extern "system" fn search_host_event_proc(
     if exe != "searchhost.exe" && exe != "searchapp.exe" {
         return;
     }
-    // Never hijack background uncloaks when SearchHost isn't actually focused
-    let fg = GetForegroundWindow();
-    if event == EVENT_OBJECT_UNCLOAKED && fg != hwnd {
-        return;
-    }
-    if is_cloaked(hwnd) {
+    // For uncloak events, only act if the window is actually uncloaked now
+    if event == EVENT_OBJECT_UNCLOAKED && is_cloaked(hwnd) {
         return;
     }
     // Never fire Search Hub while pressing the Windows key / opening Start Menu
+    let fg = GetForegroundWindow();
     if let Some(fg_exe) = exe_name_for_hwnd(fg) {
         if fg_exe == "startmenuexperiencehost.exe" {
             LAST_START_MENU_MS.store(now, Ordering::Release);
             return;
         }
     }
-    if now.saturating_sub(LAST_START_MENU_MS.load(Ordering::Acquire)) < 850
-        || now.saturating_sub(LAST_WIN_TAP_MS.load(Ordering::Acquire)) < 850
+    if now.saturating_sub(LAST_START_MENU_MS.load(Ordering::Acquire)) < 750
+        || now.saturating_sub(LAST_WIN_TAP_MS.load(Ordering::Acquire)) < 750
     {
         return;
     }
-    // Dismiss ONLY SearchHost's HWND asynchronously (no global Escape key injection)
-    let _ = PostMessageW(Some(hwnd), WM_KEYDOWN, WPARAM(0x1B), LPARAM(0x0001_0001));
-    let _ = PostMessageW(
-        Some(hwnd),
-        WM_KEYUP,
-        WPARAM(0x1B),
-        LPARAM(0xC001_0001u32 as i32 as isize),
-    );
-    let _ = PostMessageW(Some(hwnd), 0x0006, WPARAM(0), LPARAM(0));
-    let _ = ShowWindowAsync(hwnd, SW_HIDE);
-
+    // Steal foreground focus with Search Hub first so Windows 11 auto-dismisses SearchHost cleanly
     if !is_search_hub_visible() {
-        trigger_search_hub_debounced(260);
+        trigger_search_hub_debounced(220);
     }
+    let _ = ShowWindowAsync(hwnd, SW_HIDE);
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
