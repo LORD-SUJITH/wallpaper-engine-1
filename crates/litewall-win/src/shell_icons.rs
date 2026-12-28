@@ -130,15 +130,16 @@ pub fn resolve_icon_source(item: &RadialItem) -> Option<String> {
         return match action {
             "thispc" | "explorer" => Some(format!(r"{sys}\explorer.exe")),
             "nitrosense" => {
-                let candidates = [
+                for p in [
                     r"C:\Program Files\Acer\NitroSense\NitroSense.exe",
                     r"C:\Program Files (x86)\Acer\NitroSense\NitroSense.exe",
-                ];
-                candidates
-                    .iter()
-                    .find(|p| std::path::Path::new(p).exists())
-                    .map(|p| (*p).to_string())
-                    .or_else(|| Some(format!(r"{sys}\Taskmgr.exe")))
+                    r"C:\Program Files\Acer\NitroSense Service\NitroSense.exe",
+                ] {
+                    if std::path::Path::new(p).exists() {
+                        return Some(p.to_string());
+                    }
+                }
+                return Some(r"shell:AppsFolder\ULICTekInc.NitroSenseforNotebook_nt9dgb7efx6bt!NitroSense".to_string());
             }
             "drive_d" => {
                 if std::path::Path::new(r"D:\").exists() {

@@ -762,9 +762,9 @@ impl Spring {
 pub fn spring_params(anim_speed: &str) -> (f32, f32) {
     match anim_speed {
         "instant" => (2400.0, 98.0),
-        "smooth" => (360.0, 28.0),
+        "smooth" => (720.0, 48.0),
         "cinematic" => (220.0, 22.0),
-        _ => (560.0, 34.0), // "snappy"
+        _ => (1150.0, 64.0), // "snappy"
     }
 }
 

@@ -74,6 +74,21 @@ pub const THEME_NITRO: u8 = 1;
 pub const THEME_MICA: u8 = 2;
 pub const THEME_PRISM: u8 = 3;
 
+fn load_saved_hub_pos() -> Option<(i32, i32)> {
+    let p = data_dir()?.join("search_hub_pos.txt");
+    let txt = std::fs::read_to_string(p).ok()?;
+    let (xs, ys) = txt.trim().split_once(',')?;
+    Some((xs.trim().parse().ok()?, ys.trim().parse().ok()?))
+}
+
+fn save_hub_pos(x: i32, y: i32) {
+    if let Some(dir) = data_dir() {
+        let _ = std::fs::create_dir_all(&dir);
+        let _ = std::fs::write(dir.join("search_hub_pos.txt"), format!("{x},{y}"));
+    }
+}
+
+
 pub(crate) fn data_dir() -> Option<PathBuf> {
     std::env::var("LOCALAPPDATA")
         .ok()
@@ -1085,6 +1100,12 @@ struct HubInner {
     timer_on: bool,
     ambient_on: bool,
     hi_res_timer: bool,
+    prerendered: bool,
+    dragging: bool,
+    drag_moved: bool,
+    drag_start_pt: POINT,
+    drag_start_win: (i32, i32),
+    custom_pos: Option<(i32, i32)>,
     prism_phase: f32,
     mem_dc: HDC,
     hbmp: HBITMAP,
@@ -1130,6 +1151,12 @@ impl HubInner {
             timer_on: false,
             ambient_on: false,
             hi_res_timer: false,
+            prerendered: false,
+            dragging: false,
+            drag_moved: false,
+            drag_start_pt: POINT::default(),
+            drag_start_win: (0, 0),
+            custom_pos: load_saved_hub_pos(),
             prism_phase: 0.0,
             mem_dc: HDC::default(),
             hbmp: HBITMAP::default(),
@@ -1740,6 +1767,38 @@ impl HubInner {
         let _ = unsafe { UpdateLayeredWindow(self.hwnd, None, Some(&pt_dst), Some(&sz), Some(self.mem_dc), Some(&pt_src), COLORREF(0), Some(&blend), ULW_ALPHA) };
     }
 
+    fn present_cached(&mut self) {
+        if self.mem_dc.0.is_null() || self.dib_w <= 0 || self.dib_h <= 0 {
+            self.render();
+            return;
+        }
+        let scale = self.dpi as f32 / 96.0;
+        let a = self.open_spring.value.clamp(0.0, 1.0);
+        let slide = ((1.0 - a) * 10.0 * scale).round() as i32;
+        let pt_dst = POINT { x: self.win_x, y: self.win_y + slide };
+        let sz = SIZE { cx: self.dib_w, cy: self.dib_h };
+        let pt_src = POINT { x: 0, y: 0 };
+        let blend = BLENDFUNCTION {
+            BlendOp: 0,
+            BlendFlags: 0,
+            SourceConstantAlpha: (a * 255.0).round().clamp(0.0, 255.0) as u8,
+            AlphaFormat: 1,
+        };
+        let _ = unsafe {
+            UpdateLayeredWindow(
+                self.hwnd,
+                None,
+                Some(&pt_dst),
+                Some(&sz),
+                Some(self.mem_dc),
+                Some(&pt_src),
+                COLORREF(0),
+                Some(&blend),
+                ULW_ALPHA,
+            )
+        };
+    }
+
     fn hit_test(&self, x: f32, y: f32) -> Hit {
         for &(hit, r) in self.rects.iter().rev() {
             if x >= r.left && x <= r.right && y >= r.top && y <= r.bottom { return hit; }
@@ -1789,7 +1848,7 @@ impl HubInner {
     fn handle_click(&mut self, x: f32, y: f32) {
         match self.hit_test(x, y) {
             Hit::ThemeBtn => {
-                self.theme = (self.theme + 1) % 4;
+                self.theme = if self.theme == THEME_PRISM { THEME_MICA } else { THEME_PRISM };
                 save_theme(self.theme);
                 self.mica_accent = windows_accent_rgb();
                 self.sync_ambient();
