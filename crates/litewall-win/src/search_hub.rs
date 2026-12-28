@@ -1493,12 +1493,12 @@ impl HubInner {
         let mut moving = false;
         for _ in 0..4 {
             let mut m = false;
-            m |= self.open_spring.step(sub_dt, 900.0, 60.0);
-            m |= self.height_spring.step(sub_dt, 820.0, 58.0);
-            m |= self.drawer_spring.step(sub_dt, 860.0, 59.0);
-            for s in &mut self.cat_springs { m |= s.step(sub_dt, 950.0, 62.0); }
-            for s in &mut self.pin_springs { m |= s.step(sub_dt, 980.0, 63.0); }
-            for s in &mut self.item_springs { m |= s.step(sub_dt, 950.0, 62.0); }
+            m |= self.open_spring.step(sub_dt, 1800.0, 85.0);
+            m |= self.height_spring.step(sub_dt, 1600.0, 80.0);
+            m |= self.drawer_spring.step(sub_dt, 1600.0, 80.0);
+            for s in &mut self.cat_springs { m |= s.step(sub_dt, 1700.0, 83.0); }
+            for s in &mut self.pin_springs { m |= s.step(sub_dt, 1700.0, 83.0); }
+            for s in &mut self.item_springs { m |= s.step(sub_dt, 1700.0, 83.0); }
             moving = m;
         }
 

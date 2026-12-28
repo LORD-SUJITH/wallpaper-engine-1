@@ -13,7 +13,7 @@ use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Threading::{
-    GetCurrentProcessId, GetCurrentThreadId, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
+    AttachThreadInput, GetCurrentProcessId, GetCurrentThreadId, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
     PROCESS_QUERY_LIMITED_INFORMATION,
 };
 use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
@@ -23,7 +23,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    AllowSetForegroundWindow, CallNextHookEx, DispatchMessageW, FindWindowW, GetForegroundWindow, GetMessageW,
+    AllowSetForegroundWindow, CallNextHookEx, DispatchMessageW, FindWindowW, GetForegroundWindow, GetMessageW, GetShellWindow, SetForegroundWindow,
     GetWindowThreadProcessId, IsWindowVisible, PeekMessageW, PostMessageW, PostThreadMessageW,
     SetWindowsHookExW, ShowWindowAsync, TranslateMessage, UnhookWindowsHookEx, KBDLLHOOKSTRUCT,
     MSG, PM_NOREMOVE, SW_HIDE, WH_KEYBOARD_LL, WM_KEYDOWN, WM_KEYUP, WM_QUIT, WM_SYSKEYDOWN,
@@ -218,12 +218,22 @@ unsafe extern "system" fn search_host_event_proc(
     {
         return;
     }
-    // Grant our own process foreground rights so Search Hub steals focus and Windows auto-dismisses SearchHost
-    let _ = AllowSetForegroundWindow(GetCurrentProcessId());
+    // Steal foreground from SearchHost via AttachThreadInput so Windows 11 auto-dismisses it
+    let host_tid = GetWindowThreadProcessId(hwnd, None);
+    let our_tid = GetCurrentThreadId();
+    if host_tid != 0 && host_tid != our_tid {
+        let _ = AttachThreadInput(our_tid, host_tid, true);
+        let shell = GetShellWindow();
+        if !shell.0.is_null() {
+            let _ = SetForegroundWindow(shell);
+        }
+        let _ = AllowSetForegroundWindow(GetCurrentProcessId());
+        let _ = AttachThreadInput(our_tid, host_tid, false);
+    }
+    let _ = ShowWindowAsync(hwnd, SW_HIDE);
     if !is_search_hub_visible() {
         trigger_search_hub_debounced(200);
     }
-    let _ = ShowWindowAsync(hwnd, SW_HIDE);
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
