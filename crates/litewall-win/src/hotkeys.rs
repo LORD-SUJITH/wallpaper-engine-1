@@ -13,7 +13,7 @@ use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Threading::{
-    GetCurrentThreadId, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
+    GetCurrentProcessId, GetCurrentThreadId, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
     PROCESS_QUERY_LIMITED_INFORMATION,
 };
 use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
@@ -23,7 +23,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, DispatchMessageW, FindWindowW, GetForegroundWindow, GetMessageW,
+    AllowSetForegroundWindow, CallNextHookEx, DispatchMessageW, FindWindowW, GetForegroundWindow, GetMessageW,
     GetWindowThreadProcessId, IsWindowVisible, PeekMessageW, PostMessageW, PostThreadMessageW,
     SetWindowsHookExW, ShowWindowAsync, TranslateMessage, UnhookWindowsHookEx, KBDLLHOOKSTRUCT,
     MSG, PM_NOREMOVE, SW_HIDE, WH_KEYBOARD_LL, WM_KEYDOWN, WM_KEYUP, WM_QUIT, WM_SYSKEYDOWN,
@@ -203,11 +203,9 @@ unsafe extern "system" fn search_host_event_proc(
     if exe != "searchhost.exe" && exe != "searchapp.exe" {
         return;
     }
-    // For uncloak events, only act if the window is actually uncloaked now
     if event == EVENT_OBJECT_UNCLOAKED && is_cloaked(hwnd) {
         return;
     }
-    // Never fire Search Hub while pressing the Windows key / opening Start Menu
     let fg = GetForegroundWindow();
     if let Some(fg_exe) = exe_name_for_hwnd(fg) {
         if fg_exe == "startmenuexperiencehost.exe" {
@@ -215,14 +213,15 @@ unsafe extern "system" fn search_host_event_proc(
             return;
         }
     }
-    if now.saturating_sub(LAST_START_MENU_MS.load(Ordering::Acquire)) < 750
-        || now.saturating_sub(LAST_WIN_TAP_MS.load(Ordering::Acquire)) < 750
+    if now.saturating_sub(LAST_START_MENU_MS.load(Ordering::Acquire)) < 700
+        || now.saturating_sub(LAST_WIN_TAP_MS.load(Ordering::Acquire)) < 700
     {
         return;
     }
-    // Steal foreground focus with Search Hub first so Windows 11 auto-dismisses SearchHost cleanly
+    // Grant our own process foreground rights so Search Hub steals focus and Windows auto-dismisses SearchHost
+    let _ = AllowSetForegroundWindow(GetCurrentProcessId());
     if !is_search_hub_visible() {
-        trigger_search_hub_debounced(220);
+        trigger_search_hub_debounced(200);
     }
     let _ = ShowWindowAsync(hwnd, SW_HIDE);
 }

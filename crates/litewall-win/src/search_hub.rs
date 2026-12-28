@@ -1469,8 +1469,8 @@ impl HubInner {
 
     fn tick_springs(&mut self) {
         let now = Instant::now();
-        let dt = now.duration_since(self.last_tick).as_secs_f32();
-        self.prism_phase += dt.clamp(0.001, 0.05) * 1.12;
+        let raw_dt = now.duration_since(self.last_tick).as_secs_f32().clamp(0.001, 0.032);
+        self.prism_phase += raw_dt * 1.15;
         self.last_tick = now;
 
         self.height_spring.target = self.target_height();
@@ -1488,13 +1488,19 @@ impl HubInner {
             self.item_springs[i].target = if active { 1.0 } else { 0.0 };
         }
 
+        // 4 substeps per frame: numerically rock-solid (zero overshoot/flicker) with instant response
+        let sub_dt = raw_dt * 0.25;
         let mut moving = false;
-        moving |= self.open_spring.step(dt, 1500.0, 68.0);
-        moving |= self.height_spring.step(dt, 1200.0, 62.0);
-        moving |= self.drawer_spring.step(dt, 1300.0, 64.0);
-        for s in &mut self.cat_springs { moving |= s.step(dt, 1400.0, 66.0); }
-        for s in &mut self.pin_springs { moving |= s.step(dt, 1450.0, 66.0); }
-        for s in &mut self.item_springs { moving |= s.step(dt, 1400.0, 66.0); }
+        for _ in 0..4 {
+            let mut m = false;
+            m |= self.open_spring.step(sub_dt, 900.0, 60.0);
+            m |= self.height_spring.step(sub_dt, 820.0, 58.0);
+            m |= self.drawer_spring.step(sub_dt, 860.0, 59.0);
+            for s in &mut self.cat_springs { m |= s.step(sub_dt, 950.0, 62.0); }
+            for s in &mut self.pin_springs { m |= s.step(sub_dt, 980.0, 63.0); }
+            for s in &mut self.item_springs { m |= s.step(sub_dt, 950.0, 62.0); }
+            moving = m;
+        }
 
         if self.closing && self.open_spring.value <= 0.04 {
             self.finish_hide();
