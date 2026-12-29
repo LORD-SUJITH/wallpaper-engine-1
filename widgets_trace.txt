@@ -1,0 +1,668 @@
+﻿=== 1. WIDGETS.RS: desktop_insert_after & SetWindowPos ===
+
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:770:                };
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:771:                unsafe {
+> C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:772:                    let _ = SetWindowPos(
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:773:                        win.hwnd,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:774:                        Some(target_z),
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:775:                        x_px,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:776:                        y_px,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:777:                        w_px,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:778:                        h_px,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:779:                        SWP_NOACTIVATE | if 
+!win.visible { SWP_SHOWWINDOW } else { Default::default() },
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:780:                    );
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:781:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:782:                win.visible = true;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:783:                win.last_px_rect = px_rect;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:784:                win.last_spotlight_z = 
+win.spotlight_active;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:785:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:786:            visible_now += 1;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:787:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:788:
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:789:        self.visible_count = visible_now;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:790:        self.last_sync_at = Some(Instant::now());
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:791:        self.last_sync_hm = Some((lt.wHour, 
+lt.wMinute));
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:792:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:793:
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:794:    pub fn next_deadline(&self, settings: 
+&WidgetsSettings, session_blocked: bool) -> Option<Instant> {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:795:        if !settings.any_active() || 
+session_blocked {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:796:            return None;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:797:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:798:        let Some(base) = self.last_sync_at else {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:799:            return Some(Instant::now());
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:800:        };
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:801:        if self.visible_count == 0 {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:802:            return Some(base + 
+Duration::from_millis(1000));
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:803:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:804:
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:805:        let mut min_periodic_ms: Option<u64> = None;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:806:        let mut push_ms = |ms: u64| {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:807:            min_periodic_ms = 
+Some(min_periodic_ms.map_or(ms, |cur| cur.min(ms)));
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:808:        };
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:809:        let mut has_minute_aligned = false;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:810:
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:811:        for w in &settings.widgets {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:812:            if !w.enabled {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:813:                continue;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:814:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:815:            if let Some(win) = 
+self.windows.get(&w.uid) {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:816:                if win.flip_started_at.is_some() {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:817:                    push_ms(28);
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:987:                );
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:988:                unsafe {
+> C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:989:                    let _ = SetWindowPos(
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:990:                        win.hwnd,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:991:                        None,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:992:                        cx,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:993:                        cy,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:994:                        0,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:995:                        0,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:996:                        SWP_NOSIZE | SWP_NOZORDER | 
+SWP_NOACTIVATE,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:997:                    );
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:998:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:999:                win.last_px_rect = (cx, cy, 
+rc.right - rc.left, rc.bottom - rc.top);
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1000:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1001:            win.drag_start = Some(drag);
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1002:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1003:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1004:
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1005:    fn handle_left_down(&mut self, uid: &str, 
+x_px: i32, y_px: i32, eff_locked: bool) {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1006:        let Some(win) = self.windows.get_mut(uid) 
+else {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1007:            return;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1008:        };
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1009:        let (lx, ly) = Self::client_px_to_dip(win, 
+x_px, y_px);
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1010:        if let Some((_, hz)) = Self::hit_test(win, 
+lx, ly) {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1011:            if matches!(
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1012:                hz.action,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1013:                WidgetAction::SetVolumePct | 
+WidgetAction::SetBrightnessPct
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1014:            ) {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1015:                let act = hz.action.clone();
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1016:                let pct = (((lx - hz.rect.left - 
+10.0) / (hz.rect.right - hz.rect.left - 20.0).max(12.0))
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1017:                    * 100.0)
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1018:                    .round()
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1019:                    .clamp(0.0, 100.0) as u8;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1020:                win.slider_drag = 
+Some(act.clone());
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1021:                unsafe {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1022:                    let _ = SetCapture(win.hwnd);
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1023:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1024:                match act {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1025:                    WidgetAction::SetVolumePct => {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1026:                        set_master_volume_pct(pct);
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1027:                        
+self.audio_cache.volume_pct = pct;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1028:                        self.audio_cache.muted = 
+pct == 0;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1029:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1030:                    WidgetAction::SetBrightnessPct 
+=> {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1031:                        
+self.brightness.set_pct(pct.max(10));
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1032:                        
+self.audio_cache.brightness_pct = self.brightness.current_pct();
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1033:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:1034:                    _ => {}
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2088:/// so desktop widgets always render above 
+wallpaper & below normal application windows, while
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2089:/// automatically staying visible on `Win+D`.
+> C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2090:fn desktop_insert_after(own_hwnds: 
+&HashSet<isize>) -> HWND {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2091:    let mut desktop_top: Option<HWND> = None;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2092:    let mut cur = unsafe { GetTopWindow(None) 
+}.ok();
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2093:    while let Some(hwnd) = cur {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2094:        if !hwnd.0.is_null() && unsafe { 
+IsWindowVisible(hwnd) }.as_bool() {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2095:            let cls = window_class_name(hwnd);
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2096:            if cls == "Progman" {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2097:                desktop_top = Some(hwnd);
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2098:                break;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2099:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2100:            if cls == "WorkerW"
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2101:                && unsafe {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2102:                    FindWindowExW(
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2103:                        Some(hwnd),
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2104:                        None,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2105:                        
+windows::core::w!("SHELLDLL_DefView"),
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2106:                        None,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2107:                    )
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2108:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2109:                .is_ok()
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2110:            {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2111:                desktop_top = Some(hwnd);
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2112:                break;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2113:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2114:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2115:        cur = unsafe { GetWindow(hwnd, 
+GW_HWNDNEXT) }.ok();
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2116:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2117:
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2118:    let Some(desk) = desktop_top else {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2119:        return HWND_TOP;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2120:    };
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2121:
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2122:    let mut scan = unsafe { GetWindow(desk, 
+GW_HWNDPREV) }.ok();
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2123:    while let Some(prev) = scan {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2124:        if prev.0.is_null() {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2125:            break;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2126:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2127:        if unsafe { IsWindowVisible(prev) 
+}.as_bool() && !own_hwnds.contains(&(prev.0 as isize)) {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2128:            let ex = unsafe { 
+GetWindowLongPtrW(prev, GWL_EXSTYLE) } as u32;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2129:            if (ex & WS_EX_TOPMOST.0) == 0 {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2130:                return prev;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2131:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2132:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2133:        scan = unsafe { GetWindow(prev, 
+GW_HWNDPREV) }.ok();
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2134:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2135:    HWND_TOP
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2136:}
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2137:
+> C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2138:fn apply_window_ex_style(hwnd: HWND, 
+click_through: bool, spotlight_active: bool) {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2139:    if hwnd.0.is_null() || !unsafe { 
+IsWindow(Some(hwnd)) }.as_bool() {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2140:        return;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2141:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2142:    let current = unsafe { GetWindowLongPtrW(hwnd, 
+GWL_EXSTYLE) } as u32;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2143:    let mut next = BASE_EX_STYLE;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2144:    if click_through && !spotlight_active {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2145:        next |= WS_EX_TRANSPARENT.0;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2146:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2147:    if spotlight_active {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2148:        next &= !WS_EX_NOACTIVATE.0;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2149:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2150:    if current != next {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2151:        unsafe {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2152:            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, 
+next as isize);
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2153:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2154:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2155:}
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2156:
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2157:fn ensure_widget_class_registered() -> bool {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2158:    static REGISTERED: OnceLock<bool> = 
+OnceLock::new();
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2159:    *REGISTERED.get_or_init(|| {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2160:        let class_w = to_wide(WIDGET_WINDOW_CLASS);
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2161:        let hinst = unsafe { 
+GetModuleHandleW(None) }.unwrap_or_default();
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2162:        let cursor = unsafe { LoadCursorW(None, 
+IDC_ARROW) }.unwrap_or_default();
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2163:        let wc = WNDCLASSEXW {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2164:            cbSize: 
+std::mem::size_of::<WNDCLASSEXW>() as u32,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2165:            style: CS_DBLCLKS,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2166:            lpfnWndProc: Some(widget_wndproc),
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2167:            hInstance: HINSTANCE(hinst.0),
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2168:            hCursor: cursor,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2169:            lpszClassName: 
+PCWSTR(class_w.as_ptr()),
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2170:            ..Default::default()
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2171:        };
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2172:        unsafe { RegisterClassExW(&wc) != 0 }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2173:    })
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2174:}
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2175:
+> C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2176:fn create_widget_window(
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2177:    uid: &str,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2178:    locked: bool,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2179:    interactive: bool,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2180:    sink: &Arc<Mutex<SharedEventSink>>,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2181:    year: i32,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2182:    month: u32,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2183:) -> Option<WidgetWindow> {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2184:    if !ensure_widget_class_registered() {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2185:        return None;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2186:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2187:    let class_w = to_wide(WIDGET_WINDOW_CLASS);
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2188:    let title_w = to_wide("");
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2189:    let hinst = unsafe { GetModuleHandleW(None) 
+}.unwrap_or_default();
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2190:    let ex_style = if locked && !interactive {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2191:        BASE_EX_STYLE | WS_EX_TRANSPARENT.0
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2192:    } else {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2193:        BASE_EX_STYLE
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2194:    };
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2195:    let payload = 
+Box::into_raw(Box::new(WindowAtomPayload {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2196:        uid: uid.to_string(),
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2197:        locked: AtomicBool::new(locked),
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2198:        interactive: AtomicBool::new(interactive),
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2199:        spotlight_active: AtomicBool::new(false),
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2200:        dragging_now: AtomicBool::new(false),
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2201:        last_move_packed: AtomicU64::new(u64::MAX),
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2202:        sink: sink.clone(),
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2203:    }));
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2204:    let Ok(hwnd) = (unsafe {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2205:        CreateWindowExW(
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2206:            
+windows::Win32::UI::WindowsAndMessaging::WINDOW_EX_STYLE(ex_style),
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2207:            PCWSTR(class_w.as_ptr()),
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2208:            PCWSTR(title_w.as_ptr()),
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2209:            WS_POPUP,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2210:            0,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2211:            0,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2212:            64,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2213:            64,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2214:            None,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2215:            None,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2216:            Some(HINSTANCE(hinst.0)),
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2217:            Some(payload.cast()),
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2218:        )
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2219:    }) else {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2220:        unsafe {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2221:            let _ = Box::from_raw(payload);
+
+
+
+=== 2. DESKTOP.RS (TOPOLOGY / RAISED PROGMAN) ===
+//! Explorer desktop topology, the wallpaper host window and foreground
+//! geometry. One finite inspection per native event; no polling.
+
+use crate::error::{hr, require};
+use crate::strings::{eq_ignore_case, to_utf8_lossy, to_wide};
+use litewall_core::coverage::Rect;
+use litewall_core::host::foreground_geometry as geometry;
+use litewall_core::host::{choose_host_backend, host_qualified, HostBackend, HostSignals};
+use litewall_core::output_topology::{OutputCallback, OutputMapping};
+use litewall_core::startup_trace::{startup_trace, Stage};
+use litewall_core::{Error, Json, Result};
+use std::sync::atomic::{AtomicIsize, AtomicU32, AtomicU64, Ordering};
+use windows::core::{PCWSTR, PWSTR};
+use windows::Win32::Foundation::{
+    SetLastError, COLORREF, HINSTANCE, HWND, LPARAM, LRESULT, POINT, RECT, WIN32_ERROR, WPARAM,
+};
+use windows::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2};
+use windows::Win32::Graphics::Dwm::{
+    DwmGetWindowAttribute, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS,
+};
+use windows::Win32::Graphics::Gdi::{
+    EnumDisplayMonitors, GetMonitorInfoW, MonitorFromWindow, HDC, HMONITOR, MONITORINFO,
+    MONITOR_DEFAULTTONULL,
+};
+use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::System::Threading::{
+    GetProcessTimes, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
+    PROCESS_QUERY_LIMITED_INFORMATION,
+};
+use crate::dpi::{
+    dpi_for_window, physical_to_logical_point_for_per_monitor_dpi,
+    set_thread_dpi_awareness_context, window_dpi_awareness_context,
+};
+use windows::Win32::UI::WindowsAndMessaging::{
+    CreateWindowExW, DefWindowProcW, DestroyWindow, EnumWindows, FindWindowExW, GetClassNameW,
+    GetClientRect, GetParent, GetPropW, GetSystemMetrics, GetWindow, GetWindowLongPtrW,
+    GetWindowPlacement, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindow,
+    IsWindowVisible, IsZoomed, RegisterClassW, SendMessageTimeoutW, SetLayeredWindowAttributes,
+    SetWindowLongPtrW, SetWindowPos, ShowWindow, SystemParametersInfoW, GWLP_USERDATA, GWL_EXSTYLE,
+    GW_CHILD, GW_HWNDNEXT, GW_HWNDPREV, HTTRANSPARENT, HWND_BOTTOM, LWA_ALPHA, MA_NOACTIVATE,
+    SMTO_ABORTIFHUNG, SMTO_NORMAL, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_REMOTESESSION,
+    SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SPI_GETCLIENTAREAANIMATION, SWP_NOACTIVATE,
+    SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SW_SHOWMAXIMIZED, SW_SHOWNOACTIVATE,
+    SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WINDOW_EX_STYLE, WM_ERASEBKGND, WM_MOUSEACTIVATE,
+    WM_NCCREATE, WM_NCDESTROY, WM_NCHITTEST, WNDCLASSW, WS_CHILD, WS_EX_APPWINDOW,
+    WS_EX_LAYERED, WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
+};
+
+pub const HOST_DESTROYED_MESSAGE: u32 = 0x8000 + 4;
+pub const WM_APP_BASE: u32 = 0x8000;
+
+const HOST_CLASS: &str = "QuietWallProductionHost";
+
+#[derive(Debug, Clone, Default)]
+pub struct Topology {
+    pub progman: HWND,
+    pub defview: HWND,
+    pub icon_owner: HWND,
+    pub host_parent: HWND,
+    pub wallpaper_window: HWND,
+    pub backend: HostBackend,
+    pub shell_pending: bool,
+    pub pid: u32,
+    pub birth: u64,
+    pub build: u32,
+    pub monitors: u32,
+    pub raised: bool,
+    pub sdr: bool,
+    pub bounds: Rect,
+    pub kind: String,
+    pub reason: String,
+    pub outputs: Vec<OutputMapping>,
+}
+
+impl Topology {
+    pub fn qualified(&self) -> bool {
+        host_qualified(
+            self.backend != HostBackend::Unsupported,
+            self.monitors,
+            true,
+            true,
+        )
+    }
+
+    pub fn json(&self) -> Json {
+        let mut value = Json::object();
+        value
+            .set("classification", self.kind.clone())
+            .set("reason", self.reason.clone())
+            .set("qualified", self.qualified())
+            .set(
+                "backend",
+                match self.backend {
+                    HostBackend::RaisedProgman => "raised-progman",
+                    HostBackend::ClassicWorkerW => "classic-workerw",
+                    HostBackend::Unsupported => "unsupported",
+                },
+            )
+            .set("shell_pending", self.shell_pending)
+            .set("host_parent", (self.host_parent.0 as isize).to_string())
+            .set(
+                "wallpaper_window",
+                (self.wallpaper_window.0 as isize).to_string(),
+            )
+            .set("windows_build", f64::from(self.build))
+            .set("monitor_count", f64::from(self.monitors))
+            .set("sdr", self.sdr)
+            .set("shell_pid", f64::from(self.pid))
+            .set("shell_birth_100ns", self.birth.to_string())
+            .set("progman", self.progman.0 as isize as f64)
+            .set("defview", self.defview.0 as isize as f64)
+            .set("width", f64::from(self.bounds.right - self.bounds.left))
+            .set("height", f64::from(self.bounds.bottom - self.bounds.top));
+        value
+    }
+}
+
+fn class_name(hwnd: HWND) -> String {
+    let mut buffer = [0u16; 128];
+    let length = unsafe { GetClassNameW(hwnd, &mut buffer) };
+    if length <= 0 {
+        String::new()
+    } else {
+        to_utf8_lossy(&buffer[..length as usize])
+    }
+}
+
+struct Inventory {
+    shells: Vec<HWND>,
+    progs: u32,
+    views: u32,
+    owner: HWND,
+}
+
+unsafe extern "system" fn collect_shells(hwnd: HWND, opaque: LPARAM) -> windows::core::BOOL {
+    let inventory = &mut *(opaque.0 as *mut Inventory);
+    let class = class_name(hwnd);
+    if class == "Progman" || class == "WorkerW" {
+        inventory.shells.push(hwnd);
+        if class == "Progman" {
+            inventory.progs += 1;
+        }
+    }
+    windows::core::BOOL(1)
+}
+
+unsafe extern "system" fn count_monitors(
+    _monitor: HMONITOR,
+    _dc: HDC,
+    _rect: *mut RECT,
+    opaque: LPARAM,
+) -> windows::core::BOOL {
+    let count = &mut *(opaque.0 as *mut u32);
+    *count += 1;
+    windows::core::BOOL(1)
+}
+
+fn cover(bounds: Rect, window: RECT) -> bool {
+    const TOL: i32 = 8;
+    window.left <= bounds.left + TOL
+        && window.top <= bounds.top + TOL
+        && window.right >= bounds.right - TOL
+        && window.bottom >= bounds.bottom - TOL
+}
+
+fn client_area_animations_enabled() -> bool {
+    let mut enabled: u32 = 1;
+    unsafe {
+        SystemParametersInfoW(
+            SPI_GETCLIENTAREAANIMATION,
+            0,
+            Some(&mut enabled as *mut u32 as *mut core::ffi::c_void),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        )
+    }
+    .is_ok()
+        && enabled != 0
+}
+
+fn valid_rect(rect: RECT) -> bool {
+    rect.right > rect.left && rect.bottom > rect.top
+}
+
+fn shell_birth(pid: u32) -> Option<u64> {
+    let process = unsafe {
+        OpenProcess(
+            windows::Win32::System::Threading::PROCESS_ACCESS_RIGHTS(
+                PROCESS_QUERY_LIMITED_INFORMATION.0,
+            ),
+            false,
+            pid,
+        )
+    }
+    .ok()?;
+    let process = crate::handles::OwnedHandle::new(process)?;
+    let mut created = windows::Win32::Foundation::FILETIME::default();
+    let mut exited = windows::Win32::Foundation::FILETIME::default();
+    let mut kernel = windows::Win32::Foundation::FILETIME::default();
+    let mut user = windows::Win32::Foundation::FILETIME::default();
+    if unsafe {
+        GetProcessTimes(
+            process.get(),
+            &mut created,
+            &mut exited,
+            &mut kernel,
+            &mut user,
+        )
+    }
+    .is_err()
+    {
+        return None;
+    }
+    Some((u64::from(created.dwHighDateTime) << 32) | u64::from(created.dwLowDateTime))
+}
+
+struct DpiContextGuard(DPI_AWARENESS_CONTEXT);
+
+impl DpiContextGuard {
+    fn push(ctx: DPI_AWARENESS_CONTEXT) -> Self {
+        Self(set_thread_dpi_awareness_context(ctx))
+    }
+}
+
+impl Drop for DpiContextGuard {
+    fn drop(&mut self) {
+        if !self.0 .0.is_null() {
+            let _ = set_thread_dpi_awareness_context(self.0);
+        }
+    }
+}
+
+fn executable_name(pid: u32) -> Option<String> {
+    let process = unsafe {
+        OpenProcess(
+            windows::Win32::System::Threading::PROCESS_ACCESS_RIGHTS(
+                PROCESS_QUERY_LIMITED_INFORMATION.0,
+            ),
+            false,
+            pid,
+        )
+    }
+    .ok()?;
+    let process = crate::handles::OwnedHandle::new(process)?;
+    let mut stack = [0u16; 512];
+    let mut chars = stack.len() as u32;
+    if unsafe {
+        QueryFullProcessImageNameW(
+            process.get(),
+            PROCESS_NAME_WIN32,
+            PWSTR(stack.as_mut_ptr()),
+            &mut chars,
+        )
+    }
+    .is_ok()
+    {
+        return Some(String::from_utf16_lossy(&stack[..chars as usize]));
+    }
+    if crate::error::last_error() != 122 {
+        return None;
+    }
+=== 3. APP.RS: fn run_job (apply / preview) ===
+
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9177:
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9178:fn run_job(
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9179:    action: &str,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9180:    context: &JobContext,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9181:    identity: &litewall_win::ipc::Identity,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9182:    directory: &Path,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9183:    window: isize,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9184:    serial: u32,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9185:) -> JobResult {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9186:    let mut result = JobResult {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9187:        action: action.into(),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9188:        error: String::new(),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9189:        preview: Json::Null,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9190:        repair_preview: Json::Null,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9191:        prepared_preview: Json::Null,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9192:        applied_path: String::new(),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9193:        applied_source_path: String::new(),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9194:        reply: Json::Null,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9195:        plan: Json::Null,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9196:        outputs: Vec::new(),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9197:        mapped: false,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9198:        startup_enabled: None,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9199:        stills: Vec::new(),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9200:    };
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9201:    let status_value = |identity: 
+&litewall_win::ipc::Identity| {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9202:        status(identity).unwrap_or_else(|_| {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9203:            let mut value = Json::object();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9204:            value.set("state", "not-running");
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9205:            value
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9206:        })
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9207:    };
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9208:    let outcome = (|| -> Result<()> {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9209:        let _apartment = JobApartment::new()?;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9210:        if context.map {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9211:            let topology = 
+litewall_win::desktop::inspect_topology(false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9212:            result.outputs = if 
+!topology.outputs.is_empty() {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9213:                topology.outputs
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9214:            } else {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9215:                
+litewall_win::mapping::inspect_output_mapping(&topology)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9216:            };
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9217:            result.mapped = true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9218:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9219:        match action {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9220:            "status" | "preview-still" => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9221:                for (path, main) in &context.stills {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9222:                    if let Ok(still) = 
+imaging::read_still(
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9223:                        Path::new(path),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9224:                        if *main { 1280 } else { 160 },
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9225:                        if *main { 720 } else { 90 },
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9226:                    ) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9227:                        
+result.stills.push((path.clone(), Arc::new(still)));
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9228:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9229:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9230:                result.startup_enabled =
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9231:                    startup_status_after_job(action, 
+context.map, media_jobs::query_startup_status);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9232:                result.reply = status_value(identity);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9233:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9234:            "startup-query" => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9235:                result.startup_enabled =
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9236:                    startup_status_after_job(action, 
+context.map, media_jobs::query_startup_status);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9237:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9238:            "startup-toggle" => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9239:                let enable = context
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9240:                    .startup_target
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9241:                    .unwrap_or_else(|| 
+!media_jobs::query_startup_status());
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9242:                let toggle_res = 
+apply_startup_toggle(enable, runtime_executable, |en, path| {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9243:                    
+startup_task::configure_startup_task(en, path)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9244:                });
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9245:                result.startup_enabled =
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9246:                    startup_status_after_job(action, 
+context.map, media_jobs::query_startup_status);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9247:                toggle_res?;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9248:                result.reply = status_value(identity);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9249:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9250:            "preview" => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9251:                let cache = directory.join("Library");
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9252:                std::fs::create_dir_all(&cache)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9253:                    .map_err(|error| 
+Error::new(format!("preview cache: {error}")))?;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9254:                let image = 
+cache.join(format!("{}.png", guid_string()));
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9255:                let preview = 
+media_jobs::make_preview(Path::new(&context.path), &image)?;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9256:                let still_path = text(&preview, 
+"poster", "");
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9257:                if let Ok(still) = 
+imaging::read_still(Path::new(&still_path), 1280, 720) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9258:                    
+result.stills.push((still_path.clone(), Arc::new(still)));
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9259:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9260:                result.preview = preview;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9261:                result.reply = status_value(identity);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9262:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9263:            "repair-preview" => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9264:                if !context.repair_path.is_empty() && 
+Path::new(&context.repair_path).is_file() {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9265:                    let cache = 
+directory.join("Library");
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9266:                    std::fs::create_dir_all(&cache)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9267:                        .map_err(|error| 
+Error::new(format!("preview cache: {error}")))?;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9268:                    let image = 
+cache.join(format!("{}.png", guid_string()));
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9269:                    let preview =
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9270:                        
+media_jobs::make_preview(Path::new(&context.repair_path), &image)?;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9271:                    let still_path = text(&preview, 
+"poster", "");
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9272:                    if let Ok(still) = 
+imaging::read_still(Path::new(&still_path), 160, 90) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9273:                        
+result.stills.push((still_path.clone(), Arc::new(still)));
+
+
+

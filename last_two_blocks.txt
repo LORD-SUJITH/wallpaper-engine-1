@@ -1,0 +1,223 @@
+﻿=== 1. CONTROLLER.RS: LINES 5180-5240 (while self) ===
+
+    fn handle_queued_msg(&mut self, msg: QueuedMsg) {
+        match msg {
+            QueuedMsg::TaskbarCreated => {
+                if self.tray.registered() {
+                    self.tray.recreate();
+                } else {
+                    self.attach_tray();
+                }
+                let now = Instant::now();
+                self.taskbar_recreate_times.push_back(now);
+                while self
+                    .taskbar_recreate_times
+                    .front()
+                    .is_some_and(|t| now.saturating_duration_since(*t) > Duration::from_secs(45))
+                {
+                    self.taskbar_recreate_times.pop_front();
+                }
+                if self.taskbar_settings.enabled {
+                    self.taskbar.reset_tap_retries();
+                    self.taskbar.mark_force_reapply();
+                    self.taskbar_recheck_until = Some(now + Duration::from_secs(15));
+                    if self.taskbar_recreate_times.len() >= 3 {
+                        if self.taskbar_settings.style != "clear" || self.taskbar_settings.floating {
+                            self.taskbar_settings.style = "clear".into();
+                            self.taskbar_settings.floating = false;
+                            let _ = fileio::write_json(
+                                &self.directory.join("taskbar.json"),
+                                &self.taskbar_settings.json(),
+                            );
+                            self.error = "Recovered taskbar to Clear after Explorer restarts.".into();
+                        } else {
+                            self.taskbar_settings.enabled = false;
+                            self.taskbar.restore_live();
+                            self.error =
+                                "Paused taskbar customization after repeated Explorer restarts."
+                                    .into();
+                        }
+                        self.persist_status();
+                        if self.taskbar_settings.enabled {
+                            self.taskbar_dirty_at = Some(now + Duration::from_secs(8));
+                        }
+                    } else if self.taskbar_recreate_times.len() == 2 {
+                        self.taskbar_dirty_at = Some(now + Duration::from_secs(3));
+                    } else {
+                        self.taskbar_dirty = true;
+                    }
+                }
+                if self.start_menu_settings.enabled {
+                    self.start_menu.reset_tap_retries();
+                    self.start_menu.mark_force_reapply();
+                    self.start_menu_recheck_until = Some(now + Duration::from_secs(15));
+                    self.start_menu_dirty = true;
+                }
+                if self.taskbar_hud_settings.enabled {
+                    self.taskbar_hud_dirty = true;
+                }
+                if self.widgets_settings.any_active() {
+                    self.widgets_dirty = true;
+                }
+
+=== 2. IPC.RS: PipeServer::service (lines 360-520) ===
+        let pipe = OwnedHandle::new(handle)
+            .ok_or_else(|| win32_error("single local pipe", create_err))?;
+        let mut overlapped = Box::new(OVERLAPPED {
+            hEvent: event.get(),
+            ..Default::default()
+        });
+        let _ = &mut overlapped;
+        let mut server = Self {
+            pipe,
+            event,
+            overlapped,
+            step: Step::Connect,
+            pending: false,
+            input: vec![0u8; MESSAGE_LIMIT],
+            output: Vec::new(),
+            deadline: None,
+        };
+        server.connect();
+        Ok(server)
+    }
+
+    pub fn event(&self) -> HANDLE {
+        self.event.get()
+    }
+
+    pub fn writing(&self) -> bool {
+        self.step == Step::Write || self.step == Step::Drain
+    }
+
+    pub fn deadline(&self) -> Option<Instant> {
+        self.deadline
+    }
+
+    fn connect(&mut self) {
+        self.deadline = None;
+        self.event.reset();
+        reset_overlapped(&mut self.overlapped, self.event.get());
+        self.step = Step::Connect;
+        self.pending = false;
+        match unsafe { ConnectNamedPipe(self.pipe.get(), Some(&mut *self.overlapped)) } {
+            Ok(()) => self.event.set(),
+            Err(error) => {
+                let code = error_win32(&error);
+                if code == 997 {
+                    self.pending = true;
+                } else if code == 535 {
+                    self.event.set();
+                } else {
+                    let _ = unsafe { DisconnectNamedPipe(self.pipe.get()) };
+                    reset_overlapped(&mut self.overlapped, self.event.get());
+                    if matches!(
+                        unsafe { ConnectNamedPipe(self.pipe.get(), Some(&mut *self.overlapped)) },
+                        Err(e) if error_win32(&e) == 997
+                    ) {
+                        self.pending = true;
+                    } else {
+                        self.event.set();
+                    }
+                }
+            }
+        }
+    }
+
+    fn read(&mut self, drain: bool) {
+        self.deadline = Some(Instant::now() + Duration::from_secs(5));
+        self.event.reset();
+        reset_overlapped(&mut self.overlapped, self.event.get());
+        self.step = if drain { Step::Drain } else { Step::Read };
+        self.pending = true;
+        match unsafe {
+            ReadFile(
+                self.pipe.get(),
+                Some(&mut self.input),
+                None,
+                Some(&mut *self.overlapped),
+            )
+        } {
+            Ok(()) => self.event.set(),
+            Err(error) => {
+                if error_win32(&error) != 997 {
+                    unsafe {
+                        let _ = CancelIoEx(self.pipe.get(), Some(&*self.overlapped));
+                    }
+                    self.pending = false;
+                    let _ = unsafe { DisconnectNamedPipe(self.pipe.get()) };
+                    self.connect();
+                }
+            }
+        }
+    }
+
+    pub fn service(&mut self) -> Option<String> {
+        let mut bytes = 0u32;
+        let mut success = true;
+        if self.pending {
+            if let Err(error) = unsafe {
+                GetOverlappedResult(self.pipe.get(), &*self.overlapped, &mut bytes, false)
+            } {
+                if error_win32(&error) == 996 {
+                    return None;
+                }
+                success = false;
+            }
+        }
+        self.pending = false;
+        if !success {
+            let _ = unsafe { DisconnectNamedPipe(self.pipe.get()) };
+            self.connect();
+            return None;
+        }
+        if self.step == Step::Connect {
+            let mut client = 0u32;
+            let mut client_session = 0u32;
+            let mut own_session = 0u32;
+            let same = unsafe { GetNamedPipeClientProcessId(self.pipe.get(), &mut client) }.is_ok()
+                && unsafe { ProcessIdToSessionId(client, &mut client_session) }.is_ok()
+                && unsafe { ProcessIdToSessionId(GetCurrentProcessId(), &mut own_session) }.is_ok()
+                && client_session == own_session;
+            if !same {
+                let _ = unsafe { DisconnectNamedPipe(self.pipe.get()) };
+                self.connect();
+                return None;
+            }
+            self.read(false);
+            return None;
+        }
+        if self.step == Step::Write {
+            // Write completion can mean only that the reply is buffered.
+            // Observe client close with overlapped read or the deadline.
+            self.read(true);
+            return None;
+        }
+        if self.step == Step::Drain {
+            let _ = unsafe { DisconnectNamedPipe(self.pipe.get()) };
+            self.connect();
+            return None;
+        }
+        self.event.reset();
+        let size = bytes as usize;
+        let text = self
+            .input
+            .get(..size)
+            .and_then(|slice| String::from_utf8(slice.to_vec()).ok());
+        if text.is_none() {
+            let mut reply = Json::object();
+            reply
+                .set("ok", false)
+                .set("error", "invalid or oversized IPC command");
+            self.respond(&reply);
+        }
+        text
+    }
+
+    pub fn respond(&mut self, response: &Json) {
+        self.deadline = Some(Instant::now() + Duration::from_secs(5));
+        let text = response.dump();
+        if text.len() > MESSAGE_LIMIT {
+            let mut fallback = Json::object();
+            fallback
+                .set("ok", false)

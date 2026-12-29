@@ -1,0 +1,208 @@
+﻿=== 1. SEARCH_HUB.RS (Prism & Theme Drawing) ===
+Total lines: 1917
+  L70: pub const THEME_PRISM: u8 = 3;
+  L83: THEME_PRISM
+  L99: THEME_PRISM => "prism",
+  L119: THEME_PRISM => "Prism",
+  L176: pub(crate) fn draw_optical_prism_animated(
+  L302: pub(crate) fn draw_nitro_demon_effects(
+  L389: pub(crate) fn draw_optical_prism_effects(
+  L397: draw_optical_prism_animated(target, brush, rect, radius, alpha, cursor_norm, 0.0);
+  L448: THEME_PRISM => Palette {
+  L1314: let want = self.visible && !self.closing && (self.theme == THEME_PRISM || self.theme == THEME_NITRO);
+  L1479: fn render(&mut self) {
+  L1509: if self.theme == THEME_PRISM {
+  L1510: draw_optical_prism_animated(&target, &brush, shell_r, R_OUTER, a, self.cursor_norm, self.prism_phase);
+  L1512: draw_nitro_demon_effects(&target, &brush, shell_r, R_OUTER, a, self.cursor_norm, self.prism_phase);
+  L1704: let prism_moved = (self.theme == THEME_PRISM || self.theme == THEME_NITRO) && (new_norm - self.cursor_norm).abs() > 0.015;
+
+--- L370..520 ---
+ 370:             endPoint: Vector2 { X: rect.right + shift * 0.5, Y: rect.bottom },
+ 371:         };
+ 372:         if let Ok(grad) = unsafe { target.CreateLinearGradientBrush(&props, None, &coll) } {
+ 373:             unsafe { target.DrawRoundedRectangle(&rr, &grad, 2.6, None); }
+ 374:         }
+ 375:     }
+ 376:     let spot = color_f(0xFFB3B8, 0.72 * alpha);
+ 377:     unsafe {
+ 378:         brush.SetColor(&spot);
+ 379:         target.DrawLine(
+ 380:             Vector2 { X: (glare_x - 42.0).max(rect.left + radius), Y: rect.top + 0.8 },
+ 381:             Vector2 { X: (glare_x + 42.0).min(rect.right - radius), Y: rect.top + 0.8 },
+ 382:             brush,
+ 383:             1.4,
+ 384:             None,
+ 385:         );
+ 386:     }
+ 387: }
+ 388: 
+ 389: pub(crate) fn draw_optical_prism_effects(
+ 390:     target: &ID2D1DCRenderTarget,
+ 391:     brush: &ID2D1SolidColorBrush,
+ 392:     rect: D2D_RECT_F,
+ 393:     radius: f32,
+ 394:     alpha: f32,
+ 395:     cursor_norm: f32,
+ 396: ) {
+ 397:     draw_optical_prism_animated(target, brush, rect, radius, alpha, cursor_norm, 0.0);
+ 398: }
+ 399: 
+ 400: #[derive(Clone, Copy)]
+ 401: struct Palette {
+ 402:     shell_bg: u32,
+ 403:     card_bg: u32,
+ 404:     card_hover: u32,
+ 405:     accent: u32,
+ 406:     rim: u32,
+ 407:     text: u32,
+ 408:     text_dim: u32,
+ 409:     pill_active_bg: u32,
+ 410:     pill_active_fg: u32,
+ 411: }
+ 412: 
+ 413: fn palette_for(theme: u8, mica_accent: u32) -> Palette {
+ 414:     match theme {
+ 415:         THEME_NITRO => Palette {
+ 416:             shell_bg: 0x0A0305,
+ 417:             card_bg: 0x16070B,
+ 418:             card_hover: 0x2B0C13,
+ 419:             accent: 0xFF1E32,
+ 420:             rim: 0xF05450,
+ 421:             text: 0xF7F3F3,
+ 422:             text_dim: 0x9C8C8F,
+ 423:             pill_active_bg: 0xFF1E32,
+ 424:             pill_active_fg: 0xFFFFFF,
+ 425:         },
+ 426:         THEME_MICA => {
+ 427:             let r = ((mica_accent >> 16) & 0xFF) as f32;
+ 428:             let g = ((mica_accent >> 8) & 0xFF) as f32;
+ 429:             let b = (mica_accent & 0xFF) as f32;
+ 430:             let mix = |base: f32, c: f32, k: f32| -> u32 {
+ 431:                 (base * (1.0 - k) + c * k).clamp(0.0, 255.0) as u32
+ 432:             };
+ 433:             let rgb = |base: f32, k: f32| {
+ 434:                 (mix(base, r, k) << 16) | (mix(base + 2.0, g, k) << 8) | mix(base + 5.0, b, k)
+ 435:             };
+ 436:             Palette {
+ 437:                 shell_bg: rgb(14.0, 0.13),
+ 438:                 card_bg: rgb(25.0, 0.16),
+ 439:                 card_hover: rgb(37.0, 0.22),
+ 440:                 accent: mica_accent,
+ 441:                 rim: mica_accent,
+ 442:                 text: 0xF4F7FA,
+ 443:                 text_dim: 0x9AA6B5,
+ 444:                 pill_active_bg: mica_accent,
+ 445:                 pill_active_fg: 0x0A0D10,
+ 446:             }
+ 447:         }
+ 448:         THEME_PRISM => Palette {
+ 449:             shell_bg: 0x090B10,
+ 450:             card_bg: 0x131722,
+ 451:             card_hover: 0x1D2434,
+ 452:             accent: 0x38BDF8,
+ 453:             rim: 0x93C5FD,
+ 454:             text: 0xF8FAFC,
+ 455:             text_dim: 0x94A3B8,
+ 456:             pill_active_bg: 0xF8FAFC,
+ 457:             pill_active_fg: 0x090B10,
+ 458:         },
+ 459:         _ => Palette {
+ 460:             shell_bg: 0x060607,
+ 461:             card_bg: 0x111113,
+ 462:             card_hover: 0x1E1E22,
+ 463:             accent: 0xF4F5F7,
+ 464:             rim: 0xD8DCE3,
+ 465:             text: 0xF5F6F8,
+ 466:             text_dim: 0x8C929D,
+ 467:             pill_active_bg: 0xF5F6F8,
+ 468:             pill_active_fg: 0x0A0B0D,
+ 469:         },
+ 470:     }
+ 471: }
+ 472: 
+ 473: // -------------------- Cached DirectWrite Typography --------------------
+ 474: 
+ 475: #[derive(Default)]
+ 476: struct TextCache {
+ 477:     formats: HashMap<(u16, bool, bool, i32), IDWriteTextFormat>,
+ 478:     slashed_typo: Option<IDWriteTypography>,
+ 479: }
+ 480: 
+ 481: impl TextCache {
+ 482:     #[allow(clippy::too_many_arguments)]
+ 483:     fn draw(
+ 484:         &mut self,
+ 485:         target: &ID2D1DCRenderTarget,
+ 486:         dwrite: &IDWriteFactory,
+ 487:         brush: &ID2D1SolidColorBrush,
+ 488:         text: &str,
+ 489:         rect: D2D_RECT_F,
+ 490:         size: f32,
+ 491:         bold: bool,
+ 492:         mono_slashed: bool,
+ 493:         align: DWRITE_TEXT_ALIGNMENT,
+ 494:         rgb: u32,
+ 495:         alpha: f32,
+ 496:     ) {
+ 497:         let key = ((size * 10.0).round() as u16, bold, mono_slashed, align.0);
+ 498:         let fmt = self.formats.entry(key).or_insert_with(|| {
+ 499:             let font_name = if mono_slashed {
+ 500:                 "Cascadia Mono"
+ 501:             } else if size <= 11.5 {
+ 502:                 "Segoe UI"
+ 503:             } else {
+ 504:                 "Segoe UI Variable Display"
+ 505:             };
+ 506:             let font = to_wide(font_name);
+ 507:             let locale = to_wide("en-us");
+ 508:             let f = unsafe {
+ 509:                 dwrite.CreateTextFormat(
+ 510:                     PCWSTR(font.as_ptr()),
+ 511:                     None,
+ 512:                     if bold { DWRITE_FONT_WEIGHT_SEMI_BOLD } else { DWRITE_FONT_WEIGHT_NORMAL },
+ 513:                     DWRITE_FONT_STYLE_NORMAL,
+ 514:                     DWRITE_FONT_STRETCH_NORMAL,
+ 515:                     size,
+ 516:                     PCWSTR(locale.as_ptr()),
+ 517:                 )
+ 518:             }
+ 519:             .unwrap();
+ 520:             unsafe {
+ 521:                 let _ = f.SetTextAlignment(align);
+
+=== 2. START_MENU.RS (Prism Tap) ===
+  L35: is_ui_element, liquid_glass_brush, liquid_rim_brush, parse_init_data, prismatic_rim_brush,
+  L36: resolve_handle_for_inspectable, ro_get_static, set_boxed_thickness_dp, set_brush_dp,
+  L37: set_corner_radius_dp, set_solid_brush_dp, set_type_matched_brush_dp, solid_brush,
+  L64: const PROP_OPACITY: u8 = 2;
+  L76: pub(crate) opacity: AtomicU32,
+  L77: pub(crate) corner_radius: AtomicU32,
+  L113: let is_prism = style == STYLE_PRISM;
+  L115: let target_w: f64 = if is_prism {
+  L128: let base_h: f64 = if is_prism {
+  L153: let extra_h: f64 = if is_prism { 24.0 } else { 0.0 };
+  L276: opacity: u32,
+  L277: corner_radius: u32,
+  L290: opacity: cfg.opacity,
+  L291: corner_radius: cfg.corner_radius,
+  L306: opacity: u32,
+  L307: corner_radius: u32,
+  L322: opacity: s.opacity.load(Ordering::Acquire).min(100),
+  L323: corner_radius: s.corner_radius.load(Ordering::Acquire).min(28),
+  L871: PROP_OPACITY => props.ui_opacity,
+  L902: PROP_OPACITY => Some(target.orig_opacity.replace(snap)),
+  L959: ui_opacity: *mut c_void,
+  L963: grid_border_brush: *mut c_void,
+  L965: grid_corner_radius: *mut c_void,
+  L967: border_brush: *mut c_void,
+  L969: border_corner_radius: *mut c_void,
+  L971: ctrl_border_brush: *mut c_void,
+  L992: ui_opacity: *mut c_void,
+  L996: grid_border_brush: *mut c_void,
+  L998: grid_corner_radius: *mut c_void,
+  L1000: border_brush: *mut c_void,
+  L1002: border_corner_radius: *mut c_void,
+  L1004: ctrl_border_brush: *mut c_void,
+  L1026: ui_opacity: self.ui_opacity,
+  L1030: grid_border_brush: self.grid_border_brush,
+  L1032: grid_corner_radius: self.grid_corner_radius,

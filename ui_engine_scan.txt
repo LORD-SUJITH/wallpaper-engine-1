@@ -1,0 +1,632 @@
+﻿=== RENDER.RS PALETTE & PREFS ===
+            widget_preview_summary: String::new(),
+        }
+    }
+}
+
+#[derive(Default)]
+pub struct Component {
+    pub label: String,
+    pub id: i32,
+    pub enabled: bool,
+    pub selected: bool,
+    pub hover: bool,
+    pub pressed: bool,
+    pub focus: bool,
+    pub primary: bool,
+    pub toggle: bool,
+    pub value: i32,
+    pub low: i32,
+    pub high: i32,
+    pub image: Option<Arc<Still>>,
+}
+
+// Strict pure monochrome black & white palette (R == G == B for every constant).
+pub(crate) const PURE_BLACK: u32 = 0x000000;
+pub(crate) const BG: u32 = 0x050505;
+pub(crate) const SIDEBAR_BG: u32 = 0x080808;
+pub(crate) const WELL: u32 = 0x0A0A0A;
+pub(crate) const SURFACE_LO: u32 = 0x0D0D0D;
+pub(crate) const SURFACE: u32 = 0x111111;
+pub(crate) const SURFACE_TOP: u32 = 0x171717;
+pub(crate) const SURFACE_HI: u32 = 0x1C1C1C;
+pub(crate) const SURFACE_ACTIVE: u32 = 0x222222;
+pub(crate) const LINE_SOFT: u32 = 0x181818;
+pub(crate) const LINE: u32 = 0x282828;
+pub(crate) const LINE_LIT: u32 = 0x454545;
+pub(crate) const FAINT: u32 = 0x3D3D3D;
+pub(crate) const MUTED: u32 = 0x727272;
+pub(crate) const TEXT2: u32 = 0xA6A6A6;
+pub(crate) const TEXT: u32 = 0xF5F5F5;
+pub(crate) const WHITE: u32 = 0xFFFFFF;
+pub(crate) const WHITE_HI: u32 = 0xE6E6E6;
+pub(crate) const WHITE_PRESS: u32 = 0xCCCCCC;
+pub(crate) const INK_DARK: u32 = 0x080808;
+
+#[cfg(test)]
+const PALETTE: &[(&str, u32)] = &[
+    ("PURE_BLACK", PURE_BLACK),
+    ("BG", BG),
+    ("SIDEBAR_BG", SIDEBAR_BG),
+    ("WELL", WELL),
+    ("SURFACE_LO", SURFACE_LO),
+    ("SURFACE", SURFACE),
+    ("SURFACE_TOP", SURFACE_TOP),
+    ("SURFACE_HI", SURFACE_HI),
+    ("SURFACE_ACTIVE", SURFACE_ACTIVE),
+    ("LINE_SOFT", LINE_SOFT),
+    ("LINE", LINE),
+    ("LINE_LIT", LINE_LIT),
+    ("FAINT", FAINT),
+    ("MUTED", MUTED),
+    ("TEXT2", TEXT2),
+    ("TEXT", TEXT),
+    ("WHITE", WHITE),
+    ("WHITE_HI", WHITE_HI),
+    ("WHITE_PRESS", WHITE_PRESS),
+    ("INK_DARK", INK_DARK),
+];
+
+fn sunlit_card(c: &mut Canvas, r: Rect, title: &str) {
+    sunlit_card_r(c, r, title, 10.0);
+}
+
+/// Draws a Pixel-style rounded obsidian card with diagonal catch-light rim and optional title.
+fn sunlit_card_r(c: &mut Canvas, r: Rect, title: &str, radius: f32) {
+    // Grounded subtle drop shadow opposite the top-left key light
+    c.fill_rgba(
+        Rect::new(r.x + 1.5, r.y + 3.0, r.w, r.h),
+        PURE_BLACK,
+        0.38,
+        radius,
+    );
+    // Angled obsidian fill (slightly lighter top-left, deeper bottom-right)
+    c.fill_linear(r, radius, (SURFACE_TOP, 1.0), (SURFACE_LO, 1.0));
+    // Sunlit diagonal catch-light rim
+    c.border_sunlit(
+        r,
+        radius,
+        1.0,
+        (WHITE, 0.22),
+        (WHITE, 0.08),
+        (WHITE, 0.025),
+    );
+    // Razor-thin top specular sheen
+    c.top_highlight(r, radius, 0.16);
+    if !title.is_empty() {
+        c.label(
+            title,
+            Rect::new(r.x + 18.0, r.y + 11.0, r.w - 36.0, 22.0),
+            13.0,
+            TEXT,
+            true,
+            false,
+        );
+    }
+}
+
+fn recessed_well(c: &mut Canvas, r: Rect, radius: f32) {
+    c.fill(r, WELL, radius);
+    // Inverted rim: shadow inside top-left, faint bounce catch-light bottom-right
+    c.border_sunlit(
+        r,
+        radius,
+        1.0,
+        (WHITE, 0.02),
+        (WHITE, 0.06),
+=== RENDER.RS PREFS RIGHT PANE ===
+
+  crates\litewall-ui\src\render.rs:7:use litewall_core::widgets::WIDGET_ACCENT_PRESETS;
+  crates\litewall-ui\src\render.rs:8:use litewall_win::imaging::Still;
+  crates\litewall-ui\src\render.rs:9:use std::sync::Arc;
+  crates\litewall-ui\src\render.rs:10:
+> crates\litewall-ui\src\render.rs:11:use crate::social_links::{SocialLink, SocialPlatform, WallpaperSource};
+  crates\litewall-ui\src\render.rs:12:
+  crates\litewall-ui\src\render.rs:13:pub struct View {
+  crates\litewall-ui\src\render.rs:14:    pub page: i32,
+  crates\litewall-ui\src\render.rs:15:    pub inspector_tab: i32,
+  crates\litewall-ui\src\render.rs:16:    pub library_count: i32,
+  crates\litewall-ui\src\render.rs:17:    pub library_total: i32,
+  crates\litewall-ui\src\render.rs:18:    pub running: bool,
+  crates\litewall-ui\src\render.rs:19:    pub playing: bool,
+  crates\litewall-ui\src\render.rs:754:        "Desktop"
+  crates\litewall-ui\src\render.rs:755:    } else if v.page == PAGE_WIDGETS {
+  crates\litewall-ui\src\render.rs:756:        "Widgets"
+  crates\litewall-ui\src\render.rs:757:    } else {
+> crates\litewall-ui\src\render.rs:758:        "Preferences"
+  crates\litewall-ui\src\render.rs:759:    };
+  crates\litewall-ui\src\render.rs:760:    let header_right = s.right.right();
+  crates\litewall-ui\src\render.rs:761:    let pill_w = telemetry_pill_w(&v.telemetry, s, header_right);
+  crates\litewall-ui\src\render.rs:762:    let wheel_reserve = WHEEL_PILL_W + 8.0;
+  crates\litewall-ui\src\render.rs:763:    let support_reserve = 0.0;
+  crates\litewall-ui\src\render.rs:764:    let update_reserve = if v.update_version.is_empty() {
+  crates\litewall-ui\src\render.rs:765:        0.0
+  crates\litewall-ui\src\render.rs:766:    } else {
+  crates\litewall-ui\src\render.rs:1065:            );
+  crates\litewall-ui\src\render.rs:1066:            eyebrow(c, "FRAME RATE CAP", Rect::new(pad, 338.0, iw, 12.0));
+  crates\litewall-ui\src\render.rs:1067:            eyebrow(c, "CROSSFADE TRANSITION", Rect::new(pad, 388.0, iw, 
+12.0));
+  crates\litewall-ui\src\render.rs:1068:            c.line(pad, 442.0, pad + iw, 442.0, LINE_SOFT, 1.0);
+> crates\litewall-ui\src\render.rs:1069:            eyebrow(c, "DOWNLOAD LIVE WALLPAPERS", Rect::new(pad, 452.0, iw, 
+12.0));
+  crates\litewall-ui\src\render.rs:1070:        }
+  crates\litewall-ui\src\render.rs:1071:    } else if right && v.page == PAGE_DESKTOP {
+  crates\litewall-ui\src\render.rs:1072:        let pad = 18.0;
+  crates\litewall-ui\src\render.rs:1073:        let iw = card_w - 2.0 * pad;
+  crates\litewall-ui\src\render.rs:1074:        let rhalf = (iw - 10.0) / 2.0;
+  crates\litewall-ui\src\render.rs:1075:        sunlit_card_r(c, Rect::new(0.0, 0.0, card_w, 106.0), "Radial App 
+Launcher", 14.0);
+  crates\litewall-ui\src\render.rs:1076:        sunlit_card_r(c, Rect::new(0.0, 112.0, card_w, 214.0), "", 14.0);
+  crates\litewall-ui\src\render.rs:1077:        eyebrow(c, "LAUNCH TRIGGER", Rect::new(pad, 118.0, iw, 12.0));
+  crates\litewall-ui\src\render.rs:1132:        sunlit_card(c, Rect::new(0.0, 0.0, card_w, 218.0), "Offline 
+Optimizer");
+  crates\litewall-ui\src\render.rs:1133:        let pad = 18.0;
+  crates\litewall-ui\src\render.rs:1134:        let iw = card_w - 2.0 * pad;
+  crates\litewall-ui\src\render.rs:1135:        eyebrow(c, "QUALITY PROFILE", Rect::new(pad, 40.0, iw, 12.0));
+> crates\litewall-ui\src\render.rs:1136:        sunlit_card(c, Rect::new(0.0, 230.0, card_w, 182.0), "Creator Links");
+  crates\litewall-ui\src\render.rs:1137:        sunlit_card(
+  crates\litewall-ui\src\render.rs:1138:            c,
+  crates\litewall-ui\src\render.rs:1139:            Rect::new(0.0, 422.0, card_w, 88.0),
+> crates\litewall-ui\src\render.rs:1140:            "Download Live Wallpapers",
+  crates\litewall-ui\src\render.rs:1141:        );
+  crates\litewall-ui\src\render.rs:1142:    } else if right {
+  crates\litewall-ui\src\render.rs:1143:        sunlit_card(c, Rect::new(0.0, 0.0, card_w, panel_h), "Playback & 
+Rotation");
+  crates\litewall-ui\src\render.rs:1144:        let pad = 18.0;
+  crates\litewall-ui\src\render.rs:1145:        let iw = card_w - 2.0 * pad;
+  crates\litewall-ui\src\render.rs:1146:        if v.playlist_open {
+  crates\litewall-ui\src\render.rs:1147:            eyebrow(c, "ACTIVE PLAYLIST", Rect::new(pad, 46.0, iw, 12.0));
+  crates\litewall-ui\src\render.rs:1148:            c.label(
+  crates\litewall-ui\src\render.rs:1521:        }
+  crates\litewall-ui\src\render.rs:1522:    }
+  crates\litewall-ui\src\render.rs:1523:}
+  crates\litewall-ui\src\render.rs:1524:
+> crates\litewall-ui\src\render.rs:1525:fn social_icon(c: &mut Canvas, platform: SocialPlatform, tile: Rect, color: 
+u32) {
+  crates\litewall-ui\src\render.rs:1526:    recessed_well(c, tile, 6.0);
+  crates\litewall-ui\src\render.rs:1527:    let x = tile.x;
+  crates\litewall-ui\src\render.rs:1528:    let y = tile.y;
+  crates\litewall-ui\src\render.rs:1529:    match platform {
+> crates\litewall-ui\src\render.rs:1530:        SocialPlatform::Github => c.label("GH", tile, 8.0, color, true, true),
+> crates\litewall-ui\src\render.rs:1531:        SocialPlatform::Telegram => {
+  crates\litewall-ui\src\render.rs:1532:            c.line(x + 6.0, y + 12.0, x + 18.0, y + 7.0, color, 1.2);
+  crates\litewall-ui\src\render.rs:1533:            c.line(x + 18.0, y + 7.0, x + 11.0, y + 19.0, color, 1.2);
+  crates\litewall-ui\src\render.rs:1534:            c.line(x + 11.0, y + 19.0, x + 9.0, y + 13.0, color, 1.2);
+  crates\litewall-ui\src\render.rs:1535:            c.line(x + 9.0, y + 13.0, x + 6.0, y + 12.0, color, 1.2);
+  crates\litewall-ui\src\render.rs:1536:        }
+> crates\litewall-ui\src\render.rs:1537:        SocialPlatform::X => {
+  crates\litewall-ui\src\render.rs:1538:            c.line(x + 7.0, y + 7.0, x + 17.0, y + 17.0, color, 1.3);
+  crates\litewall-ui\src\render.rs:1539:            c.line(x + 17.0, y + 7.0, x + 7.0, y + 17.0, color, 1.3);
+  crates\litewall-ui\src\render.rs:1540:        }
+> crates\litewall-ui\src\render.rs:1541:        SocialPlatform::Instagram => {
+  crates\litewall-ui\src\render.rs:1542:            c.border(Rect::new(x + 6.0, y + 6.0, 12.0, 12.0), color, 1.1, 3.5);
+  crates\litewall-ui\src\render.rs:1543:            c.dot(x + 12.0, y + 12.0, 2.0, color);
+  crates\litewall-ui\src\render.rs:1544:            c.dot(x + 15.8, y + 8.2, 0.9, color);
+  crates\litewall-ui\src\render.rs:1545:        }
+> crates\litewall-ui\src\render.rs:1546:        SocialPlatform::Tiktok => c.label("♪", tile, 12.0, color, true, true),
+> crates\litewall-ui\src\render.rs:1547:        SocialPlatform::Facebook => c.label("f", tile, 12.5, color, true, 
+true),
+  crates\litewall-ui\src\render.rs:1548:    }
+  crates\litewall-ui\src\render.rs:1549:}
+  crates\litewall-ui\src\render.rs:1550:
+> crates\litewall-ui\src\render.rs:1551:pub fn social_row(c: &mut Canvas, r: Rect, v: &Component, link: &SocialLink) {
+  crates\litewall-ui\src\render.rs:1552:    let hover = v.hover || v.pressed;
+  crates\litewall-ui\src\render.rs:1553:    c.fill_linear(
+  crates\litewall-ui\src\render.rs:1554:        r,
+  crates\litewall-ui\src\render.rs:1555:        7.0,
+  crates\litewall-ui\src\render.rs:1556:        (if hover { SURFACE_ACTIVE } else { SURFACE_TOP }, 1.0),
+  crates\litewall-ui\src\render.rs:1557:        (if hover { SURFACE } else { SURFACE_LO }, 1.0),
+  crates\litewall-ui\src\render.rs:1558:    );
+  crates\litewall-ui\src\render.rs:1559:    c.border_sunlit(
+  crates\litewall-ui\src\render.rs:1563:        (WHITE, if v.focus { 0.85 } else if hover { 0.35 } else { 0.14 }),
+  crates\litewall-ui\src\render.rs:1564:        (WHITE, if v.focus { 0.65 } else if hover { 0.18 } else { 0.06 }),
+  crates\litewall-ui\src\render.rs:1565:        (WHITE, 0.03),
+  crates\litewall-ui\src\render.rs:1566:    );
+> crates\litewall-ui\src\render.rs:1567:    social_icon(
+  crates\litewall-ui\src\render.rs:1568:        c,
+  crates\litewall-ui\src\render.rs:1569:        link.platform,
+  crates\litewall-ui\src\render.rs:1570:        Rect::new(r.x + 10.0, r.y + (r.h - 24.0) / 2.0, 24.0, 24.0),
+  crates\litewall-ui\src\render.rs:1571:        if hover { WHITE } else { TEXT2 },
+  crates\litewall-ui\src\render.rs:1572:    );
+  crates\litewall-ui\src\render.rs:1573:    let y_top = r.y + ((r.h - 32.0) * 0.5).max(3.0);
+  crates\litewall-ui\src\render.rs:1574:    c.label(
+  crates\litewall-ui\src\render.rs:1575:        link.name,
+  crates\litewall-ui\src\render.rs:2235:#[derive(Clone, Copy, Debug, PartialEq)]
+  crates\litewall-ui\src\render.rs:2236:pub struct UpdateModalLayout {
+  crates\litewall-ui\src\render.rs:2237:    pub card: Rect,
+  crates\litewall-ui\src\render.rs:2238:    pub close: Rect,
+> crates\litewall-ui\src\render.rs:2239:    pub download: Rect,
+  crates\litewall-ui\src\render.rs:2240:    pub later: Rect,
+  crates\litewall-ui\src\render.rs:2241:}
+  crates\litewall-ui\src\render.rs:2242:
+  crates\litewall-ui\src\render.rs:2243:pub fn update_modal_layout(win_w: f32, win_h: f32) -> UpdateModalLayout {
+  crates\litewall-ui\src\render.rs:2244:    let card_w = (win_w - 48.0).clamp(360.0, 580.0);
+  crates\litewall-ui\src\render.rs:2245:    let card_h = (win_h - 48.0).clamp(300.0, 424.0);
+  crates\litewall-ui\src\render.rs:2246:    let x = ((win_w - card_w) * 0.5).max(16.0);
+  crates\litewall-ui\src\render.rs:2247:    let y = ((win_h - card_h) * 0.5).max(16.0);
+=== CANVAS.RS TOP 120 ===
+//! One UI-only software Direct2D target; no swapchain, GPU loop or runtime
+//! dependency.
+
+use crate::layout::Rect;
+use litewall_win::imaging::Still;
+use std::collections::HashMap;
+use windows::core::PCWSTR;
+use windows::Win32::Foundation::RECT;
+use windows::Win32::Graphics::Direct2D::Common::{
+    D2D1_ALPHA_MODE_IGNORE, D2D1_ALPHA_MODE_PREMULTIPLIED, D2D1_COLOR_F, D2D1_GRADIENT_STOP,
+    D2D1_PIXEL_FORMAT, D2D_RECT_F, D2D_SIZE_U,
+};
+use windows::Win32::Graphics::Direct2D::{
+    D2D1CreateFactory, ID2D1Bitmap, ID2D1DCRenderTarget, ID2D1Factory, ID2D1GradientStopCollection,
+    ID2D1SolidColorBrush, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
+    D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, D2D1_BITMAP_PROPERTIES, D2D1_DRAW_TEXT_OPTIONS_CLIP,
+    D2D1_ELLIPSE, D2D1_EXTEND_MODE_CLAMP, D2D1_FACTORY_TYPE_SINGLE_THREADED,
+    D2D1_FEATURE_LEVEL_DEFAULT, D2D1_GAMMA_2_2, D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES,
+    D2D1_RADIAL_GRADIENT_BRUSH_PROPERTIES, D2D1_RENDER_TARGET_PROPERTIES,
+    D2D1_RENDER_TARGET_TYPE_SOFTWARE, D2D1_RENDER_TARGET_USAGE_NONE, D2D1_ROUNDED_RECT,
+    D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE,
+};
+use windows::Win32::Graphics::DirectWrite::{
+    DWriteCreateFactory, IDWriteFactory, IDWriteTextFormat, DWRITE_FACTORY_TYPE_SHARED,
+    DWRITE_FONT_STRETCH_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_WEIGHT_NORMAL,
+    DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_MEASURING_MODE_NATURAL, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
+    DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_TRIMMING,
+    DWRITE_TRIMMING_GRANULARITY_CHARACTER, DWRITE_WORD_WRAPPING_NO_WRAP, DWRITE_WORD_WRAPPING_WRAP,
+};
+use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM;
+use windows::Win32::Graphics::Gdi::HDC;
+use windows_numerics::{Matrix3x2, Vector2};
+
+pub struct Canvas {
+    factory: Option<ID2D1Factory>,
+    text: Option<IDWriteFactory>,
+    target: Option<ID2D1DCRenderTarget>,
+    brush: Option<ID2D1SolidColorBrush>,
+    formats: HashMap<(i32, bool, bool), IDWriteTextFormat>,
+    stops: HashMap<[(u32, u16); 3], ID2D1GradientStopCollection>,
+    images: HashMap<u64, ID2D1Bitmap>,
+    scale: f32,
+    pub failures: u32,
+}
+
+impl Default for Canvas {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Canvas {
+    pub fn new() -> Self {
+        Self {
+            factory: None,
+            text: None,
+            target: None,
+            brush: None,
+            formats: HashMap::new(),
+            stops: HashMap::new(),
+            images: HashMap::new(),
+            scale: 1.0,
+            failures: 0,
+        }
+    }
+
+    fn cached_stops(
+        &mut self,
+        s0: (u32, f32),
+        s1: (u32, f32),
+        s2: Option<(u32, f32)>,
+    ) -> Option<ID2D1GradientStopCollection> {
+        let q = |a: f32| (a.clamp(0.0, 1.0) * 1000.0).round() as u16;
+        let key = [
+            (s0.0, q(s0.1)),
+            (s1.0, q(s1.1)),
+            s2.map_or((u32::MAX, 0), |v| (v.0, q(v.1))),
+        ];
+        if let Some(existing) = self.stops.get(&key) {
+            return Some(existing.clone());
+        }
+        let target = self.target.as_ref()?;
+        let collection = if let Some(s2) = s2 {
+            let arr = [
+                D2D1_GRADIENT_STOP {
+                    position: 0.0,
+                    color: self.rgba(s0.0, s0.1),
+                },
+                D2D1_GRADIENT_STOP {
+                    position: 0.45,
+                    color: self.rgba(s1.0, s1.1),
+                },
+                D2D1_GRADIENT_STOP {
+                    position: 1.0,
+                    color: self.rgba(s2.0, s2.1),
+                },
+            ];
+            unsafe {
+                target.CreateGradientStopCollection(&arr, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP)
+            }
+            .ok()?
+        } else {
+            let arr = [
+                D2D1_GRADIENT_STOP {
+                    position: 0.0,
+                    color: self.rgba(s0.0, s0.1),
+                },
+                D2D1_GRADIENT_STOP {
+                    position: 1.0,
+                    color: self.rgba(s1.0, s1.1),
+                },
+            ];
+            unsafe {
+                target.CreateGradientStopCollection(&arr, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP)
+            }
+            .ok()?
+        };
+        if self.stops.len() < 128 {
+            self.stops.insert(key, collection.clone());
+        }
+=== CONTROLLER.RS HOTKEY & LOOP ===
+  crates\litewall-runtime\src\controller.rs:24:    LOCKED, PAUSED, REMOTE, SAVER, STOPPING, SUSPENDING,
+  crates\litewall-runtime\src\controller.rs:25:};
+  crates\litewall-runtime\src\controller.rs:26:use litewall_core::presenters::{OutputIdentity, OutputRecord};
+> crates\litewall-runtime\src\controller.rs:27:use litewall_core::radial::{parse_trigger_binding, RadialSettings};
+  crates\litewall-runtime\src\controller.rs:28:use litewall_core::resource_gate::ResourceGate;
+  crates\litewall-runtime\src\controller.rs:29:use litewall_core::session_gate::SessionGate;
+  crates\litewall-runtime\src\controller.rs:30:use litewall_core::settings::{auto_switch_signature, 
+sync_global_behavior};
+  crates\litewall-runtime\src\controller.rs:31:use litewall_core::start_menu::StartMenuSettings;
+  crates\litewall-runtime\src\controller.rs:32:use litewall_core::startup_trace::{startup_trace, Stage};
+  crates\litewall-runtime\src\controller.rs:33:use litewall_core::taskbar::TaskbarSettings;
+  crates\litewall-runtime\src\controller.rs:34:use litewall_core::taskbar_hud::TaskbarHudSettings;
+  crates\litewall-runtime\src\controller.rs:35:use litewall_core::widgets::WidgetsSettings;
+  crates\litewall-runtime\src\controller.rs:48:};
+  crates\litewall-runtime\src\controller.rs:49:use litewall_win::error::{hr, require};
+  crates\litewall-runtime\src\controller.rs:50:use litewall_win::handles::OwnedHandle;
+> crates\litewall-runtime\src\controller.rs:51:use litewall_win::hotkeys::{GlobalHotkeys, HotkeyAction, WM_HOTKEY_MSG};
+  crates\litewall-runtime\src\controller.rs:52:use litewall_win::ipc::PipeServer;
+  crates\litewall-runtime\src\controller.rs:53:use litewall_win::qos::{QosMode, ThreadQos};
+> crates\litewall-runtime\src\controller.rs:54:use litewall_win::radial::RadialOverlay;
+  crates\litewall-runtime\src\controller.rs:55:use litewall_win::session::{
+  crates\litewall-runtime\src\controller.rs:56:    is_remote_session, local_hour_minute, power_snapshot, read_session, 
+system_uses_light_theme,
+  crates\litewall-runtime\src\controller.rs:57:};
+  crates\litewall-runtime\src\controller.rs:58:use litewall_win::start_menu::StartMenuController;
+  crates\litewall-runtime\src\controller.rs:59:use litewall_win::strings::to_wide;
+  crates\litewall-runtime\src\controller.rs:60:use litewall_win::taskbar::{TapStatus, TaskbarController};
+  crates\litewall-runtime\src\controller.rs:61:use litewall_win::taskbar_hud::{HudTaskbarContext, 
+TaskbarHudController};
+  crates\litewall-runtime\src\controller.rs:62:use litewall_win::telemetry::SystemTelemetry;
+  crates\litewall-runtime\src\controller.rs:63:use litewall_win::tray::{Action as TrayAction, RuntimeTray, 
+TRAY_CALLBACK};
+> crates\litewall-runtime\src\controller.rs:64:use litewall_win::trigger::{GlobalMouseTrigger, 
+WM_RADIAL_MOUSE_TRIGGER};
+  crates\litewall-runtime\src\controller.rs:65:use litewall_win::widgets::DesktopWidgetsController;
+  crates\litewall-runtime\src\controller.rs:66:use litewall_win::{fileio, imaging, paths, strings, wallpaper};
+  crates\litewall-runtime\src\controller.rs:67:use std::collections::{BTreeMap, VecDeque};
+  crates\litewall-runtime\src\controller.rs:68:use std::sync::atomic::{AtomicBool, Ordering};
+  crates\litewall-runtime\src\controller.rs:69:use std::sync::{Arc, Mutex, OnceLock};
+  crates\litewall-runtime\src\controller.rs:70:use std::time::{Duration, Instant};
+  crates\litewall-runtime\src\controller.rs:71:use windows::core::PCWSTR;
+  crates\litewall-runtime\src\controller.rs:72:use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, RECT, 
+WAIT_OBJECT_0, WPARAM};
+  crates\litewall-runtime\src\controller.rs:130:    TrayCallback { lparam: isize },
+  crates\litewall-runtime\src\controller.rs:131:    TrayCommand { id: u32 },
+  crates\litewall-runtime\src\controller.rs:132:    Hotkey { id: i32 },
+> crates\litewall-runtime\src\controller.rs:133:    RadialMouseTrigger,
+  crates\litewall-runtime\src\controller.rs:134:    ThemeChanged,
+  crates\litewall-runtime\src\controller.rs:135:    Power(QueuedPower),
+  crates\litewall-runtime\src\controller.rs:136:    WtsSessionChange,
+  crates\litewall-runtime\src\controller.rs:137:    DisplayChange,
+  crates\litewall-runtime\src\controller.rs:138:    DeviceChange { event_type: u32 },
+  crates\litewall-runtime\src\controller.rs:139:    WidgetsEvent,
+  crates\litewall-runtime\src\controller.rs:140:    UpdateCheckDone { info: Option<UpdateInfo> },
+  crates\litewall-runtime\src\controller.rs:141:    Shutdown,
+  crates\litewall-runtime\src\controller.rs:266:    last_ready_at: Option<Instant>,
+  crates\litewall-runtime\src\controller.rs:267:    hotkeys: GlobalHotkeys,
+  crates\litewall-runtime\src\controller.rs:268:    mouse_trigger: GlobalMouseTrigger,
+> crates\litewall-runtime\src\controller.rs:269:    radial_capturing: bool,
+  crates\litewall-runtime\src\controller.rs:270:    foreground_app: String,
+  crates\litewall-runtime\src\controller.rs:271:    paused_by_app_rule: bool,
+  crates\litewall-runtime\src\controller.rs:272:    auto_switch_slot: String,
+  crates\litewall-runtime\src\controller.rs:273:    last_auto_switch_applied_slot: String,
+  crates\litewall-runtime\src\controller.rs:274:    last_auto_switch_check: Option<Instant>,
+  crates\litewall-runtime\src\controller.rs:275:    in_auto_switch: bool,
+  crates\litewall-runtime\src\controller.rs:276:    available_update: Option<UpdateInfo>,
+  crates\litewall-runtime\src\controller.rs:277:    last_update_spawn: Option<Instant>,
+  crates\litewall-runtime\src\controller.rs:289:    last_wallpaper_fps: f32,
+  crates\litewall-runtime\src\controller.rs:290:    start_menu_settings: StartMenuSettings,
+  crates\litewall-runtime\src\controller.rs:291:    start_menu: StartMenuController,
+> crates\litewall-runtime\src\controller.rs:292:    radial_settings: RadialSettings,
+> crates\litewall-runtime\src\controller.rs:293:    radial: RadialOverlay,
+> crates\litewall-runtime\src\controller.rs:294:    radial_vis_dirty: bool,
+> crates\litewall-runtime\src\controller.rs:295:    radial_vis_dirty_at: Option<Instant>,
+> crates\litewall-runtime\src\controller.rs:296:    radial_last_vis_eval: Option<Instant>,
+  crates\litewall-runtime\src\controller.rs:297:    taskbar_dirty: bool,
+  crates\litewall-runtime\src\controller.rs:298:    taskbar_dirty_at: Option<Instant>,
+  crates\litewall-runtime\src\controller.rs:299:    taskbar_last_eval: Option<Instant>,
+  crates\litewall-runtime\src\controller.rs:300:    taskbar_recheck_until: Option<Instant>,
+  crates\litewall-runtime\src\controller.rs:301:    taskbar_status_sig: (bool, TapStatus, u32, u8),
+  crates\litewall-runtime\src\controller.rs:302:    taskbar_recreate_times: VecDeque<Instant>,
+  crates\litewall-runtime\src\controller.rs:303:    start_menu_dirty: bool,
+  crates\litewall-runtime\src\controller.rs:304:    start_menu_last_eval: Option<Instant>,
+  crates\litewall-runtime\src\controller.rs:410:            last_ready_at: None,
+  crates\litewall-runtime\src\controller.rs:411:            hotkeys: GlobalHotkeys::new(),
+  crates\litewall-runtime\src\controller.rs:412:            mouse_trigger: GlobalMouseTrigger::new(),
+> crates\litewall-runtime\src\controller.rs:413:            radial_capturing: false,
+  crates\litewall-runtime\src\controller.rs:414:            foreground_app: String::new(),
+  crates\litewall-runtime\src\controller.rs:415:            paused_by_app_rule: false,
+  crates\litewall-runtime\src\controller.rs:416:            auto_switch_slot: String::new(),
+  crates\litewall-runtime\src\controller.rs:417:            last_auto_switch_applied_slot: String::new(),
+  crates\litewall-runtime\src\controller.rs:418:            last_auto_switch_check: None,
+  crates\litewall-runtime\src\controller.rs:419:            in_auto_switch: false,
+  crates\litewall-runtime\src\controller.rs:420:            available_update: 
+litewall_win::updates::load_state().available,
+  crates\litewall-runtime\src\controller.rs:421:            last_update_spawn: None,
+  crates\litewall-runtime\src\controller.rs:433:            last_wallpaper_fps: 0.0,
+  crates\litewall-runtime\src\controller.rs:434:            start_menu_settings: StartMenuSettings::default(),
+  crates\litewall-runtime\src\controller.rs:435:            start_menu: StartMenuController::new(),
+> crates\litewall-runtime\src\controller.rs:436:            radial_settings: RadialSettings::default(),
+> crates\litewall-runtime\src\controller.rs:437:            radial: RadialOverlay::new(),
+> crates\litewall-runtime\src\controller.rs:438:            radial_vis_dirty: false,
+> crates\litewall-runtime\src\controller.rs:439:            radial_vis_dirty_at: None,
+> crates\litewall-runtime\src\controller.rs:440:            radial_last_vis_eval: None,
+  crates\litewall-runtime\src\controller.rs:441:            taskbar_dirty: false,
+  crates\litewall-runtime\src\controller.rs:442:            taskbar_dirty_at: None,
+  crates\litewall-runtime\src\controller.rs:443:            taskbar_last_eval: None,
+  crates\litewall-runtime\src\controller.rs:444:            taskbar_recheck_until: None,
+  crates\litewall-runtime\src\controller.rs:445:            taskbar_status_sig: (false, TapStatus::Disabled, 0, 0),
+  crates\litewall-runtime\src\controller.rs:446:            taskbar_recreate_times: VecDeque::new(),
+  crates\litewall-runtime\src\controller.rs:447:            start_menu_dirty: false,
+  crates\litewall-runtime\src\controller.rs:448:            start_menu_last_eval: None,
+  crates\litewall-runtime\src\controller.rs:594:                self.start_menu_settings = parsed;
+  crates\litewall-runtime\src\controller.rs:595:            }
+  crates\litewall-runtime\src\controller.rs:596:        }
+> crates\litewall-runtime\src\controller.rs:597:        let rad_path = self.directory.join("radial-wheel.json");
+  crates\litewall-runtime\src\controller.rs:598:        if rad_path.is_file() {
+  crates\litewall-runtime\src\controller.rs:599:            if let Ok(parsed) =
+> crates\litewall-runtime\src\controller.rs:600:                fileio::read_json(&rad_path, 
+fileio::MESSAGE_LIMIT).and_then(|v| RadialSettings::parse(&v))
+  crates\litewall-runtime\src\controller.rs:601:            {
+> crates\litewall-runtime\src\controller.rs:602:                self.radial_settings = parsed;
+  crates\litewall-runtime\src\controller.rs:603:            }
+  crates\litewall-runtime\src\controller.rs:604:        }
+  crates\litewall-runtime\src\controller.rs:605:        let hud_path = self.directory.join("taskbar-hud.json");
+  crates\litewall-runtime\src\controller.rs:606:        if hud_path.is_file() {
+  crates\litewall-runtime\src\controller.rs:607:            if let Ok(parsed) = fileio::read_json(&hud_path, 
+fileio::MESSAGE_LIMIT)
+  crates\litewall-runtime\src\controller.rs:608:                .and_then(|v| TaskbarHudSettings::parse(&v))
+  crates\litewall-runtime\src\controller.rs:609:            {
+  crates\litewall-runtime\src\controller.rs:610:                self.taskbar_hud_settings = parsed;
+=== WIDGET_PROVIDERS SPOTLIGHT ===
+
+// ---------------- Spotlight Search & App Indexer (`#20`) ----------------
+
+#[derive(Clone, Debug)]
+pub struct SpotlightResult {
+    pub title: String,
+    pub subtitle: String,
+    pub target: String,
+    pub is_math: bool,
+}
+
+#[derive(Default)]
+pub struct SpotlightProvider {
+    apps: Vec<(String, String)>,
+    indexed: bool,
+}
+
+impl SpotlightProvider {
+    pub fn ensure_indexed(&mut self) {
+        if self.indexed {
+            return;
+        }
+        self.indexed = true;
+        let mut seen = HashSet::new();
+        for env_key in ["ProgramData", "APPDATA"] {
+            if let Ok(base) = std::env::var(env_key) {
+                let root = PathBuf::from(base)
+                    .join("Microsoft")
+                    .join("Windows")
+                    .join("Start Menu")
+                    .join("Programs");
+                collect_shortcuts_recursive(&root, 0, &mut self.apps, &mut seen);
+            }
+        }
+        // Built-in core tools
+        for (name, target) in [
+            ("File Explorer", "explorer.exe"),
+            ("Windows Terminal", "wt.exe"),
+            ("Task Manager", "taskmgr.exe"),
+            ("Windows Settings", "ms-settings:"),
+            ("Notepad", "notepad.exe"),
+            ("Calculator", "calc.exe"),
+            ("Control Panel", "control.exe"),
+        ] {
+            let key = name.to_ascii_lowercase();
+            if seen.insert(key) {
+                self.apps.push((name.into(), target.into()));
+            }
+        }
+        self.apps.sort_by(|a, b| a.0.cmp(&b.0));
+    }
+
+    pub fn query(&mut self, raw: &str) -> Vec<SpotlightResult> {
+        let q = raw.trim();
+        if q.is_empty() {
+            return Vec::new();
+        }
+        let mut results = Vec::new();
+
+        if let Some(val) = eval_spotlight_math(q) {
+            let formatted = format_math_result(val);
+            results.push(SpotlightResult {
+                title: format!("= {formatted}"),
+                subtitle: "Calculator result".into(),
+                target: format!("math:{formatted}"),
+                is_math: true,
+            });
+        }
+
+        let ql = q.to_ascii_lowercase();
+        if ql.starts_with("http://") || ql.starts_with("https://") || Path::new(q).exists() {
+            results.push(SpotlightResult {
+                title: q.to_string(),
+                subtitle: if Path::new(q).exists() {
+                    "Open local path"
+                } else {
+                    "Open URL in browser"
+                }
+                .into(),
+                target: q.to_string(),
+                is_math: false,
+            });
+        }
+
+        self.ensure_indexed();
+        let mut prefix_matches = Vec::new();
+        let mut contains_matches = Vec::new();
+        for (name, path) in &self.apps {
+            let nl = name.to_ascii_lowercase();
+            if nl.starts_with(&ql) {
+                prefix_matches.push((name, path));
+            } else if nl.contains(&ql) {
+                contains_matches.push((name, path));
+            }
+        }
+        for (name, path) in prefix_matches.into_iter().chain(contains_matches) {
+            if results.len() >= 4 {
+                break;
+            }
+            results.push(SpotlightResult {
+                title: name.clone(),
+                subtitle: "Application".into(),
+                target: path.clone(),
+                is_math: false,
+            });
+        }
+
+        if results.len() < 5 {
+            results.push(SpotlightResult {
+                title: format!("Search Web: {q}"),
+                subtitle: "Open in default browser".into(),
+                target: format!("https://www.google.com/search?q={}", percent_encode_query(q)),
+                is_math: false,
+            });
+        }
+        results
+    }
+
+    pub fn execute(owner: HWND, res: &SpotlightResult) {
+        if res.is_math {
+            return;
+        }
+        let t = res.target.trim();
+        if t == "wt.exe" {
+            let exe = terminal_exe_path();
+            let _ = shell_open(owner, "open", &exe, "");
+            return;
+        }
+        if t.starts_with("http://") || t.starts_with("https://") {
+            if let Some(browser) = default_browser_exe() {
+
+

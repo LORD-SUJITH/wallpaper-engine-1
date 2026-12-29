@@ -1,0 +1,1656 @@
+﻿-------- CONTEXT #95..95 --------
+#95 : $utf8 = [System.Text.UTF8Encoding]::new($false)
+======== CMD #96 (len=179) ========
+function Patch($file, [scriptblock]$fn) {
+    $t = [System.IO.File]::ReadAllText($file)
+    $n = & $fn $t
+    if ($n -ne $t) { [System.IO.File]::WriteAllText($file, $n, $utf8) }
+}
+-------- CONTEXT #95..98 --------
+#95 : $utf8 = [System.Text.UTF8Encoding]::new($false)
+#96 : function Patch($file, [scriptblock]$fn) {
+    $t = [System.IO.File]::ReadAllText($file)
+    $n = & $fn $t
+    if ($n -ne $t) { [System.IO.File]::WriteAllText($file, $n, $utf8) }
+}
+#97 : # 1. Remove cloudflare folder and clear release identity
+#98 : if (Test-Path ".\cloudflare") { Remove-Item ".\cloudflare" -Recurse -Force }
+======== CMD #99 (len=241) ========
+if (Test-Path ".\release\identity.json") {
+    $id = '{"author":"Local Build","copyright":"Personal Offline Build","repository":"","support_url":"","update_url":""}'
+    [System.IO.File]::WriteAllText(".\release\identity.json", $id, $utf8)
+}
+======== CMD #101 (len=282) ========
+Patch ".\crates\litewall-core\build.rs" { param($t)
+    $t.Replace("https://github.com/HM-dev3/lite-wallpaper/issues", "") `
+      .Replace("https://github.com/HM-dev3/lite-wallpaper", "") `
+      .Replace("https://api.github.com/repos/HM-dev3/lite-wallpaper/releases/latest", "")
+}
+======== CMD #103 (len=524) ========
+Patch ".\crates\litewall-win\src\updates.rs" { param($t)
+    $t.Replace("pub fn load_state() -> UpdateState {", "pub fn load_state() -> UpdateState { if true { return UpdateState::default(); }") `
+      .Replace("pub fn save_state(state: &UpdateState) {", "pub fn save_state(state: &UpdateState) { if true { let _ = state; return; }") `
+      .Replace("pub fn check_for_update(forced: bool) -> Option<UpdateInfo> {", "pub fn check_for_update(forced: bool) -> Option<UpdateInfo> { if true { let _ = forced; return None; }")
+}
+======== CMD #104 (len=180) ========
+Patch ".\crates\litewall-runtime\src\controller.rs" { param($t)
+    $t.Replace("fn service_update_check(&mut self) {", "fn service_update_check(&mut self) { if true { return; }")
+}
+======== CMD #105 (len=156) ========
+Patch ".\crates\litewall-ui\src\app.rs" { param($t)
+    $t.Replace("fn spawn_update_check(&self) {", "fn spawn_update_check(&self) { if true { return; }")
+}
+======== CMD #107 (len=543) ========
+Patch ".\crates\litewall-ui\src\social_links.rs" { param($t)
+    $t.Replace("https://buymeacoffee.com/Lite.Wallpaper", "") `
+      .Replace("buymeacoffee.com/Lite.Wallpaper", "Offline Build") `
+      .Replace("https://github.com/HM-dev3", "") `
+      .Replace("https://t.me/hasib_on", "") `
+      .Replace("https://x.com/hasib_on", "") `
+      .Replace("https://www.instagram.com/hasib_on_?jplx=MTV6bnNvMDF1c3V1cA==", "") `
+      .Replace("https://tiktok.com/@hasib_on", "") `
+      .Replace("https://www.facebook.com/share/19vHjuY2Ys/", "")
+}
+======== CMD #115 (len=284) ========
+function Patch-File($path, [scriptblock]$transform) {
+    if (Test-Path $path) {
+        $text = [System.IO.File]::ReadAllText($path)
+        $new  = & $transform $text
+        if ($new -ne $text) {
+            [System.IO.File]::WriteAllText($path, $new, $utf8NoBom)
+        }
+    }
+}
+======== CMD #118 (len=287) ========
+if (Test-Path "$repo\release\identity.json") {
+    $idJson = @"
+{
+  "author": "Local Build",
+  "copyright": "Personal Offline Build",
+  "repository": "",
+  "support_url": "",
+  "update_url": ""
+}
+"@
+    [System.IO.File]::WriteAllText("$repo\release\identity.json", $idJson, $utf8NoBom)
+}
+======== CMD #120 (len=295) ========
+Patch-File "$repo\crates\litewall-core\build.rs" {
+    param($t)
+    $t.Replace("https://github.com/HM-dev3/lite-wallpaper/issues", "") `
+      .Replace("https://github.com/HM-dev3/lite-wallpaper", "") `
+      .Replace("https://api.github.com/repos/HM-dev3/lite-wallpaper/releases/latest", "")
+}
+======== CMD #121 (len=550) ========
+Patch-File "$repo\crates\litewall-win\src\updates.rs" {
+    param($t)
+    $t.Replace("pub fn load_state() -> UpdateState {", "pub fn load_state() -> UpdateState { if true { return UpdateState::default(); }") `
+      .Replace("pub fn save_state(state: &UpdateState) {", "pub fn save_state(_state: &UpdateState) { if true { return; } let state = _state;") `
+      .Replace("pub fn check_for_update(forced: bool) -> Option<UpdateInfo> {", "pub fn check_for_update(_forced: bool) -> Option<UpdateInfo> { if true { return None; } let forced = _forced;")
+}
+======== CMD #122 (len=193) ========
+Patch-File "$repo\crates\litewall-runtime\src\controller.rs" {
+    param($t)
+    $t.Replace("fn service_update_check(&mut self) {", "fn service_update_check(&mut self) { if true { return; }")
+}
+======== CMD #123 (len=169) ========
+Patch-File "$repo\crates\litewall-ui\src\app.rs" {
+    param($t)
+    $t.Replace("fn spawn_update_check(&self) {", "fn spawn_update_check(&self) { if true { return; }")
+}
+======== CMD #124 (len=556) ========
+Patch-File "$repo\crates\litewall-ui\src\social_links.rs" {
+    param($t)
+    $t.Replace("https://buymeacoffee.com/Lite.Wallpaper", "") `
+      .Replace("buymeacoffee.com/Lite.Wallpaper", "Offline Build") `
+      .Replace("https://github.com/HM-dev3", "") `
+      .Replace("https://t.me/hasib_on", "") `
+      .Replace("https://x.com/hasib_on", "") `
+      .Replace("https://www.instagram.com/hasib_on_?jplx=MTV6bnNvMDF1c3V1cA==", "") `
+      .Replace("https://tiktok.com/@hasib_on", "") `
+      .Replace("https://www.facebook.com/share/19vHjuY2Ys/", "")
+}
+======== CMD #126 (len=104) ========
+Patch-File "$repo\Cargo.toml" {
+    param($t)
+    $t.Replace('version = "3.0.0"', 'version = "1.0.0"')
+}
+======== CMD #137 (len=107) ========
+Copy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -Force
+======== CMD #145 (len=305) ========
+function Patch($relPath, [scriptblock]$fn) {$full = Join-Path $repo$relPath
+    if (-not (Test-Path $full)) { Write-Host "Missing: $relPath" -ForegroundColor Yellow; return }
+    $t = [System.IO.File]::ReadAllText($full)$n = & $fn$t
+    if ($n -ne $t) { [System.IO.File]::WriteAllText($full, $n,$utf8) }
+}
+-------- CONTEXT #144..149 --------
+#144 : $utf8 = [System.Text.UTF8Encoding]::new($false)
+#145 : function Patch($relPath, [scriptblock]$fn) {$full = Join-Path $repo$relPath
+    if (-not (Test-Path $full)) { Write-Host "Missing: $relPath" -ForegroundColor Yellow; return }
+    $t = [System.IO.File]::ReadAllText($full)$n = & $fn$t
+    if ($n -ne $t) { [System.IO.File]::WriteAllText($full, $n,$utf8) }
+}
+#146 : # 1. Remove cloudflare folder and clear release identity
+#147 : $cf = Join-Path$repo "cloudflare"
+#148 : if (Test-Path $cf) { Remove-Item$cf -Recurse -Force }
+#149 : $idFile = Join-Path$repo "release\identity.json"
+======== CMD #150 (len=199) ========
+if (Test-Path $idFile) {$id = '{"author":"Local Build","copyright":"Personal Offline Build","repository":"","support_url":"","update_url":""}'
+    [System.IO.File]::WriteAllText($idFile, $id,$utf8)
+}
+======== CMD #152 (len=280) ========
+Patch "crates\litewall-core\build.rs" { param($t)
+    $t.Replace("https://github.com/HM-dev3/lite-wallpaper/issues", "") `
+      .Replace("https://github.com/HM-dev3/lite-wallpaper", "") `
+      .Replace("https://api.github.com/repos/HM-dev3/lite-wallpaper/releases/latest", "")
+}
+======== CMD #154 (len=633) ========
+Patch "crates\litewall-win\src\updates.rs" { param($t)
+    $t.Replace("pub fn load_state() -> UpdateState {", "pub fn load_state() -> UpdateState { if std::env::var_os(`"WE1_NEVER`").is_none() { return UpdateState::default(); }") `
+      .Replace("pub fn save_state(state: &UpdateState) {", "pub fn save_state(state: &UpdateState) { if std::env::var_os(`"WE1_NEVER`").is_none() { let _ = state; return; }") `
+      .Replace("pub fn check_for_update(forced: bool) -> Option<UpdateInfo> {", "pub fn check_for_update(forced: bool) -> Option<UpdateInfo> { if std::env::var_os(`"WE1_NEVER`").is_none() { let _ = forced; return None; }")
+}
+======== CMD #156 (len=76) ========
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\step2.ps1
+======== CMD #158 (len=76) ========
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\step3.ps1
+======== CMD #163 (len=127) ========
+copy C:\dev\wallpaper-engine-1\target\release\litewall_taskbar_tap.dll C:\Apps\WallpaperEngine1\WallpaperEngine1.TaskbarTap.dll
+======== CMD #169 (len=77) ========
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\build1.ps1
+-------- CONTEXT #182..187 --------
+#182 : # Patch ONLY the 12-space icon resolver
+#183 : $iconPatch = @'
+            "nitrosense" => {
+                let candidates = [
+                    r"C:\Program Files\Acer\NitroSense\NitroSense.exe",
+                    r"C:\Program Files (x86)\Acer\NitroSense\NitroSense.exe",
+                ];
+                candidates
+                    .iter()
+                    .find(|p| std::path::Path::new(p).exists())
+                    .map(|p| (*p).to_string())
+                    .or_else(|| Some(format!(r"{sys}\Taskmgr.exe")))
+            }
+            "drive_d" => {
+'@
+#184 : $c = [regex]::Replace($c, '(?m)^            "drive_d" => \{', [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $iconPatch }, 1)
+#185 : # Patch ONLY the 16-space app launcher
+#186 : $execPatch = @'
+                "nitrosense" => {
+                    shell_open(
+                        owner_hwnd,
+                        "open",
+                        &format!(r"{sys}\explorer.exe"),
+                        r"shell:AppsFolder\ULICTekInc.NitroSenseforNotebook_nt9dgb7efx6bt!NitroSense",
+                    )?;
+                    Ok(RadialLaunchOutcome::Launched)
+                }
+                "drive_d" => {
+'@
+#187 : $c = [regex]::Replace($c, '(?m)^                "drive_d" => \{', [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $execPatch }, 1)
+======== CMD #188 (len=48) ========
+[System.IO.File]::WriteAllText($path, $c, $utf8)
+======== CMD #197 (len=107) ========
+Copy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -Force
+======== CMD #198 (len=296) ========
+if (Test-Path "$data\taskbar-hud.json") {
+    $h = [System.IO.File]::ReadAllText("$data\taskbar-hud.json")
+    $h = $h.Replace('"avoid_widgets":false', '"avoid_widgets":true').Replace('"show_gpu":true', '"show_gpu":false')
+    [System.IO.File]::WriteAllText("$data\taskbar-hud.json", $h, $utf8)
+}
+======== CMD #199 (len=388) ========
+if (Test-Path "$data\taskbar.json") {
+    $tb = '{"all_monitors":true,"corner_radius":14,"enabled":true,"floating":true,"hide_border":true,"margin_x":12,"margin_y":4,"maximized_style":"same","opacity":32,"schema":1,"start_menu_style":"same","style":"pill","tint_rgb":0,"use_accent_color":false,"win11_xaml_tap":true}'
+    [System.IO.File]::WriteAllText("$data\taskbar.json", $tb, $utf8)
+}
+======== CMD #200 (len=327) ========
+if (Test-Path "$data\start-menu.json") {
+    $sm = '{"corner_radius":24,"enabled":true,"hide_all_apps":true,"hide_footer":false,"hide_recommended":true,"hide_search":false,"opacity":28,"schema":1,"size":"standard","style":"prism","win11_xaml_tap":true}'
+    [System.IO.File]::WriteAllText("$data\start-menu.json", $sm, $utf8)
+}
+======== CMD #201 (len=372) ========
+if (Test-Path "$data\radial-wheel.json") {
+    $rw = [System.IO.File]::ReadAllText("$data\radial-wheel.json")
+    $rw = $rw.Replace('"id":"drive_d","kind":"action","label":"Drive D","target":"action:drive_d"', '"id":"nitrosense","kind":"action","label":"NitroSense","target":"action:nitrosense"')
+    [System.IO.File]::WriteAllText("$data\radial-wheel.json", $rw, $utf8)
+}
+======== CMD #208 (len=360) ========
+$a = "C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs"; $t = [IO.File]::ReadAllText($a).Replace("if id == SUPPORT_BUTTON {`r`n            return;", "if id == SUPPORT_BUTTON {`r`n            let _ = id;").Replace("if id == SUPPORT_BUTTON {`n            return;", "if id == SUPPORT_BUTTON {`n            let _ = id;"); [IO.File]::WriteAllText($a, $t, $u)
+======== CMD #209 (len=289) ========
+$s = "C:\dev\wallpaper-engine-1\crates\litewall-win\src\shell_icons.rs"; $t = [IO.File]::ReadAllText($s).Replace("LiteWallpaper.exe", "WallpaperEngine1.exe").Replace("LiteWallpaper", "WallpaperEngine1").Replace("Lite Wallpaper", "Wallpaper Engine 1.0"); [IO.File]::WriteAllText($s, $t, $u)
+======== CMD #211 (len=620) ========
+if ($LASTEXITCODE -eq 0) { Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime" -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 500; Copy-Item "target\release\WallpaperEngine1.exe" "C:\Apps\WallpaperEngine1\WallpaperEngine1.exe" -Force; Copy-Item "target\release\WallpaperEngine1Runtime.exe" "C:\Apps\WallpaperEngine1\WallpaperEngine1.Runtime.exe" -Force; Copy-Item "target\release\litewall_taskbar_tap.dll" "C:\Apps\WallpaperEngine1\WallpaperEngine1.TaskbarTap.dll" -Force; Start-Process "C:\Apps\WallpaperEngine1\WallpaperEngine1.exe"; Write-Host "BUILD 1 SUCCESS!" -ForegroundColor Green }
+======== CMD #213 (len=82) ========
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\prep_build2.ps1
+======== CMD #215 (len=77) ========
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\build2.ps1
+======== CMD #218 (len=308) ========
+$d = "C:\dev\wallpaper-engine-1\crates\litewall-win\src\desktop_icons.rs"; [IO.File]::WriteAllText($d, [IO.File]::ReadAllText($d).Replace('SendMessageW(dv, WM_COMMAND, WPARAM(TOGGLE_DESKTOP_ICONS_CMD), LPARAM(0))', 'SendMessageW(dv, WM_COMMAND, Some(WPARAM(TOGGLE_DESKTOP_ICONS_CMD)), Some(LPARAM(0)))'), $u)
+======== CMD #220 (len=667) ========
+if ($LASTEXITCODE -eq 0) { Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime" -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 500; Copy-Item "target\release\WallpaperEngine1.exe" "C:\Apps\WallpaperEngine1\WallpaperEngine1.exe" -Force; Copy-Item "target\release\WallpaperEngine1Runtime.exe" "C:\Apps\WallpaperEngine1\WallpaperEngine1.Runtime.exe" -Force; Copy-Item "target\release\litewall_taskbar_tap.dll" "C:\Apps\WallpaperEngine1\WallpaperEngine1.TaskbarTap.dll" -Force; Start-Process "C:\Apps\WallpaperEngine1\WallpaperEngine1.exe"; Write-Host "`nBUILD 2 LIVE! Press Ctrl+Shift+Space to open your Search Hub." -ForegroundColor Green }
+======== CMD #222 (len=81) ========
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\fix_build2.ps1
+======== CMD #225 (len=77) ========
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\build3.ps1
+======== CMD #228 (len=276) ========
+$m = "C:\dev\wallpaper-engine-1\crates\litewall-win\src\mac_dock.rs"; $t = [IO.File]::ReadAllText($m).Replace("use windows::core::{PCWSTR, PWSTR};", "use windows::core::{BOOL, PCWSTR, PWSTR};").Replace("BOOL, CloseHandle,", "CloseHandle,"); [IO.File]::WriteAllText($m, $t, $u)
+======== CMD #230 (len=1674) ========
+if ($LASTEXITCODE -eq 0) { Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime" -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 600; Copy-Item "target\release\WallpaperEngine1.exe" "C:\Apps\WallpaperEngine1\WallpaperEngine1.exe" -Force; Copy-Item "target\release\WallpaperEngine1Runtime.exe" "C:\Apps\WallpaperEngine1\WallpaperEngine1.Runtime.exe" -Force; Copy-Item "target\release\litewall_taskbar_tap.dll" "C:\Apps\WallpaperEngine1\WallpaperEngine1.TaskbarTap.dll" -Force; $d = "$env:LOCALAPPDATA\WallpaperEngine1"; [IO.File]::WriteAllText("$d\start-menu.json", '{"corner_radius":24,"enabled":false,"hide_all_apps":false,"hide_footer":false,"hide_recommended":false,"hide_search":false,"opacity":0,"schema":1,"size":"standard","style":"clear","win11_xaml_tap":false}', $u); [IO.File]::WriteAllText("$d\taskbar.json", '{"all_monitors":true,"corner_radius":0,"enabled":true,"floating":false,"hide_border":true,"margin_x":12,"margin_y":4,"maximized_style":"same","opacity":18,"schema":1,"start_menu_style":"same","style":"clear","tint_rgb":0,"use_accent_color":false,"win11_xaml_tap":true}', $u); [IO.File]::WriteAllText("$d\taskbar-hud.json", '{"avoid_widgets":true,"compact":true,"cpu_unit":"pct","enabled":true,"gpu_unit":"pct","net_unit":"bytes","ram_unit":"pct","refresh_ms":2000,"schema":1,"show_cpu":true,"show_gpu":false,"show_net":false,"show_ram":true,"show_ssd":false,"ssd_unit":"speed"}', $u); if (-not (Test-Path "$d\dock.json")) { [IO.File]::WriteAllText("$d\dock.json", "enabled=1`nzoom=1.60`nauto_hide=1`n", $u) }; Start-Process "C:\Apps\WallpaperEngine1\WallpaperEngine1.exe"; Write-Host "`nBUILD 3 LIVE!" -ForegroundColor Green }
+-------- CONTEXT #230..235 --------
+#230 : if ($LASTEXITCODE -eq 0) { Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime" -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 600; Copy-Item "target\release\WallpaperEngine1.exe" "C:\Apps\WallpaperEngine1\WallpaperEngine1.exe" -Force; Copy-Item "target\release\WallpaperEngine1Runtime.exe" "C:\Apps\WallpaperEngine1\WallpaperEngine1.Runtime.exe" -Force; Copy-Item "target\release\litewall_taskbar_tap.dll" "C:\Apps\WallpaperEngine1\WallpaperEngine1.TaskbarTap.dll" -Force; $d = "$env:LOCALAPPDATA\WallpaperEngine1"; [IO.File]::WriteAllText("$d\start-menu.json", '{"corner_radius":24,"enabled":false,"hide_all_apps":false,"hide_footer":false,"hide_recommended":false,"hide_search":false,"opacity":0,"schema":1,"size":"standard","style":"clear","win11_xaml_tap":false}', $u); [IO.File]::WriteAllText("$d\taskbar.json", '{"all_monitors":true,"corner_radius":0,"enabled":true,"floating":false,"hide_border":true,"margin_x":12,"margin_y":4,"maximized_style":"same","opacity":18,"schema":1,"start_menu_style":"same","style":"clear","tint_rgb":0,"use_accent_color":false,"win11_xaml_tap":true}', $u); [IO.File]::WriteAllText("$d\taskbar-hud.json", '{"avoid_widgets":true,"compact":true,"cpu_unit":"pct","enabled":true,"gpu_unit":"pct","net_unit":"bytes","ram_unit":"pct","refresh_ms":2000,"schema":1,"show_cpu":true,"show_gpu":false,"show_net":false,"show_ram":true,"show_ssd":false,"ssd_unit":"speed"}', $u); if (-not (Test-Path "$d\dock.json")) { [IO.File]::WriteAllText("$d\dock.json", "enabled=1`nzoom=1.60`nauto_hide=1`n", $u) }; Start-Process "C:\Apps\WallpaperEngine1\WallpaperEngine1.exe"; Write-Host "`nBUILD 3 LIVE!" -ForegroundColor Green }
+#231 : cd C:\dev\wallpaper-engine-1
+#232 : $u = [System.Text.UTF8Encoding]::new($false)
+#233 : $f = "C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs"
+#234 : $t = [IO.File]::ReadAllText($f)
+#235 : $fix = '        self.mac_dock.start();' + "`r`n" + '        let rad_path = self.directory.join("radial-wheel.json");'
+======== CMD #236 (len=178) ========
+if (-not $t.Contains('let rad_path = self.directory.join("radial-wheel.json");')) { $t = $t.Replace('        self.mac_dock.start();', $fix); [IO.File]::WriteAllText($f, $t, $u) }
+======== CMD #238 (len=1674) ========
+if ($LASTEXITCODE -eq 0) { Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime" -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 600; Copy-Item "target\release\WallpaperEngine1.exe" "C:\Apps\WallpaperEngine1\WallpaperEngine1.exe" -Force; Copy-Item "target\release\WallpaperEngine1Runtime.exe" "C:\Apps\WallpaperEngine1\WallpaperEngine1.Runtime.exe" -Force; Copy-Item "target\release\litewall_taskbar_tap.dll" "C:\Apps\WallpaperEngine1\WallpaperEngine1.TaskbarTap.dll" -Force; $d = "$env:LOCALAPPDATA\WallpaperEngine1"; [IO.File]::WriteAllText("$d\start-menu.json", '{"corner_radius":24,"enabled":false,"hide_all_apps":false,"hide_footer":false,"hide_recommended":false,"hide_search":false,"opacity":0,"schema":1,"size":"standard","style":"clear","win11_xaml_tap":false}', $u); [IO.File]::WriteAllText("$d\taskbar.json", '{"all_monitors":true,"corner_radius":0,"enabled":true,"floating":false,"hide_border":true,"margin_x":12,"margin_y":4,"maximized_style":"same","opacity":18,"schema":1,"start_menu_style":"same","style":"clear","tint_rgb":0,"use_accent_color":false,"win11_xaml_tap":true}', $u); [IO.File]::WriteAllText("$d\taskbar-hud.json", '{"avoid_widgets":true,"compact":true,"cpu_unit":"pct","enabled":true,"gpu_unit":"pct","net_unit":"bytes","ram_unit":"pct","refresh_ms":2000,"schema":1,"show_cpu":true,"show_gpu":false,"show_net":false,"show_ram":true,"show_ssd":false,"ssd_unit":"speed"}', $u); if (-not (Test-Path "$d\dock.json")) { [IO.File]::WriteAllText("$d\dock.json", "enabled=1`nzoom=1.60`nauto_hide=1`n", $u) }; Start-Process "C:\Apps\WallpaperEngine1\WallpaperEngine1.exe"; Write-Host "`nBUILD 3 LIVE!" -ForegroundColor Green }
+======== CMD #241 (len=78) ========
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\build4a.ps1
+======== CMD #243 (len=77) ========
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\build5.ps1
+======== CMD #246 (len=215) ========
+$m = "C:\dev\wallpaper-engine-1\crates\litewall-win\src\mac_dock.rs"; [IO.File]::WriteAllText($m, [IO.File]::ReadAllText($m).Replace("target.DrawText(&wide, fmt, &rect,", "target.DrawText(&wide, &*fmt, &rect,"), $u)
+======== CMD #247 (len=289) ========
+$s = "C:\dev\wallpaper-engine-1\crates\litewall-win\src\search_hub.rs"; [IO.File]::WriteAllText($s, [IO.File]::ReadAllText($s).Replace("dwrite.CreateTextLayout(&wide, fmt, w, h)", "dwrite.CreateTextLayout(&wide, &*fmt, w, h)").Replace("                fmt,", "                &*fmt,"), $u)
+======== CMD #249 (len=1039) ========
+if ($LASTEXITCODE -eq 0) { Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime" -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 600; Copy-Item "target\release\WallpaperEngine1.exe" "C:\Apps\WallpaperEngine1\WallpaperEngine1.exe" -Force; Copy-Item "target\release\WallpaperEngine1Runtime.exe" "C:\Apps\WallpaperEngine1\WallpaperEngine1.Runtime.exe" -Force; Copy-Item "target\release\litewall_taskbar_tap.dll" "C:\Apps\WallpaperEngine1\WallpaperEngine1.TaskbarTap.dll" -Force; $d = "$env:LOCALAPPDATA\WallpaperEngine1"; [IO.File]::WriteAllText("$d\taskbar-hud.json", '{"avoid_widgets":true,"compact":true,"cpu_unit":"pct","enabled":false,"gpu_unit":"pct","net_unit":"bytes","ram_unit":"pct","refresh_ms":2000,"schema":1,"show_cpu":true,"show_gpu":false,"show_net":false,"show_ram":true,"show_ssd":false,"ssd_unit":"speed"}', $u); [IO.File]::WriteAllText("$d\theme.json", '{"theme":"prism"}', $u); Start-Process "C:\Apps\WallpaperEngine1\WallpaperEngine1.exe"; Write-Host "`nBUILD 5 LIVE!" -ForegroundColor Green }
+======== CMD #251 (len=83) ========
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\repair_step1.ps1
+======== CMD #253 (len=84) ========
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\repair_step2a.ps1
+======== CMD #256 (len=281) ========
+$f = "C:\dev\wallpaper-engine-1\crates\litewall-win\src\smart_hud.rs"; $t = [IO.File]::ReadAllText($f).Replace('j.f64_field("refresh_ms")', 'j.num_field("refresh_ms")').Replace('self.reveal.value.clamp(0.0, 1.0)', 'self.reveal.clamp(0.0, 1.0)'); [IO.File]::WriteAllText($f, $t, $u)
+======== CMD #258 (len=1652) ========
+if ($LASTEXITCODE -eq 0) { Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime" -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 600; Copy-Item "target\release\WallpaperEngine1.exe" "C:\Apps\WallpaperEngine1\WallpaperEngine1.exe" -Force; Copy-Item "target\release\WallpaperEngine1Runtime.exe" "C:\Apps\WallpaperEngine1\WallpaperEngine1.Runtime.exe" -Force; Copy-Item "target\release\litewall_taskbar_tap.dll" "C:\Apps\WallpaperEngine1\WallpaperEngine1.TaskbarTap.dll" -Force; $rp = "C:\Apps\WallpaperEngine1\RestoreWindowsTaskbar.ps1"; [IO.File]::WriteAllText($rp, 'Add-Type -AssemblyName System.Windows.Forms; Add-Type -TypeDefinition ''using System; using System.Runtime.InteropServices; public class TB { [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L,T,R,B; } [DllImport("user32.dll")] public static extern IntPtr FindWindow(string cls, string title); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd); [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint a, uint b, ref RECT r, uint c); }''; foreach ($c in "Shell_TrayWnd","Shell_SecondaryTrayWnd") { $h = [TB]::FindWindow($c, $null); if ($h -ne [IntPtr]::Zero) { [TB]::ShowWindow($h, 5) | Out-Null } }; $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $r = New-Object TB+RECT; $r.L = $s.Left; $r.T = $s.Top; $r.R = $s.Right; $r.B = $s.Bottom - 48; [TB]::SystemParametersInfo(0x002F, 0, [ref]$r, 2) | Out-Null', $u); powershell -ExecutionPolicy Bypass -File $rp; Start-Process "C:\Apps\WallpaperEngine1\WallpaperEngine1.exe"; Write-Host "`nSTEP 2A LIVE!" -ForegroundColor Green }
+======== CMD #260 (len=91) ========
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\fix_fullscreen_blend.ps1
+======== CMD #262 (len=171) ========
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\fix_search_now.ps1
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\fix_search_now.ps1
+======== CMD #264 (len=89) ========
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\fix_search_replace.ps1
+======== CMD #267 (len=77) ========
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\step2b.ps1
+======== CMD #269 (len=88) ========
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\fix_theme_taskbar.ps1
+======== CMD #271 (len=88) ========
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\theme_and_layouts.ps1
+======== CMD #273 (len=92) ========
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\refine_prism_overglow.ps1
+======== CMD #275 (len=83) ========
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\finish_build.ps1
+-------- CONTEXT #277..282 --------
+#277 : $u = [System.Text.UTF8Encoding]::new($false)
+#278 : $sh = "crates\litewall-win\src\smart_hud.rs"
+#279 : $t = [IO.File]::ReadAllText($sh)
+#280 : $t = $t.Replace('} }`r`nfn fmt_rate(', "} }`r`n`r`nfn fmt_rate(")
+#281 : $t = $t.Replace('} }r`nfn fmt_rate(', "} }`r`n`r`nfn fmt_rate(")
+#282 : $t = [regex]::Replace($t, '\}`r?`nfn fmt_rate\(', "} `r`n`r`nfn fmt_rate(")
+======== CMD #283 (len=36) ========
+[IO.File]::WriteAllText($sh, $t, $u)
+-------- CONTEXT #279..284 --------
+#279 : $t = [IO.File]::ReadAllText($sh)
+#280 : $t = $t.Replace('} }`r`nfn fmt_rate(', "} }`r`n`r`nfn fmt_rate(")
+#281 : $t = $t.Replace('} }r`nfn fmt_rate(', "} }`r`n`r`nfn fmt_rate(")
+#282 : $t = [regex]::Replace($t, '\}`r?`nfn fmt_rate\(', "} `r`n`r`nfn fmt_rate(")
+#283 : [IO.File]::WriteAllText($sh, $t, $u)
+#284 : $ic = "crates\litewall-win\src\icon.rs"
+======== CMD #285 (len=191) ========
+if (Test-Path $ic) {
+    $it = [IO.File]::ReadAllText($ic).Replace("DeleteDC, DeleteObject, HBITMAP, HGDIOBJ,", "DeleteDC, DeleteObject, HGDIOBJ,")
+    [IO.File]::WriteAllText($ic, $it, $u)
+}
+======== CMD #287 (len=685) ========
+if ($LASTEXITCODE -eq 0) {
+    Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime","StartMenuExperienceHost" -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 800
+    Copy-Item "target\release\WallpaperEngine1.exe"        "C:\Apps\WallpaperEngine1\WallpaperEngine1.exe" -Force
+    Copy-Item "target\release\WallpaperEngine1Runtime.exe" "C:\Apps\WallpaperEngine1\WallpaperEngine1.Runtime.exe" -Force
+    Copy-Item "target\release\litewall_taskbar_tap.dll"    "C:\Apps\WallpaperEngine1\WallpaperEngine1.TaskbarTap.dll" -Force
+    Start-Process "C:\Apps\WallpaperEngine1\WallpaperEngine1.exe"
+    Write-Host "`nFINISHING BUILD LIVE!" -ForegroundColor Green
+}
+-------- CONTEXT #290..295 --------
+#290 : $utf8 = [System.Text.UTF8Encoding]::new($false)
+#291 : $shPath = Join-Path $repo "crates\litewall-win\src\smart_hud.rs"
+#292 : $sh = [System.IO.File]::ReadAllText($shPath)
+#293 : $sh = [regex]::Replace($sh, '(`r`n|r`n|`r`n)', "`r`n`r`n")
+#294 : $sh = $sh.Replace('} }fn fmt_rate(', "} }`r`n`r`nfn fmt_rate(")
+#295 : $sh = $sh.Replace('} }`r`nfn fmt_rate(', "} }`r`n`r`nfn fmt_rate(")
+======== CMD #296 (len=51) ========
+[System.IO.File]::WriteAllText($shPath, $sh, $utf8)
+-------- CONTEXT #292..297 --------
+#292 : $sh = [System.IO.File]::ReadAllText($shPath)
+#293 : $sh = [regex]::Replace($sh, '(`r`n|r`n|`r`n)', "`r`n`r`n")
+#294 : $sh = $sh.Replace('} }fn fmt_rate(', "} }`r`n`r`nfn fmt_rate(")
+#295 : $sh = $sh.Replace('} }`r`nfn fmt_rate(', "} }`r`n`r`nfn fmt_rate(")
+#296 : [System.IO.File]::WriteAllText($shPath, $sh, $utf8)
+#297 : $icPath = Join-Path $repo "crates\litewall-win\src\icon.rs"
+======== CMD #298 (len=234) ========
+if (Test-Path $icPath) {
+    $ic = [System.IO.File]::ReadAllText($icPath)
+    $ic = $ic.Replace("DeleteDC, DeleteObject, HBITMAP, HGDIOBJ,", "DeleteDC, DeleteObject, HGDIOBJ,")
+    [System.IO.File]::WriteAllText($icPath, $ic, $utf8)
+}
+======== CMD #303 (len=718) ========
+if ($buildOk) {
+    Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime","StartMenuExperienceHost" -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 800
+    Copy-Item "$repo\target\release\WallpaperEngine1.exe"        "$dist\WallpaperEngine1.exe" -Force
+    Copy-Item "$repo\target\release\WallpaperEngine1Runtime.exe" "$dist\WallpaperEngine1.Runtime.exe" -Force
+    Copy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -Force
+    Start-Process "$dist\WallpaperEngine1.exe"
+    Write-Host "`nFINISHING BUILD LIVE!" -ForegroundColor Green
+} else {
+    Write-Host "`nBuild still failed; check the compiler output above." -ForegroundColor Red
+}
+-------- CONTEXT #433..438 --------
+#433 : $data = "$env:LOCALAPPDATA\WallpaperEngine1"
+#434 : $utf8 = [System.Text.UTF8Encoding]::new($false)
+#435 : # 1) Fix the literal backtick newline in smart_hud.rs + unused import in icon.rs
+#436 : $shPath = Join-Path $repo "crates\litewall-win\src\smart_hud.rs"
+#437 : $sh = [System.IO.File]::ReadAllText($shPath)
+#438 : $sh = $sh.Replace('`r`n', "`r`n")
+======== CMD #439 (len=51) ========
+[System.IO.File]::WriteAllText($shPath, $sh, $utf8)
+-------- CONTEXT #435..440 --------
+#435 : # 1) Fix the literal backtick newline in smart_hud.rs + unused import in icon.rs
+#436 : $shPath = Join-Path $repo "crates\litewall-win\src\smart_hud.rs"
+#437 : $sh = [System.IO.File]::ReadAllText($shPath)
+#438 : $sh = $sh.Replace('`r`n', "`r`n")
+#439 : [System.IO.File]::WriteAllText($shPath, $sh, $utf8)
+#440 : $icPath = Join-Path $repo "crates\litewall-win\src\icon.rs"
+======== CMD #441 (len=220) ========
+if (Test-Path $icPath) {
+    $ic = [System.IO.File]::ReadAllText($icPath).Replace("DeleteDC, DeleteObject, HBITMAP, HGDIOBJ,", "DeleteDC, DeleteObject, HGDIOBJ,")
+    [System.IO.File]::WriteAllText($icPath, $ic, $utf8)
+}
+======== CMD #447 (len=1141) ========
+if ($buildOk) {
+    Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime","StartMenuExperienceHost" -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 900
+    Copy-Item "$repo\target\release\WallpaperEngine1.exe"        "$dist\WallpaperEngine1.exe" -Force
+    Copy-Item "$repo\target\release\WallpaperEngine1Runtime.exe" "$dist\WallpaperEngine1.Runtime.exe" -Force
+    Copy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -Force
+
+    # Fix Start Menu config away from broken compact/0% opacity
+    $smJson = '{"corner_radius":16,"enabled":true,"hide_all_apps":false,"hide_footer":false,"hide_recommended":false,"hide_search":false,"opacity":40,"schema":1,"size":"standard","style":"prism","win11_xaml_tap":true}'
+    [System.IO.File]::WriteAllText("$data\start-menu.json", $smJson, $utf8)
+
+    Start-Process "$dist\WallpaperEngine1.exe"
+    Write-Host "`nDEPLOYED! Moving Rainbow Prism Overglow + Drag-Drop Wheel + Fresh Start Menu are LIVE!" -ForegroundColor Green
+} else {
+    Write-Host "`nBuild failed â€” details saved to bugs_trace.txt!" -ForegroundColor Red
+}
+======== CMD #456 (len=73) ========
+$smPath = Join-Path $repo "crates\litewall-taskbar-tap\src\start_menu.rs"
+-------- CONTEXT #454..459 --------
+#454 : $utf8 = [System.Text.UTF8Encoding]::new($false)
+#455 : # 1) Fix Start Menu geometry glitch on Build 26300 (keep Prism glass + rainbow rim, stop distorting layout/margins)
+#456 : $smPath = Join-Path $repo "crates\litewall-taskbar-tap\src\start_menu.rs"
+#457 : $sm = [System.IO.File]::ReadAllText($smPath)
+#458 : $smNew = [regex]::Replace(
+    $sm,
+    'let \(is_classic, host_avail\) = inspect_host_frame_context\(\s*props\.vth_statics,\s*target\.insp,\s*target\.do_iface,\s*\);',
+    "let (_raw_classic, host_avail) = inspect_host_frame_context(props.vth_statics, target.insp, target.do_iface);`r`nlet is_classic = true;"
+)
+#459 : $smNew = [regex]::Replace(
+    $smNew,
+    'if is_prism \{\s*set_boxed_thickness_dp\(\s*target\.do_iface,\s*props\.fe_margin,',
+    "if false && is_prism {`r`nset_boxed_thickness_dp(target.do_iface, props.fe_margin,"
+)
+======== CMD #460 (len=54) ========
+[System.IO.File]::WriteAllText($smPath, $smNew, $utf8)
+======== CMD #461 (len=90) ========
+Write-Host "[1/4] Patched start_menu.rs (changed=$($smNew -ne $sm))" -ForegroundColor Cyan
+-------- CONTEXT #460..465 --------
+#460 : [System.IO.File]::WriteAllText($smPath, $smNew, $utf8)
+#461 : Write-Host "[1/4] Patched start_menu.rs (changed=$($smNew -ne $sm))" -ForegroundColor Cyan
+#462 : # 2) Fix Wallpaper Apply stall (skip forced auto_optimize re-encode on Apply so MP4s apply immediately)
+#463 : $appPath = Join-Path $repo "crates\litewall-ui\src\app.rs"
+#464 : $app = [System.IO.File]::ReadAllText($appPath)
+#465 : $appNew = [regex]::Replace(
+    $app,
+    'let auto_optimize =\s*matches!\(action, "apply" \| "apply-playlist"\) && !skip_auto_optimize && !is_already_prepared;',
+    'let auto_optimize = false && matches!(action, "apply" | "apply-playlist") && !skip_auto_optimize && !is_already_prepared;'
+)
+======== CMD #466 (len=56) ========
+[System.IO.File]::WriteAllText($appPath, $appNew, $utf8)
+======== CMD #474 (len=739) ========
+if ($ok) {
+    Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime","StartMenuExperienceHost" -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 900
+    Copy-Item "$repo\target\release\WallpaperEngine1.exe"        "$dist\WallpaperEngine1.exe" -Force
+    Copy-Item "$repo\target\release\WallpaperEngine1Runtime.exe" "$dist\WallpaperEngine1.Runtime.exe" -Force
+    Copy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -Force
+    Start-Process "$dist\WallpaperEngine1.exe"
+    Write-Host "`n[4/4] LIVE! Test Start Menu & Wallpaper Apply now." -ForegroundColor Green
+} else {
+    Write-Host "`nBuild failed â€” paste the red error lines above." -ForegroundColor Red
+}
+-------- CONTEXT #481..486 --------
+#481 : $data = "$env:LOCALAPPDATA\WallpaperEngine1"
+#482 : $utf8 = [System.Text.UTF8Encoding]::new($false)
+#483 : $wPath = Join-Path $repo "crates\litewall-win\src\widgets.rs"
+#484 : $w = [System.IO.File]::ReadAllText($wPath)
+#485 : $newFn = @'
+fn desktop_insert_after(own_hwnds: &HashSet<isize>) -> HWND {
+    let mut desktop_top: Option<HWND> = None;
+    let mut progman_fallback: Option<HWND> = None;
+    let mut cur = unsafe { GetTopWindow(None) }.ok();
+    while let Some(hwnd) = cur {
+        if !hwnd.0.is_null() && unsafe { IsWindowVisible(hwnd) }.as_bool() {
+            let cls = window_class_name(hwnd);
+            if cls == "Progman" || cls == "WorkerW" {
+                let has_defview = unsafe {
+                    FindWindowExW(
+                        Some(hwnd),
+                        None,
+                        windows::core::w!("SHELLDLL_DefView"),
+                        None,
+                    )
+                }
+                .is_ok();
+                if has_defview {
+                    desktop_top = Some(hwnd);
+                    break;
+                }
+                if cls == "Progman" && progman_fallback.is_none() {
+                    progman_fallback = Some(hwnd);
+                }
+            }
+        }
+        cur = unsafe { GetWindow(hwnd, GW_HWNDNEXT) }.ok();
+    }
+
+    let Some(desk) = desktop_top.or(progman_fallback) else {
+        return HWND_TOP;
+    };
+
+    let mut scan = unsafe { GetWindow(desk, GW_HWNDPREV) }.ok();
+    while let Some(prev) = scan {
+        if prev.0.is_null() {
+            break;
+        }
+        if unsafe { IsWindowVisible(prev) }.as_bool()
+            && !own_hwnds.contains(&(prev.0 as isize))
+            && !unsafe { windows::Win32::UI::WindowsAndMessaging::IsIconic(prev) }.as_bool()
+        {
+            let ex = unsafe { GetWindowLongPtrW(prev, GWL_EXSTYLE) } as u32;
+            if (ex & (WS_EX_TOPMOST.0 | WS_EX_TOOLWINDOW.0)) == 0 {
+                let mut cloaked: u32 = 0;
+                let is_cloaked = unsafe {
+                    windows::Win32::Graphics::Dwm::DwmGetWindowAttribute(
+                        prev,
+                        windows::Win32::Graphics::Dwm::DWMWA_CLOAKED,
+                        (&mut cloaked as *mut u32).cast(),
+                        std::mem::size_of::<u32>() as u32,
+                    )
+                }
+                .is_ok()
+                    && cloaked != 0;
+
+                let mut rc = windows::Win32::Foundation::RECT::default();
+                let has_area = unsafe { GetWindowRect(prev, &mut rc) }.is_ok()
+                    && (rc.right - rc.left) > 2
+                    && (rc.bottom - rc.top) > 2;
+
+                if !is_cloaked && has_area {
+                    let pcls = window_class_name(prev);
+                    if !matches!(
+                        pcls.as_str(),
+                        "Progman"
+                            | "WorkerW"
+                            | "Shell_TrayWnd"
+                            | "Shell_SecondaryTrayWnd"
+                            | "EdgeUiInputTopWndClass"
+                            | "DummyDwmListenerWindow"
+                            | "ForegroundStaging"
+                    ) {
+                        return prev;
+                    }
+                }
+            }
+        }
+        scan = unsafe { GetWindow(prev, GW_HWNDPREV) }.ok();
+    }
+    HWND_TOP
+}
+
+'@
+#486 : $wNew = [regex]::Replace(
+    $w,
+    '(?s)fn desktop_insert_after\(own_hwnds: &HashSet<isize>\) -> HWND \{.*?(?=fn apply_window_ex_style\()',
+    $newFn
+)
+======== CMD #487 (len=52) ========
+[System.IO.File]::WriteAllText($wPath, $wNew, $utf8)
+======== CMD #494 (len=795) ========
+if ($ok) {
+    Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime","StartMenuExperienceHost" -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 900
+    Copy-Item "$repo\target\release\WallpaperEngine1.exe"        "$dist\WallpaperEngine1.exe" -Force
+    Copy-Item "$repo\target\release\WallpaperEngine1Runtime.exe" "$dist\WallpaperEngine1.Runtime.exe" -Force
+    Copy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -Force
+    Start-Process "$dist\WallpaperEngine1.exe"
+    Start-Sleep -Seconds 2
+    Write-Host "`n[3/3] WIDGETS FIX LIVE! Minimize windows / press Win+D to check your 4 widgets." -ForegroundColor Green
+} else {
+    Write-Host "`nBuild failed â€” paste the red error lines above." -ForegroundColor Red
+}
+-------- CONTEXT #507..512 --------
+#507 : if (-not $app.Contains('fast_config_push(')) {
+    Write-Host "ERROR: Could not inject fast_config_push into app.rs" -ForegroundColor Red
+    return
+}
+#508 : if (-not $app.Contains('// FAST_CONFIG_BYPASS')) {
+    $fastBypass = @'
+    fn job(&mut self, action: &str, map: bool) {
+        if self.closing {
+            return;
+        }
+        // FAST_CONFIG_BYPASS: repaint UI immediately (0ms) and push live desktop edits off the busy queue
+        if !matches!(action, "status" | "startup-query" | "repair-preview") {
+            self.repaint();
+        }
+        match action {
+            "widgets-config" => {
+                fast_config_push(
+                    self.identity.clone(),
+                    "widgets-config",
+                    self.widgets.json(),
+                    self.widgets.any_active(),
+                );
+                return;
+            }
+            "taskbar-config" => {
+                fast_config_push(
+                    self.identity.clone(),
+                    "taskbar-config",
+                    self.taskbar.json(),
+                    self.taskbar.enabled,
+                );
+                return;
+            }
+            "taskbar-hud-config" => {
+                fast_config_push(
+                    self.identity.clone(),
+                    "taskbar-hud-config",
+                    self.taskbar_hud.json(),
+                    self.taskbar_hud.enabled,
+                );
+                return;
+            }
+            "start-menu-config" => {
+                fast_config_push(
+                    self.identity.clone(),
+                    "start-menu-config",
+                    self.start_menu.json(),
+                    self.start_menu.enabled,
+                );
+                return;
+            }
+            _ => {}
+        }
+'@
+    $app = [regex]::Replace(
+        $app,
+        'fn job\(&mut self, action: &str, map: bool\) \{\s*if self\.closing \{\s*return;\s*\}',
+        $fastBypass
+    )
+}
+#509 : # Repaint immediately on widget category filters too
+#510 : $app = [regex]::Replace(
+    $app,
+    '(if id == BTN_WGT_CAT_ALL \{[\s\S]*?self\.enabled\(\);)\s*(return true;)',
+    "`$1`r`n            self.repaint();`r`n            `$2"
+)
+#511 : # Drop desktop slider debounce timer to 20ms for instant live response
+#512 : $app = [regex]::Replace(
+    $app,
+    'SetTimer\(Some\(self\.window\),\s*TIMER_DESKTOP_DEBOUNCE,\s*\d+,\s*None\)',
+    'SetTimer(Some(self.window), TIMER_DESKTOP_DEBOUNCE, 20, None)'
+)
+======== CMD #513 (len=53) ========
+[System.IO.File]::WriteAllText($appPath, $app, $utf8)
+-------- CONTEXT #513..518 --------
+#513 : [System.IO.File]::WriteAllText($appPath, $app, $utf8)
+#514 : Write-Host "[1/4] Patched app.rs (changed=$($app -ne $appOrig))" -ForegroundColor Cyan
+#515 : # 2) controller.rs: Only redraw changed/new widgets on widgets-config instead of re-rendering every widget
+#516 : $ctrlPath = Join-Path $repo "crates\litewall-runtime\src\controller.rs"
+#517 : $ctrl = [System.IO.File]::ReadAllText($ctrlPath)
+#518 : $ctrlNew = [regex]::Replace(
+    $ctrl,
+    '("widgets-config"\s*=>\s*\{[\s\S]*?self\.widgets_settings\s*=\s*next;\s*)self\.sync_widgets\(true\);',
+    '${1}self.sync_widgets(false);'
+)
+======== CMD #519 (len=58) ========
+[System.IO.File]::WriteAllText($ctrlPath, $ctrlNew, $utf8)
+-------- CONTEXT #519..524 --------
+#519 : [System.IO.File]::WriteAllText($ctrlPath, $ctrlNew, $utf8)
+#520 : Write-Host "[2/4] Patched controller.rs (changed=$($ctrlNew -ne $ctrl))" -ForegroundColor Cyan
+#521 : # 3) mac_dock.rs: Speed up config reload from 1200ms -> 250ms so Dock updates immediately on Taskbar/Theme changes
+#522 : $mdPath = Join-Path $repo "crates\litewall-win\src\mac_dock.rs"
+#523 : $md = [System.IO.File]::ReadAllText($mdPath)
+#524 : $mdNew = $md.Replace("Duration::from_millis(1200);", "Duration::from_millis(250);")
+======== CMD #525 (len=54) ========
+[System.IO.File]::WriteAllText($mdPath, $mdNew, $utf8)
+======== CMD #533 (len=723) ========
+if ($ok) {
+    Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime","StartMenuExperienceHost" -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 900
+    Copy-Item "$repo\target\release\WallpaperEngine1.exe"        "$dist\WallpaperEngine1.exe" -Force
+    Copy-Item "$repo\target\release\WallpaperEngine1Runtime.exe" "$dist\WallpaperEngine1.Runtime.exe" -Force
+    Copy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -Force
+    Start-Process "$dist\WallpaperEngine1.exe"
+    Write-Host "`nSPEED & RESPONSIVENESS BUILD LIVE!" -ForegroundColor Green
+} else {
+    Write-Host "`nBuild failed â€” paste the red error lines above." -ForegroundColor Red
+}
+-------- CONTEXT #550..555 --------
+#550 : $app = [System.IO.File]::ReadAllText($appPath)
+#551 : $newFastQueue = @'
+struct FastConfigItem {
+    identity: litewall_win::ipc::Identity,
+    payload: Json,
+    autostart: bool,
+}
+
+struct FastConfigQueue {
+    pending: std::sync::Mutex<std::collections::HashMap<&'static str, FastConfigItem>>,
+    cv: std::sync::Condvar,
+}
+
+fn fast_config_queue() -> &'static std::sync::Arc<FastConfigQueue> {
+    static QUEUE: std::sync::OnceLock<std::sync::Arc<FastConfigQueue>> = std::sync::OnceLock::new();
+    QUEUE.get_or_init(|| {
+        let q = std::sync::Arc::new(FastConfigQueue {
+            pending: std::sync::Mutex::new(std::collections::HashMap::new()),
+            cv: std::sync::Condvar::new(),
+        });
+        let worker_q = std::sync::Arc::clone(&q);
+        std::thread::spawn(move || loop {
+            let batch: Vec<(&'static str, FastConfigItem)> = {
+                let mut guard = worker_q.pending.lock().unwrap();
+                while guard.is_empty() {
+                    guard = worker_q.cv.wait(guard).unwrap();
+                }
+                guard.drain().collect()
+            };
+            for (verb, item) in batch {
+                let mut cmd = Command::default();
+                cmd.verb = verb.into();
+                cmd.payload = item.payload;
+                let mut sent = false;
+                let mut last_err = String::new();
+                for attempt in 0..10 {
+                    match send_command(&item.identity, &cmd) {
+                        Ok(_) => {
+                            sent = true;
+                            break;
+                        }
+                        Err(e) => {
+                            last_err = e.to_string();
+                            if attempt < 9 {
+                                std::thread::sleep(Duration::from_millis(20));
+                            }
+                        }
+                    }
+                }
+                if !sent && item.autostart {
+                    if let Ok(engine) = runtime_executable() {
+                        use std::os::windows::process::CommandExt;
+                        if std::process::Command::new(&engine)
+                            .arg("--start")
+                            .creation_flags(0x08000000)
+                            .spawn()
+                            .is_ok()
+                        {
+                            for _ in 0..120 {
+                                std::thread::sleep(Duration::from_millis(15));
+                                if send_command(&item.identity, &cmd).is_ok() {
+                                    sent = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                if !sent {
+                    if let Ok(base) = std::env::var("LOCALAPPDATA") {
+                        let logp = std::path::PathBuf::from(base)
+                            .join("WallpaperEngine1")
+                            .join("fast-ipc.log");
+                        let _ = std::fs::write(logp, format!("{verb}: {last_err}\r\n"));
+                    }
+                }
+            }
+        });
+        q
+    })
+}
+
+fn fast_config_push(
+    identity: litewall_win::ipc::Identity,
+    verb: &'static str,
+    payload: Json,
+    autostart: bool,
+) {
+    let queue = fast_config_queue();
+    {
+        let mut guard = queue.pending.lock().unwrap();
+        guard.insert(verb, FastConfigItem { identity, payload, autostart });
+    }
+    queue.cv.notify_one();
+}
+
+'@
+#552 : $appNew = [regex]::Replace(
+    $app,
+    '(?s)struct FastConfigItem \{.*?(?=fn run_job\()',
+    $newFastQueue
+)
+#553 : $newBypassMatch = @'
+        match action {
+            "widgets-config" => {
+                fast_config_push(self.identity.clone(), "widgets-config", self.widgets.json(), self.widgets.any_active());
+                return;
+            }
+            "widgets-restore" => {
+                fast_config_push(self.identity.clone(), "widgets-restore", self.widgets.json(), false);
+                return;
+            }
+            "taskbar-config" => {
+                fast_config_push(self.identity.clone(), "taskbar-config", self.taskbar.json(), self.taskbar.enabled);
+                return;
+            }
+            "taskbar-restore" => {
+                fast_config_push(self.identity.clone(), "taskbar-restore", self.taskbar.json(), false);
+                return;
+            }
+            "taskbar-hud-config" => {
+                fast_config_push(self.identity.clone(), "taskbar-hud-config", self.taskbar_hud.json(), self.taskbar_hud.enabled);
+                return;
+            }
+            "taskbar-hud-restore" => {
+                fast_config_push(self.identity.clone(), "taskbar-hud-restore", self.taskbar_hud.json(), false);
+                return;
+            }
+            "start-menu-config" => {
+                fast_config_push(self.identity.clone(), "start-menu-config", self.start_menu.json(), self.start_menu.enabled);
+                return;
+            }
+            "start-menu-restore" => {
+                fast_config_push(self.identity.clone(), "start-menu-restore", self.start_menu.json(), false);
+                return;
+            }
+            _ => {}
+        }
+'@
+#554 : $appNew = [regex]::Replace(
+    $appNew,
+    '(?s)match action \{\s*"widgets-config" => \{.*?_ => \{\}\s*\}',
+    $newBypassMatch
+)
+#555 : $appNew = [regex]::Replace(
+    $appNew,
+    '(if \(BTN_WGT_CAT_BASE\.\.BTN_WGT_CAT_BASE \+ WGT_CATEGORIES\.len\(\) as i32\)\.contains\(&id\) \{[\s\S]*?self\.enabled\(\);)\s*(return true;)',
+    "`$1`r`n            self.repaint();`r`n            `$2"
+)
+======== CMD #556 (len=56) ========
+[System.IO.File]::WriteAllText($appPath, $appNew, $utf8)
+-------- CONTEXT #557..562 --------
+#557 : Write-Host "[1/4] Patched app.rs (changed=$($appNew -ne $app))" -ForegroundColor Cyan
+#558 : # 2) controller.rs: restore sync_widgets(true) on widgets-config + 150ms widgets.json mtime safety-net sync
+#559 : $ctrlPath = Join-Path $repo "crates\litewall-runtime\src\controller.rs"
+#560 : $ctrl = [System.IO.File]::ReadAllText($ctrlPath)
+#561 : $ctrlNew = [regex]::Replace(
+    $ctrl,
+    '("widgets-config"\s*=>\s*\{[\s\S]*?self\.widgets_settings\s*=\s*next;\s*)self\.sync_widgets\(false\);',
+    '${1}self.sync_widgets(true);'
+)
+#562 : if (-not $ctrlNew.Contains("LAST_WGT_FILE_SIG")) {
+    $fileWatcher = @'
+            {
+                static LAST_WGT_CHECK_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+                static LAST_WGT_FILE_SIG: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+                let now_ms = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_millis() as u64)
+                    .unwrap_or(0);
+                let prev_ms = LAST_WGT_CHECK_MS.load(std::sync::atomic::Ordering::Relaxed);
+                if now_ms.saturating_sub(prev_ms) >= 150 {
+                    LAST_WGT_CHECK_MS.store(now_ms, std::sync::atomic::Ordering::Relaxed);
+                    let wp = self.directory.join("widgets.json");
+                    if let Ok(meta) = std::fs::metadata(&wp) {
+                        let mtime_ns = meta
+                            .modified()
+                            .ok()
+                            .and_then(|m| m.duration_since(std::time::UNIX_EPOCH).ok())
+                            .map(|d| d.as_nanos() as u64)
+                            .unwrap_or(0);
+                        let sig = ((meta.len().wrapping_mul(0x9E37_79B9_7F4A_7C15)) ^ mtime_ns).max(1);
+                        let prev_sig = LAST_WGT_FILE_SIG.swap(sig, std::sync::atomic::Ordering::Relaxed);
+                        if prev_sig != 0 && prev_sig != sig {
+                            if let Ok(v) = fileio::read_json(&wp, 512 * 1024) {
+                                if let Ok(next) = WidgetsSettings::parse(&v) {
+                                    self.widgets_settings = next;
+                                    if self.widgets_settings.any_active() {
+                                        self.sync_widgets(true);
+                                    } else {
+                                        self.widgets.restore();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            let widgets_due = self
+'@
+    $ctrlNew = $ctrlNew.Replace("            let widgets_due = self", $fileWatcher)
+}
+======== CMD #563 (len=58) ========
+[System.IO.File]::WriteAllText($ctrlPath, $ctrlNew, $utf8)
+-------- CONTEXT #563..568 --------
+#563 : [System.IO.File]::WriteAllText($ctrlPath, $ctrlNew, $utf8)
+#564 : Write-Host "[2/4] Patched controller.rs (changed=$($ctrlNew -ne $ctrl))" -ForegroundColor Cyan
+#565 : # 3) widgets.rs: refresh Z-order immediately on force_redraw
+#566 : $wPath = Join-Path $repo "crates\litewall-win\src\widgets.rs"
+#567 : $w = [System.IO.File]::ReadAllText($wPath)
+#568 : $wNew = $w.Replace("let need_z_or_pos = !win.visible", "let need_z_or_pos = force_redraw || !win.visible")
+======== CMD #569 (len=52) ========
+[System.IO.File]::WriteAllText($wPath, $wNew, $utf8)
+-------- CONTEXT #584..589 --------
+#584 : $app = [System.IO.File]::ReadAllText($appPath)
+#585 : $newFastQueue = @'
+struct FastConfigItem {
+    identity: litewall_win::ipc::Identity,
+    payload: Json,
+    autostart: bool,
+}
+
+struct FastConfigQueue {
+    pending: std::sync::Mutex<std::collections::HashMap<&'static str, FastConfigItem>>,
+    cv: std::sync::Condvar,
+}
+
+fn fast_config_queue() -> &'static std::sync::Arc<FastConfigQueue> {
+    static QUEUE: std::sync::OnceLock<std::sync::Arc<FastConfigQueue>> = std::sync::OnceLock::new();
+    QUEUE.get_or_init(|| {
+        let q = std::sync::Arc::new(FastConfigQueue {
+            pending: std::sync::Mutex::new(std::collections::HashMap::new()),
+            cv: std::sync::Condvar::new(),
+        });
+        let worker_q = std::sync::Arc::clone(&q);
+        std::thread::spawn(move || loop {
+            let batch: Vec<(&'static str, FastConfigItem)> = {
+                let mut guard = worker_q.pending.lock().unwrap();
+                while guard.is_empty() {
+                    guard = worker_q.cv.wait(guard).unwrap();
+                }
+                guard.drain().collect()
+            };
+            for (verb, item) in batch {
+                let mut cmd = Command::default();
+                cmd.verb = verb.into();
+                cmd.payload = item.payload;
+                let mut sent = false;
+                let mut last_err = String::new();
+                for attempt in 0..10 {
+                    match send_command(&item.identity, &cmd) {
+                        Ok(_) => {
+                            sent = true;
+                            break;
+                        }
+                        Err(e) => {
+                            last_err = e.to_string();
+                            if attempt < 9 {
+                                std::thread::sleep(Duration::from_millis(20));
+                            }
+                        }
+                    }
+                }
+                if !sent && item.autostart {
+                    if let Ok(engine) = runtime_executable() {
+                        use std::os::windows::process::CommandExt;
+                        if std::process::Command::new(&engine)
+                            .arg("--start")
+                            .creation_flags(0x08000000)
+                            .spawn()
+                            .is_ok()
+                        {
+                            for _ in 0..120 {
+                                std::thread::sleep(Duration::from_millis(15));
+                                if send_command(&item.identity, &cmd).is_ok() {
+                                    sent = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                if !sent {
+                    if let Ok(base) = std::env::var("LOCALAPPDATA") {
+                        let logp = std::path::PathBuf::from(base)
+                            .join("WallpaperEngine1")
+                            .join("fast-ipc.log");
+                        let _ = std::fs::write(logp, format!("{verb}: {last_err}\r\n"));
+                    }
+                }
+            }
+        });
+        q
+    })
+}
+
+fn fast_config_push(
+    identity: litewall_win::ipc::Identity,
+    verb: &'static str,
+    payload: Json,
+    autostart: bool,
+) {
+    let queue = fast_config_queue();
+    {
+        let mut guard = queue.pending.lock().unwrap();
+        guard.insert(verb, FastConfigItem { identity, payload, autostart });
+    }
+    queue.cv.notify_one();
+}
+
+'@
+#586 : $appNew = [regex]::Replace(
+    $app,
+    '(?s)struct FastConfigItem \{.*?(?=fn run_job\()',
+    $newFastQueue
+)
+#587 : $newBypassMatch = @'
+        match action {
+            "widgets-config" => {
+                fast_config_push(self.identity.clone(), "widgets-config", self.widgets.json(), self.widgets.any_active());
+                return;
+            }
+            "widgets-restore" => {
+                fast_config_push(self.identity.clone(), "widgets-restore", self.widgets.json(), false);
+                return;
+            }
+            "taskbar-config" => {
+                fast_config_push(self.identity.clone(), "taskbar-config", self.taskbar.json(), self.taskbar.enabled);
+                return;
+            }
+            "taskbar-restore" => {
+                fast_config_push(self.identity.clone(), "taskbar-restore", self.taskbar.json(), false);
+                return;
+            }
+            "taskbar-hud-config" => {
+                fast_config_push(self.identity.clone(), "taskbar-hud-config", self.taskbar_hud.json(), self.taskbar_hud.enabled);
+                return;
+            }
+            "taskbar-hud-restore" => {
+                fast_config_push(self.identity.clone(), "taskbar-hud-restore", self.taskbar_hud.json(), false);
+                return;
+            }
+            "start-menu-config" => {
+                fast_config_push(self.identity.clone(), "start-menu-config", self.start_menu.json(), self.start_menu.enabled);
+                return;
+            }
+            "start-menu-restore" => {
+                fast_config_push(self.identity.clone(), "start-menu-restore", self.start_menu.json(), false);
+                return;
+            }
+            _ => {}
+        }
+'@
+#588 : $appNew = [regex]::Replace(
+    $appNew,
+    '(?s)match action \{\s*"widgets-config" => \{.*?_ => \{\}\s*\}',
+    $newBypassMatch
+)
+#589 : $appNew = [regex]::Replace(
+    $appNew,
+    '(if \(BTN_WGT_CAT_BASE\.\.BTN_WGT_CAT_BASE \+ WGT_CATEGORIES\.len\(\) as i32\)\.contains\(&id\) \{[\s\S]*?self\.enabled\(\);)\s*(return true;)',
+    "`$1`r`n            self.repaint();`r`n            `$2"
+)
+======== CMD #590 (len=56) ========
+[System.IO.File]::WriteAllText($appPath, $appNew, $utf8)
+-------- CONTEXT #591..596 --------
+#591 : Write-Host "[1/4] Patched app.rs (changed=$($appNew -ne $app))" -ForegroundColor Cyan
+#592 : # 2) controller.rs: restore sync_widgets(true) on widgets-config + 150ms widgets.json mtime safety-net sync
+#593 : $ctrlPath = Join-Path $repo "crates\litewall-runtime\src\controller.rs"
+#594 : $ctrl = [System.IO.File]::ReadAllText($ctrlPath)
+#595 : $ctrlNew = [regex]::Replace(
+    $ctrl,
+    '("widgets-config"\s*=>\s*\{[\s\S]*?self\.widgets_settings\s*=\s*next;\s*)self\.sync_widgets\(false\);',
+    '${1}self.sync_widgets(true);'
+)
+#596 : if (-not $ctrlNew.Contains("LAST_WGT_FILE_SIG")) {
+    $fileWatcher = @'
+            {
+                static LAST_WGT_CHECK_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+                static LAST_WGT_FILE_SIG: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+                let now_ms = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_millis() as u64)
+                    .unwrap_or(0);
+                let prev_ms = LAST_WGT_CHECK_MS.load(std::sync::atomic::Ordering::Relaxed);
+                if now_ms.saturating_sub(prev_ms) >= 150 {
+                    LAST_WGT_CHECK_MS.store(now_ms, std::sync::atomic::Ordering::Relaxed);
+                    let wp = self.directory.join("widgets.json");
+                    if let Ok(meta) = std::fs::metadata(&wp) {
+                        let mtime_ns = meta
+                            .modified()
+                            .ok()
+                            .and_then(|m| m.duration_since(std::time::UNIX_EPOCH).ok())
+                            .map(|d| d.as_nanos() as u64)
+                            .unwrap_or(0);
+                        let sig = ((meta.len().wrapping_mul(0x9E37_79B9_7F4A_7C15)) ^ mtime_ns).max(1);
+                        let prev_sig = LAST_WGT_FILE_SIG.swap(sig, std::sync::atomic::Ordering::Relaxed);
+                        if prev_sig != 0 && prev_sig != sig {
+                            if let Ok(v) = fileio::read_json(&wp, 512 * 1024) {
+                                if let Ok(next) = WidgetsSettings::parse(&v) {
+                                    self.widgets_settings = next;
+                                    if self.widgets_settings.any_active() {
+                                        self.sync_widgets(true);
+                                    } else {
+                                        self.widgets.restore();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            let widgets_due = self
+'@
+    $ctrlNew = $ctrlNew.Replace("            let widgets_due = self", $fileWatcher)
+}
+======== CMD #597 (len=58) ========
+[System.IO.File]::WriteAllText($ctrlPath, $ctrlNew, $utf8)
+-------- CONTEXT #597..602 --------
+#597 : [System.IO.File]::WriteAllText($ctrlPath, $ctrlNew, $utf8)
+#598 : Write-Host "[2/4] Patched controller.rs (changed=$($ctrlNew -ne $ctrl))" -ForegroundColor Cyan
+#599 : # 3) widgets.rs: refresh Z-order immediately on force_redraw
+#600 : $wPath = Join-Path $repo "crates\litewall-win\src\widgets.rs"
+#601 : $w = [System.IO.File]::ReadAllText($wPath)
+#602 : $wNew = $w.Replace("let need_z_or_pos = !win.visible", "let need_z_or_pos = force_redraw || !win.visible")
+======== CMD #603 (len=52) ========
+[System.IO.File]::WriteAllText($wPath, $wNew, $utf8)
+-------- CONTEXT #648..653 --------
+#648 : if ($w4 -eq $w) { Write-Host "FAIL: next_deadline hook not matched" -ForegroundColor Red; return }
+#649 : $w = $w4
+#650 : $w5 = [regex]::Replace(
+    $w,
+    '(?s)fn desktop_insert_after\(own_hwnds: &HashSet<isize>\) -> HWND \{.*?(?=fn apply_window_ex_style\()',
+    $zHelpers
+)
+#651 : if ($w5 -eq $w) { Write-Host "FAIL: desktop_insert_after not matched" -ForegroundColor Red; return }
+#652 : $w = $w5
+#653 : if (-not $w.Contains("0x0112 =>")) {
+    $w6 = $w.Replace(
+        "WM_ERASEBKGND => LRESULT(1),",
+        "WM_ERASEBKGND => LRESULT(1),`r`n        0x0112 => { if (w.0 & 0xFFF0) == 0xF020 { return LRESULT(0); } DefWindowProcW(hwnd, msg, w, l) },"
+    )
+    if ($w6 -eq $w) { Write-Host "FAIL: WM_ERASEBKGND not matched" -ForegroundColor Red; return }
+    $w = $w6
+}
+======== CMD #654 (len=49) ========
+[System.IO.File]::WriteAllText($wPath, $w, $utf8)
+-------- CONTEXT #655..660 --------
+#655 : Write-Host "[1/3] Patched widgets.rs (6/6 edits verified)" -ForegroundColor Cyan
+#656 : # 2) controller.rs: wake widgets immediately on minimize start/end, hide/cloak/reorder, and own UI minimize
+#657 : $cPath = Join-Path $repo "crates\litewall-runtime\src\controller.rs"
+#658 : $c = [System.IO.File]::ReadAllText($cPath)
+#659 : $cNew = [regex]::Replace(
+    $c,
+    '(?s)if self\.widgets_settings\.any_active\(\)\s*&& !own_ui_hwnd\s*&& matches!\(\s*event,\s*litewall_win::event_hooks::EVENT_SYSTEM_FOREGROUND\s*\|\s*litewall_win::event_hooks::EVENT_SYSTEM_MINIMIZEEND\s*\|\s*litewall_win::event_hooks::EVENT_OBJECT_DESTROY\s*\)\s*\{\s*self\.widgets_dirty = true;\s*\}',
+@'
+if self.widgets_settings.any_active()
+            && matches!(
+                event,
+                litewall_win::event_hooks::EVENT_SYSTEM_FOREGROUND
+                    | litewall_win::event_hooks::EVENT_SYSTEM_MINIMIZESTART
+                    | litewall_win::event_hooks::EVENT_SYSTEM_MINIMIZEEND
+                    | litewall_win::event_hooks::EVENT_SYSTEM_MOVESIZEEND
+                    | litewall_win::event_hooks::EVENT_OBJECT_DESTROY
+                    | litewall_win::event_hooks::EVENT_OBJECT_HIDE
+                    | litewall_win::event_hooks::EVENT_OBJECT_CLOAKED
+                    | litewall_win::event_hooks::EVENT_OBJECT_UNCLOAKED
+                    | litewall_win::event_hooks::EVENT_OBJECT_REORDER
+            )
+        {
+            self.widgets_dirty = true;
+        }
+'@
+)
+#660 : if ($cNew -eq $c) { Write-Host "FAIL: controller.rs WinEvent hook not matched" -ForegroundColor Red; return }
+======== CMD #661 (len=52) ========
+[System.IO.File]::WriteAllText($cPath, $cNew, $utf8)
+======== CMD #669 (len=788) ========
+if ($ok) {
+    Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime","StartMenuExperienceHost" -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 900
+    Copy-Item "$repo\target\release\WallpaperEngine1.exe"        "$dist\WallpaperEngine1.exe" -Force
+    Copy-Item "$repo\target\release\WallpaperEngine1Runtime.exe" "$dist\WallpaperEngine1.Runtime.exe" -Force
+    Copy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -Force
+    Start-Process "$dist\WallpaperEngine1.exe"
+    Write-Host "`nDEPLOYED! Minimize windows, click empty desktop, or press Win+D â€” widgets will stay visible." -ForegroundColor Green
+} else {
+    Write-Host "`nBuild failed â€” paste only the red error lines above." -ForegroundColor Red
+}
+-------- CONTEXT #685..690 --------
+#685 : if ($w3 -eq $w) { Write-Host "FAIL 1c: desktop_z_order_state not matched" -ForegroundColor Red; return }
+#686 : $w = $w3
+#687 : # 1d) Exclude widget windows from DWM Peek / Show Desktop fade on creation
+#688 : if (-not $w.Contains("DWMWA_EXCLUDED_FROM_PEEK")) {
+    $w4 = [regex]::Replace(
+        $w,
+        '(let _ = Box::from_raw\(payload\);\s*\}\s*return None;\s*\};)',
+@'
+$1
+    let exclude_peek: u32 = 1;
+    let _ = unsafe {
+        windows::Win32::Graphics::Dwm::DwmSetWindowAttribute(
+            hwnd,
+            windows::Win32::Graphics::Dwm::DWMWA_EXCLUDED_FROM_PEEK,
+            (&exclude_peek as *const u32).cast(),
+            std::mem::size_of::<u32>() as u32,
+        )
+    };
+'@
+    )
+    if ($w4 -eq $w) { Write-Host "FAIL 1d: create_widget_window not matched" -ForegroundColor Red; return }
+    $w = $w4
+}
+#689 : # 1e) Ignore external shell WM_SHOWWINDOW hide requests (l.0 != 0)
+#690 : if (-not $w.Contains("0x0018 =>")) {
+    $w5 = $w.Replace(
+        "WM_ERASEBKGND => LRESULT(1),",
+        "WM_ERASEBKGND => LRESULT(1),`r`n        0x0018 => { if w.0 == 0 && l.0 != 0 { return LRESULT(0); } DefWindowProcW(hwnd, msg, w, l) },"
+    )
+    if ($w5 -eq $w) { Write-Host "FAIL 1e: widget_wndproc not matched" -ForegroundColor Red; return }
+    $w = $w5
+}
+======== CMD #691 (len=49) ========
+[System.IO.File]::WriteAllText($wPath, $w, $utf8)
+-------- CONTEXT #691..696 --------
+#691 : [System.IO.File]::WriteAllText($wPath, $w, $utf8)
+#692 : Write-Host "[1/3] Patched widgets.rs (5/5 edits verified)" -ForegroundColor Cyan
+#693 : # 2) Patch controller.rs: run 150ms lightweight Z-order guard when widgets are active
+#694 : $cPath = Join-Path $repo "crates\litewall-runtime\src\controller.rs"
+#695 : $c = [System.IO.File]::ReadAllText($cPath)
+#696 : if (-not $c.Contains("LAST_WGT_Z_GUARD_MS")) {
+    $c1 = $c.Replace(
+        "            if widgets_due || self.widgets_dirty {`r`n                self.sync_widgets(false);`r`n            }",
+@'
+            if widgets_due || self.widgets_dirty {
+                self.sync_widgets(false);
+            } else if self.widgets_settings.any_active() && !session_blocked {
+                static LAST_WGT_Z_GUARD_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+                let now_ms = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_millis() as u64)
+                    .unwrap_or(0);
+                let prev_ms = LAST_WGT_Z_GUARD_MS.load(std::sync::atomic::Ordering::Relaxed);
+                if now_ms.saturating_sub(prev_ms) >= 150 {
+                    LAST_WGT_Z_GUARD_MS.store(now_ms, std::sync::atomic::Ordering::Relaxed);
+                    self.widgets.ensure_z_order(&self.widgets_settings, session_blocked);
+                }
+            }
+'@
+    )
+    if ($c1 -eq $c) { Write-Host "FAIL 2a: controller sync_widgets block not matched" -ForegroundColor Red; return }
+    $c = $c1
+
+    $c2 = $c.Replace(
+        "                deadline = Some(deadline.map_or(wgt_due, |value| value.min(wgt_due)));`r`n            }",
+@'
+                deadline = Some(deadline.map_or(wgt_due, |value| value.min(wgt_due)));
+            }
+            if self.widgets_settings.any_active() && !session_blocked {
+                let z_due = Instant::now() + Duration::from_millis(150);
+                deadline = Some(deadline.map_or(z_due, |value| value.min(z_due)));
+            }
+'@
+    )
+    if ($c2 -eq $c) { Write-Host "FAIL 2b: controller deadline block not matched" -ForegroundColor Red; return }
+    $c = $c2
+}
+======== CMD #697 (len=49) ========
+[System.IO.File]::WriteAllText($cPath, $c, $utf8)
+======== CMD #705 (len=773) ========
+if ($ok) {
+    Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime","StartMenuExperienceHost" -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 900
+    Copy-Item "$repo\target\release\WallpaperEngine1.exe"        "$dist\WallpaperEngine1.exe" -Force
+    Copy-Item "$repo\target\release\WallpaperEngine1Runtime.exe" "$dist\WallpaperEngine1.Runtime.exe" -Force
+    Copy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -Force
+    Start-Process "$dist\WallpaperEngine1.exe"
+    Write-Host "`nDEPLOYED! Widgets now exclude from DWM Peek and self-heal Z-order within 150ms." -ForegroundColor Green
+} else {
+    Write-Host "`nBuild failed â€” paste only the red error lines above." -ForegroundColor Red
+}
+-------- CONTEXT #720..725 --------
+#720 : if ($w3 -eq $w) { Write-Host "FAIL 3: callers not matched" -ForegroundColor Red; return }
+#721 : $w = $w3
+#722 : $ownerBindSync = @'
+let desired_owner = if win.spotlight_active {
+                0isize
+            } else {
+                desk_hwnd.map(|d| d.0 as isize).unwrap_or(0)
+            };
+            if desired_owner != 0 || win.spotlight_active {
+                let cur_owner = unsafe {
+                    GetWindowLongPtrW(
+                        win.hwnd,
+                        windows::Win32::UI::WindowsAndMessaging::WINDOW_LONG_PTR_INDEX(-8),
+                    )
+                };
+                if cur_owner != desired_owner {
+                    unsafe {
+                        SetWindowLongPtrW(
+                            win.hwnd,
+                            windows::Win32::UI::WindowsAndMessaging::WINDOW_LONG_PTR_INDEX(-8),
+                            desired_owner,
+                        );
+                    }
+                }
+            }
+            let actually_vis = unsafe {
+'@
+#723 : $w4 = $w.Replace("let actually_vis = unsafe {", $ownerBindSync)
+#724 : if ($w4 -eq $w) { Write-Host "FAIL 4: owner bind not matched" -ForegroundColor Red; return }
+#725 : $w = $w4
+======== CMD #726 (len=49) ========
+[System.IO.File]::WriteAllText($wPath, $w, $utf8)
+======== CMD #734 (len=789) ========
+if ($ok) {
+    Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime","StartMenuExperienceHost" -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 900
+    Copy-Item "$repo\target\release\WallpaperEngine1.exe"        "$dist\WallpaperEngine1.exe" -Force
+    Copy-Item "$repo\target\release\WallpaperEngine1Runtime.exe" "$dist\WallpaperEngine1.Runtime.exe" -Force
+    Copy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -Force
+    Start-Process "$dist\WallpaperEngine1.exe"
+    Write-Host "`nDEPLOYED! Press Win+D now â€” widgets are owned by Progman and will stay pinned to the desktop." -ForegroundColor Green
+} else {
+    Write-Host "`nBuild failed â€” paste only the red error lines above." -ForegroundColor Red
+}
+-------- CONTEXT #739..744 --------
+#739 : $w = [System.IO.File]::ReadAllText($wPath)
+#740 : $oldSig = "fn desktop_z_order_state(`r`n    own_hwnds: &HashSet<isize>,`r`n) -> (HWND, Option<usize>, Option<usize>, std::collections::HashMap<isize, usize>) {"
+#741 : $newSig = "fn desktop_z_order_state(`r`n    own_hwnds: &HashSet<isize>,`r`n) -> (HWND, Option<usize>, Option<HWND>, Option<usize>, std::collections::HashMap<isize, usize>) {"
+#742 : $wUpdated = $w.Replace($oldSig, $newSig)
+#743 : if ($wUpdated -eq $w) {
+    $wUpdated = [regex]::Replace(
+        $w,
+        '(?m)^fn desktop_z_order_state\(\s*own_hwnds: &HashSet<isize>,\s*\)\s*->\s*\(HWND,\s*Option<usize>,\s*Option<usize>,\s*std::collections::HashMap<isize,\s*usize>\)\s*\{',
+        "fn desktop_z_order_state(\r\n    own_hwnds: &HashSet<isize>,\r\n) -> (HWND, Option<usize>, Option<HWND>, Option<usize>, std::collections::HashMap<isize, usize>) {"
+    )
+}
+#744 : if ($wUpdated -eq $w) {
+    Write-Host "FAIL: Could not locate desktop_z_order_state signature" -ForegroundColor Red
+    return
+}
+======== CMD #745 (len=56) ========
+[System.IO.File]::WriteAllText($wPath, $wUpdated, $utf8)
+======== CMD #752 (len=789) ========
+if ($ok) {
+    Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime","StartMenuExperienceHost" -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 900
+    Copy-Item "$repo\target\release\WallpaperEngine1.exe"        "$dist\WallpaperEngine1.exe" -Force
+    Copy-Item "$repo\target\release\WallpaperEngine1Runtime.exe" "$dist\WallpaperEngine1.Runtime.exe" -Force
+    Copy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -Force
+    Start-Process "$dist\WallpaperEngine1.exe"
+    Write-Host "`nDEPLOYED! Press Win+D now â€” widgets are owned by Progman and will stay pinned to the desktop." -ForegroundColor Green
+} else {
+    Write-Host "`nBuild failed â€” paste only the red error lines above." -ForegroundColor Red
+}
+-------- CONTEXT #757..762 --------
+#757 : $w = [System.IO.File]::ReadAllText($wPath)
+#758 : $oldSig = "fn desktop_z_order_state(`r`n    own_hwnds: &HashSet<isize>,`r`n) -> (HWND, Option<usize>, Option<usize>, std::collections::HashMap<isize, usize>) {"
+#759 : $newSig = "fn desktop_z_order_state(`r`n    own_hwnds: &HashSet<isize>,`r`n) -> (HWND, Option<usize>, Option<HWND>, Option<usize>, std::collections::HashMap<isize, usize>) {"
+#760 : $wUpdated = $w.Replace($oldSig, $newSig)
+#761 : if ($wUpdated -eq $w) {
+    $wUpdated = [regex]::Replace(
+        $w,
+        '(?m)^fn desktop_z_order_state\(\s*own_hwnds: &HashSet<isize>,\s*\)\s*->\s*\(HWND,\s*Option<usize>,\s*Option<usize>,\s*std::collections::HashMap<isize,\s*usize>\)\s*\{',
+        "fn desktop_z_order_state(\r\n    own_hwnds: &HashSet<isize>,\r\n) -> (HWND, Option<usize>, Option<HWND>, Option<usize>, std::collections::HashMap<isize, usize>) {"
+    )
+}
+#762 : if ($wUpdated -eq $w) {
+    Write-Host "FAIL: Could not locate desktop_z_order_state signature" -ForegroundColor Red
+    return
+}
+======== CMD #763 (len=56) ========
+[System.IO.File]::WriteAllText($wPath, $wUpdated, $utf8)
+======== CMD #770 (len=789) ========
+if ($ok) {
+    Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime","StartMenuExperienceHost" -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 900
+    Copy-Item "$repo\target\release\WallpaperEngine1.exe"        "$dist\WallpaperEngine1.exe" -Force
+    Copy-Item "$repo\target\release\WallpaperEngine1Runtime.exe" "$dist\WallpaperEngine1.Runtime.exe" -Force
+    Copy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -Force
+    Start-Process "$dist\WallpaperEngine1.exe"
+    Write-Host "`nDEPLOYED! Press Win+D now â€” widgets are owned by Progman and will stay pinned to the desktop." -ForegroundColor Green
+} else {
+    Write-Host "`nBuild failed â€” paste only the red error lines above." -ForegroundColor Red
+}
+-------- CONTEXT #773..778 --------
+#773 : $utf8 = [System.Text.UTF8Encoding]::new($false)
+#774 : $wPath = Join-Path $repo "crates\litewall-win\src\widgets.rs"
+#775 : $lines = [System.IO.File]::ReadAllLines($wPath)
+#776 : $fixed = $false
+#777 : for ($i = 0; $i -lt $lines.Count; $i++) {
+    if ($lines[$i] -match '^fn desktop_z_order_state\(') {
+        $lines[$i] = "fn desktop_z_order_state("
+        $lines[$i + 1] = "    own_hwnds: &HashSet<isize>,"
+        $lines[$i + 2] = ") -> (HWND, Option<usize>, Option<HWND>, Option<usize>, std::collections::HashMap<isize, usize>) {"
+        $fixed = $true
+        break
+    }
+}
+#778 : if (-not $fixed) {
+    Write-Host "FAIL: desktop_z_order_state line not found" -ForegroundColor Red
+    return
+}
+======== CMD #779 (len=54) ========
+[System.IO.File]::WriteAllLines($wPath, $lines, $utf8)
+======== CMD #786 (len=789) ========
+if ($ok) {
+    Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime","StartMenuExperienceHost" -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 900
+    Copy-Item "$repo\target\release\WallpaperEngine1.exe"        "$dist\WallpaperEngine1.exe" -Force
+    Copy-Item "$repo\target\release\WallpaperEngine1Runtime.exe" "$dist\WallpaperEngine1.Runtime.exe" -Force
+    Copy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -Force
+    Start-Process "$dist\WallpaperEngine1.exe"
+    Write-Host "`nDEPLOYED! Press Win+D now â€” widgets are owned by Progman and will stay pinned to the desktop." -ForegroundColor Green
+} else {
+    Write-Host "`nBuild failed â€” paste only the red error lines above." -ForegroundColor Red
+}
+-------- CONTEXT #798..803 --------
+#798 : $inChar = $false
+#799 : $escaped = $false
+#800 : $closeBrace = -1
+#801 : for ($i = $openBrace; $i -lt $src.Length; $i++) {
+    $ch = $src[$i]
+    if ($inString) {
+        if ($escaped) { $escaped = $false }
+        elseif ($ch -eq '\') { $escaped = $true }
+        elseif ($ch -eq '"') { $inString = $false }
+        continue
+    }
+    if ($inChar) {
+        if ($escaped) { $escaped = $false }
+        elseif ($ch -eq '\') { $escaped = $true }
+        elseif ($ch -eq "'") { $inChar = $false }
+        continue
+    }
+    if ($ch -eq '"') { $inString = $true; continue }
+    if ($ch -eq "'") { $inChar = $true; continue }
+    if ($ch -eq '{') { $depth++ }
+    elseif ($ch -eq '}') {
+        $depth--
+        if ($depth -eq 0) {
+            $closeBrace = $i
+            break
+        }
+    }
+}
+#802 : if ($closeBrace -lt 0) {
+    Write-Host "FAIL: matching closing brace not found" -ForegroundColor Red
+    return
+}
+#803 : $updated = $src.Substring(0, $sigIdx) + $replacement + $src.Substring($closeBrace + 1)
+======== CMD #804 (len=55) ========
+[System.IO.File]::WriteAllText($wPath, $updated, $utf8)
+======== CMD #811 (len=720) ========
+if ($ok) {
+    Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime","StartMenuExperienceHost" -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 900
+    Copy-Item "$repo\target\release\WallpaperEngine1.exe"        "$dist\WallpaperEngine1.exe" -Force
+    Copy-Item "$repo\target\release\WallpaperEngine1Runtime.exe" "$dist\WallpaperEngine1.Runtime.exe" -Force
+    Copy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -Force
+    Start-Process "$dist\WallpaperEngine1.exe"
+    Write-Host "`nDEPLOYED! Press Win+D now." -ForegroundColor Green
+} else {
+    Write-Host "`nBuild failed â€” paste only the red error lines above." -ForegroundColor Red
+}
+======== CMD #838 (len=3086) ========
+& {
+    $repo = "C:\dev\wallpaper-engine-1"
+    $dist = "C:\Apps\WallpaperEngine1"
+    $utf8 = [System.Text.UTF8Encoding]::new($false)
+
+    # 1) controller.rs: stop EVENT_OBJECT_REORDER feedback loop
+    $cPath = Join-Path $repo "crates\litewall-runtime\src\controller.rs"
+    $cSrc = [System.IO.File]::ReadAllText($cPath)
+    $cNew = [regex]::Replace(
+        $cSrc,
+        '(?s)if self\.widgets_settings\.any_active\(\)\s*&&(?:\s*!own_ui_hwnd\s*&&)?\s*matches!\(.*?\)\s*\{\s*self\.widgets_dirty = true;\s*\}',
+@'
+if self.widgets_settings.any_active()
+            && !own_ui_hwnd
+            && matches!(
+                event,
+                litewall_win::event_hooks::EVENT_SYSTEM_FOREGROUND
+                    | litewall_win::event_hooks::EVENT_SYSTEM_MINIMIZESTART
+                    | litewall_win::event_hooks::EVENT_SYSTEM_MINIMIZEEND
+            )
+        {
+            self.widgets_dirty = true;
+        }
+'@
+    )
+    if ($cNew -eq $cSrc) {
+        Write-Host "FAIL: Could not match widgets_dirty hook in controller.rs" -ForegroundColor Red
+        return
+    }
+    [System.IO.File]::WriteAllText($cPath, $cNew, $utf8)
+    Write-Host "[1/3] Fixed controller.rs (removed EVENT_OBJECT_REORDER feedback loop)" -ForegroundColor Cyan
+
+    # 2) widgets.rs: disable redundant 80ms recheck wakeups (150ms ensure_z_order handles it)
+    $wPath = Join-Path $repo "crates\litewall-win\src\widgets.rs"
+    $wSrc = [System.IO.File]::ReadAllText($wPath)
+    $wNew = $wSrc.Replace("arm_widget_z_recheck(240);", "// handled by 150ms ensure_z_order")
+    [System.IO.File]::WriteAllText($wPath, $wNew, $utf8)
+    Write-Host "[2/3] Cleaned widgets.rs wakeup loop" -ForegroundColor Cyan
+
+    # 3) Build, deploy & verify idle CPU
+    Write-Host "[3/3] Building & deploying..." -ForegroundColor Cyan
+    Push-Location $repo
+    cargo build --release --workspace
+    $ok = ($LASTEXITCODE -eq 0)
+    Pop-Location
+
+    if ($ok) {
+        Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime","StartMenuExperienceHost" -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Milliseconds 1000
+        Copy-Item "$repo\target\release\WallpaperEngine1.exe"        "$dist\WallpaperEngine1.exe" -Force
+        Copy-Item "$repo\target\release\WallpaperEngine1Runtime.exe" "$dist\WallpaperEngine1.Runtime.exe" -Force
+        Copy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -Force
+        Start-Process "$dist\WallpaperEngine1.exe"
+        Start-Sleep -Seconds 3
+
+        $rt1 = Get-Process "WallpaperEngine1.Runtime" -ErrorAction SilentlyContinue | Select-Object -First 1
+        Start-Sleep -Seconds 1
+        $rt2 = Get-Process "WallpaperEngine1.Runtime" -ErrorAction SilentlyContinue | Select-Object -First 1
+        $delta = if ($rt1 -and $rt2) { [Math]::Round($rt2.CPU - $rt1.CPU, 3) } else { "n/a" }
+        Write-Host "`nDEPLOYED! Runtime 1s CPU delta: ${delta}s (should be ~0.0s)" -ForegroundColor Green
+    } else {
+        Write-Host "`nBuild failed â€” paste only the red error[E...] lines above." -ForegroundColor Red
+    }
+}
+======== CMD #893 (len=4532) ========
+& {
+    $repo = "C:\dev\wallpaper-engine-1"
+    $dist = "C:\Apps\WallpaperEngine1"
+    $utf8 = [System.Text.UTF8Encoding]::new($false)
+
+    # 1) ipc.rs: prevent infinite self-signaling spin in PipeServer::connect()
+    $ipcPath = Join-Path $repo "crates\litewall-win\src\ipc.rs"
+    $ipcSrc = [System.IO.File]::ReadAllText($ipcPath)
+    $ipcNew = $ipcSrc.Replace(
+@'
+                    if matches!(
+                        unsafe { ConnectNamedPipe(self.pipe.get(), Some(&mut *self.overlapped)) },
+                        Err(e) if error_win32(&e) == 997
+                    ) {
+                        self.pending = true;
+                    } else {
+                        self.event.set();
+                    }
+'@,
+@'
+                    match unsafe { ConnectNamedPipe(self.pipe.get(), Some(&mut *self.overlapped)) } {
+                        Ok(()) => self.event.set(),
+                        Err(e) if error_win32(&e) == 997 => self.pending = true,
+                        Err(e) if error_win32(&e) == 535 => self.event.set(),
+                        Err(_) => {
+                            self.pending = false;
+                            self.deadline = Some(Instant::now() + Duration::from_millis(250));
+                        }
+                    }
+'@
+    )
+    [System.IO.File]::WriteAllText($ipcPath, $ipcNew, $utf8)
+    Write-Host "[1/4] Patched ipc.rs (pipe spin guard: changed=$($ipcNew -ne $ipcSrc))" -ForegroundColor Cyan
+
+    # 2) app.rs: stop/restore active wallpaper when removed from library
+    $appPath = Join-Path $repo "crates\litewall-ui\src\app.rs"
+    $appSrc = [System.IO.File]::ReadAllText($appPath)
+    $appNew = $appSrc.Replace(
+@'
+                if selected {
+                    self.path.clear();
+                    self.preview = Json::Null;
+                    self.preview_bitmap = None;
+                    self.thumbnail = None;
+                    self.save();
+                }
+'@,
+@'
+                if selected {
+                    self.path.clear();
+                    self.preview = Json::Null;
+                    self.preview_bitmap = None;
+                    self.thumbnail = None;
+                    self.save();
+                    self.job("restore", false);
+                }
+'@
+    )
+    [System.IO.File]::WriteAllText($appPath, $appNew, $utf8)
+    Write-Host "[2/4] Patched app.rs (library delete stops playback: changed=$($appNew -ne $appSrc))" -ForegroundColor Cyan
+
+    # 3) updates.rs: fix is_version_only_heading for "Wallpaper Engine 1.0"
+    $updPath = Join-Path $repo "crates\litewall-core\src\updates.rs"
+    $updSrc = [System.IO.File]::ReadAllText($updPath)
+    $updNew = $updSrc.Replace(
+        '.strip_prefix("lite wallpaper")',
+        '.strip_prefix("wallpaper engine 1.0").or_else(|| lower.strip_prefix("lite wallpaper"))'
+    )
+    [System.IO.File]::WriteAllText($updPath, $updNew, $utf8)
+    Write-Host "[3/4] Patched updates.rs (30/30 test fix: changed=$($updNew -ne $updSrc))" -ForegroundColor Cyan
+
+    # 4) Test, Build, Deploy & Live Verify
+    Write-Host "[4/4] Running tests + release build..." -ForegroundColor Cyan
+    Push-Location $repo
+    cargo test --workspace
+    $testsOk = ($LASTEXITCODE -eq 0)
+    cargo build --release --workspace
+    $buildOk = ($LASTEXITCODE -eq 0)
+    Pop-Location
+
+    if ($testsOk -and $buildOk) {
+        Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime","StartMenuExperienceHost" -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Milliseconds 1000
+        Copy-Item "$repo\target\release\WallpaperEngine1.exe"        "$dist\WallpaperEngine1.exe" -Force
+        Copy-Item "$repo\target\release\WallpaperEngine1Runtime.exe" "$dist\WallpaperEngine1.Runtime.exe" -Force
+        Copy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -Force
+        Start-Process "$dist\WallpaperEngine1.exe"
+        Start-Sleep -Seconds 3
+
+        $rt1 = Get-Process "WallpaperEngine1.Runtime" -ErrorAction SilentlyContinue | Select-Object -First 1
+        Start-Sleep -Seconds 1
+        $rt2 = Get-Process "WallpaperEngine1.Runtime" -ErrorAction SilentlyContinue | Select-Object -First 1
+        $delta = if ($rt1 -and $rt2) { [Math]::Round($rt2.CPU - $rt1.CPU, 3) } else { "idle/not-started" }
+        Write-Host "`nFINAL FORM DEPLOYED! Tests: PASS | Build: PASS | Runtime 1s CPU delta: ${delta}s" -ForegroundColor Green
+    } else {
+        Write-Host "`nFailed (testsOk=$testsOk, buildOk=$buildOk) â€” check output above." -ForegroundColor Red
+    }
+}
+======== CMD #894 (len=3570) ========
+& {
+    $repo = "C:\dev\wallpaper-engine-1"
+    $dist = "C:\Apps\WallpaperEngine1"
+    $utf8 = [System.Text.UTF8Encoding]::new($false)
+
+    # 1) ipc.rs: line-ending-safe patch for PipeServer::connect() spin guard
+    $ipcPath = Join-Path $repo "crates\litewall-win\src\ipc.rs"
+    $ipcSrc = [System.IO.File]::ReadAllText($ipcPath)
+    $ipcNew = [regex]::Replace(
+        $ipcSrc,
+        'if matches!\(\s*unsafe \{ ConnectNamedPipe\(self\.pipe\.get\(\), Some\(&mut \*self\.overlapped\)\) \},\s*Err\(e\) if error_win32\(&e\) == 997\s*\)\s*\{\s*self\.pending = true;\s*\}\s*else\s*\{\s*self\.event\.set\(\);\s*\}',
+@'
+match unsafe { ConnectNamedPipe(self.pipe.get(), Some(&mut *self.overlapped)) } {
+                        Ok(()) => self.event.set(),
+                        Err(e) if error_win32(&e) == 997 => self.pending = true,
+                        Err(e) if error_win32(&e) == 535 => self.event.set(),
+                        Err(_) => {
+                            self.pending = false;
+                            self.deadline = Some(Instant::now() + Duration::from_millis(250));
+                        }
+                    }
+'@
+    )
+    [System.IO.File]::WriteAllText($ipcPath, $ipcNew, $utf8)
+    Write-Host "[1/3] Patched ipc.rs (changed=$($ipcNew -ne $ipcSrc))" -ForegroundColor Cyan
+
+    # 2) app.rs: line-ending-safe patch so removing selected wallpaper stops playback
+    $appPath = Join-Path $repo "crates\litewall-ui\src\app.rs"
+    $appSrc = [System.IO.File]::ReadAllText($appPath)
+    $appNew = [regex]::Replace(
+        $appSrc,
+        'if selected \{\s*self\.path\.clear\(\);\s*self\.preview = Json::Null;\s*self\.preview_bitmap = None;\s*self\.thumbnail = None;\s*self\.save\(\);\s*\}',
+@'
+if selected {
+                    self.path.clear();
+                    self.preview = Json::Null;
+                    self.preview_bitmap = None;
+                    self.thumbnail = None;
+                    self.save();
+                    self.job("restore", false);
+                }
+'@
+    )
+    [System.IO.File]::WriteAllText($appPath, $appNew, $utf8)
+    Write-Host "[2/3] Patched app.rs (changed=$($appNew -ne $appSrc))" -ForegroundColor Cyan
+
+    # 3) Build release & deploy
+    Write-Host "[3/3] Building & deploying final release..." -ForegroundColor Cyan
+    Push-Location $repo
+    cargo build --release --workspace
+    $buildOk = ($LASTEXITCODE -eq 0)
+    Pop-Location
+
+    if ($buildOk) {
+        Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime","StartMenuExperienceHost" -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Milliseconds 1000
+        Copy-Item "$repo\target\release\WallpaperEngine1.exe"        "$dist\WallpaperEngine1.exe" -Force
+        Copy-Item "$repo\target\release\WallpaperEngine1Runtime.exe" "$dist\WallpaperEngine1.Runtime.exe" -Force
+        Copy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -Force
+        Start-Process "$dist\WallpaperEngine1.exe"
+        Start-Sleep -Seconds 3
+
+        $rt1 = Get-Process "WallpaperEngine1.Runtime" -ErrorAction SilentlyContinue | Select-Object -First 1
+        Start-Sleep -Seconds 1
+        $rt2 = Get-Process "WallpaperEngine1.Runtime" -ErrorAction SilentlyContinue | Select-Object -First 1
+        $delta = if ($rt1 -and $rt2) { [Math]::Round($rt2.CPU - $rt1.CPU, 3) } else { "idle/not-started" }
+        Write-Host "`nDEPLOYED! Runtime 1s CPU delta: ${delta}s" -ForegroundColor Green
+    } else {
+        Write-Host "`nBuild failed â€” check red error lines above." -ForegroundColor Red
+    }
+}

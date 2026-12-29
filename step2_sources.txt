@@ -1,0 +1,484 @@
+﻿=== START_MENU.RS (first 240 lines) ===
+//! In-process Windows 11 Start Menu XAML Diagnostics TAP styler.
+//! Loaded inside `StartMenuExperienceHost.exe` via `InitializeXamlDiagnosticsEx`
+//! with `init_data = "start|<map_name>|<event_name>"`.
+
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::ffi::c_void;
+use std::fs::OpenOptions;
+use std::io::Write;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicIsize, AtomicU32, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+use windows::core::{AgileReference, Interface, GUID, HRESULT, PCSTR, PCWSTR};
+use windows::System::{DispatcherQueue, DispatcherQueueHandler, DispatcherQueuePriority};
+use windows::Win32::Foundation::{
+    CloseHandle, HANDLE, POINT, S_OK, WAIT_OBJECT_0,
+};
+use windows::Win32::Graphics::Gdi::{
+    GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTOPRIMARY,
+};
+use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED};
+use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
+use windows::Win32::System::Memory::{MapViewOfFile, OpenFileMappingW, FILE_MAP_ALL_ACCESS};
+use windows::Win32::System::Threading::{
+    CreateEventW, GetCurrentThreadId, OpenEventW, OpenProcess, SetEvent, WaitForMultipleObjects,
+    WaitForSingleObject, EVENT_MODIFY_STATE, INFINITE, PROCESS_SYNCHRONIZE,
+    SYNCHRONIZATION_SYNCHRONIZE,
+};
+use windows::UI::Core::{CoreDispatcher, CoreDispatcherPriority, DispatchedHandler};
+
+use crate::{
+    borrowed_bstr_string, boxed_double, canonical_iunknown_key, com_add_ref, com_qi, com_release,
+    do_get_value, do_set_value, fe_get_actual_size, fe_get_name, glass_fallback_argb,
+    insp_get_class_name,
+    is_ui_element, liquid_glass_brush, liquid_rim_brush, parse_init_data, prismatic_rim_brush,
+    resolve_handle_for_inspectable, ro_get_static, set_boxed_thickness_dp, set_brush_dp,
+    set_corner_radius_dp, set_solid_brush_dp, set_type_matched_brush_dp, solid_brush,
+    static_get_dp, vth_get_child, vth_get_children_count, vth_get_parent, wide_z,
+    xaml_reader_load, BstrGuard, HandleGuard, IDependencyObject2Vtbl, IDependencyObjectVtbl,
+    IDependencyPropertyChangedCallbackVtbl, IUnknownVtbl, IVisualTreeServiceCallback2Vtbl,
+    IVisualTreeServiceVtbl, IXamlDiagnosticsVtbl, MappingViewGuard, ParentChildRelation,
+    PropSnapshot, VisualElement, GLOBAL_SHUTDOWN, IID_IBORDER_STATICS, IID_ICONTROL_STATICS,
+    IID_IDEPENDENCY_OBJECT, IID_IDEPENDENCY_OBJECT2, IID_IDEPENDENCY_PROPERTY_CHANGED_CALLBACK,
+    IID_IDEPENDENCY_PROPERTY_STATICS, IID_IFRAMEWORK_ELEMENT_STATICS, IID_IGRID_STATICS2,
+    IID_IINSPECTABLE, IID_IPANEL_STATICS, IID_IUI_ELEMENT_STATICS, IID_IUNKNOWN,
+    IID_IVISUAL_TREE_HELPER_STATICS, IID_IVISUAL_TREE_SERVICE_CALLBACK,
+    IID_IVISUAL_TREE_SERVICE_CALLBACK2, OBJECT_COUNT,
+};
+
+const E_POINTER: HRESULT = HRESULT(-2147467261); // 0x80004003
+const E_NOINTERFACE: HRESULT = HRESULT(-2147467262); // 0x80004002
+
+pub(crate) const START_TAP_SHARED_MAGIC: u32 = 0x4C57_534D; // 'LWSM'
+pub(crate) const START_TAP_SHARED_VERSION: u32 = 14;
+
+const STYLE_CLEAR: u32 = 0;
+const STYLE_GLASS: u32 = 1;
+const STYLE_PRISM: u32 = 2;
+
+const SIZE_STANDARD: u32 = 1;
+const SIZE_WIDE: u32 = 2;
+
+const PROP_VISIBILITY: u8 = 1;
+const PROP_OPACITY: u8 = 2;
+const PROP_PANEL_BG: u8 = 3;
+const PROP_BORDER_BG: u8 = 4;
+const PROP_CTRL_BG: u8 = 5;
+
+#[repr(C)]
+pub(crate) struct StartTapSharedState {
+    pub(crate) magic: u32,
+    pub(crate) version: AtomicU32,
+    pub(crate) seq: AtomicU32,
+    pub(crate) enabled: AtomicU32,
+    pub(crate) style: AtomicU32,
+    pub(crate) opacity: AtomicU32,
+    pub(crate) corner_radius: AtomicU32,
+    pub(crate) size: AtomicU32,
+    pub(crate) hide_recommended: AtomicU32,
+    pub(crate) hide_all_apps: AtomicU32,
+    pub(crate) hide_search: AtomicU32,
+    pub(crate) hide_footer: AtomicU32,
+    pub(crate) shutdown: AtomicU32,
+    pub(crate) tap_attached: AtomicU32,
+    pub(crate) styled_surfaces: AtomicU32,
+    pub(crate) applied_seq: AtomicU32,
+    pub(crate) last_hr: AtomicI32,
+    pub(crate) runtime_pid: AtomicU32,
+    pub(crate) vtc_calls: AtomicU32,
+    pub(crate) vtc_apply_ok: AtomicU32,
+    pub(crate) diag_advise_hr: AtomicI32,
+    pub(crate) _reserved: [u32; 11],
+}
+const _: () = assert!(std::mem::size_of::<StartTapSharedState>() == 128);
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct SafeStartDims {
+    pub(crate) menu_w: f64,
+    pub(crate) frame_root_w: f64,
+    pub(crate) flex_frame_w: f64,
+    pub(crate) menu_h: f64,
+    pub(crate) frame_root_h: f64,
+    pub(crate) flex_frame_h: f64,
+}
+
+pub(crate) fn compute_safe_start_dims(
+    style: u32,
+    size: u32,
+    hide_search: bool,
+    hide_footer: bool,
+    host_avail: Option<(f64, f64)>,
+) -> SafeStartDims {
+    let is_prism = style == STYLE_PRISM;
+    let target_w: f64 = if is_prism {
+        match size {
+            SIZE_WIDE => 840.0,
+            SIZE_STANDARD => 740.0,
+            _ => 680.0,
+        }
+    } else {
+        match size {
+            SIZE_WIDE => 760.0,
+            SIZE_STANDARD => 640.0,
+            _ => 580.0,
+        }
+    };
+    let base_h: f64 = if is_prism {
+        match size {
+            SIZE_WIDE => 580.0,
+            SIZE_STANDARD => 520.0,
+            _ => {
+                if hide_search && hide_footer {
+                    415.0
+                } else {
+                    450.0
+                }
+            }
+        }
+    } else {
+        match size {
+            SIZE_WIDE => 580.0,
+            SIZE_STANDARD => 520.0,
+            _ => {
+                if hide_search && hide_footer {
+                    410.0
+                } else {
+                    435.0
+                }
+            }
+        }
+    };
+    let extra_h: f64 = if is_prism { 24.0 } else { 0.0 };
+    if let Some((avail_w, avail_h)) = host_avail {
+        if avail_w >= 320.0 && avail_h >= 240.0 {
+            let flex_frame_w = (target_w + 64.0).min(avail_w).max(320.0);
+            let frame_root_w = (target_w + 32.0).min(flex_frame_w);
+            let menu_w = target_w
+                .min((flex_frame_w - 16.0).max(320.0))
+                .min(frame_root_w);
+            let flex_frame_h = (base_h + 48.0 + extra_h).min(avail_h).max(240.0);
+            let frame_root_h = (base_h + 32.0 + extra_h).min(flex_frame_h);
+            let menu_h = base_h.min(frame_root_h);
+            return SafeStartDims {
+                menu_w,
+                frame_root_w,
+                flex_frame_w,
+                menu_h,
+                frame_root_h,
+                flex_frame_h,
+            };
+        }
+    }
+    SafeStartDims {
+        menu_w: target_w,
+        frame_root_w: target_w + 32.0,
+        flex_frame_w: target_w + 64.0,
+        menu_h: base_h,
+        frame_root_h: base_h + 32.0 + extra_h,
+        flex_frame_h: base_h + 48.0 + extra_h,
+    }
+}
+
+unsafe fn monitor_work_area_dips() -> Option<(f64, f64)> {
+    let mon = MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY);
+    if mon.0.is_null() {
+        return None;
+    }
+    let mut info = MONITORINFO {
+        cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+        ..Default::default()
+    };
+    if !GetMonitorInfoW(mon, &mut info).as_bool() {
+        return None;
+    }
+    let px_w = (info.rcWork.right - info.rcWork.left).max(0) as f64;
+    let px_h = (info.rcWork.bottom - info.rcWork.top).max(0) as f64;
+    if px_w <= 0.0 || px_h <= 0.0 {
+        return None;
+    }
+    type GetDpiForSystemFn = unsafe extern "system" fn() -> u32;
+    let dpi = GetModuleHandleW(windows::core::w!("user32.dll"))
+        .ok()
+        .and_then(|u32_mod| {
+            GetProcAddress(u32_mod, PCSTR(c"GetDpiForSystem".as_ptr().cast()))
+                .map(|p| std::mem::transmute::<usize, GetDpiForSystemFn>(p as usize)())
+        })
+        .filter(|&d| d >= 96)
+        .unwrap_or(96);
+    let scale = f64::from(dpi) / 96.0;
+    Some((px_w / scale, px_h / scale))
+}
+
+unsafe fn inspect_host_frame_context(
+    vth_statics: *mut c_void,
+    target_insp: *mut c_void,
+    target_do: *mut c_void,
+) -> (bool, Option<(f64, f64)>) {
+    let self_cls = insp_get_class_name(target_insp);
+    let mut saw_classic = self_cls.ends_with("StartSizingFrame");
+    let mut saw_blended = self_cls.ends_with("StartBlendedFlexFrame");
+    let mut root_avail: Option<(f64, f64)> = None;
+
+    if !vth_statics.is_null() && !target_do.is_null() {
+        let mut owned_cur: *mut c_void = std::ptr::null_mut();
+        let mut cur_do = target_do;
+        for _ in 0..16 {
+            let next = vth_get_parent(vth_statics, cur_do);
+            if !owned_cur.is_null() {
+                com_release(owned_cur);
+                owned_cur = std::ptr::null_mut();
+            }
+            if next.is_null() {
+                break;
+            }
+            let cls = insp_get_class_name(next);
+            if cls.ends_with("StartSizingFrame") {
+                saw_classic = true;
+            }
+            if cls.ends_with("StartBlendedFlexFrame") {
+                saw_blended = true;
+=== START_MENU.RS (lines 241-480) ===
+            }
+            if cls.ends_with("RootScrollViewer")
+                || cls.ends_with("ScrollContentPresenter")
+                || cls.ends_with("Window")
+            {
+                let (aw, ah) = fe_get_actual_size(next);
+                if aw >= 320.0 && ah >= 240.0 {
+                    root_avail = Some((aw, ah));
+                }
+            }
+            owned_cur = next;
+            cur_do = next;
+        }
+        if !owned_cur.is_null() {
+            com_release(owned_cur);
+        }
+    }
+
+    let is_classic = saw_classic && !saw_blended;
+    let host_avail = match (root_avail, monitor_work_area_dips()) {
+        (Some((rw, rh)), Some((mw, mh))) => {
+            Some((rw.min((mw - 16.0).max(320.0)), rh.min((mh - 16.0).max(240.0))))
+        }
+        (Some(r), None) => Some(r),
+        (None, Some((mw, mh))) => Some(((mw - 16.0).max(320.0), (mh - 16.0).max(240.0))),
+        (None, None) => None,
+    };
+    (is_classic, host_avail)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct StartApplySig {
+    active: bool,
+    style: u32,
+    opacity: u32,
+    corner_radius: u32,
+    size: u32,
+    hide_recommended: bool,
+    hide_all_apps: bool,
+    hide_search: bool,
+    hide_footer: bool,
+}
+
+impl StartApplySig {
+    fn from_cfg(active: bool, cfg: &StartConfigSnapshot) -> Self {
+        Self {
+            active,
+            style: cfg.style,
+            opacity: cfg.opacity,
+            corner_radius: cfg.corner_radius,
+            size: cfg.size,
+            hide_recommended: cfg.hide_recommended,
+            hide_all_apps: cfg.hide_all_apps,
+            hide_search: cfg.hide_search,
+            hide_footer: cfg.hide_footer,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Default)]
+struct StartConfigSnapshot {
+    seq: u32,
+    enabled: bool,
+    style: u32,
+    opacity: u32,
+    corner_radius: u32,
+    size: u32,
+    hide_recommended: bool,
+    hide_all_apps: bool,
+    hide_search: bool,
+    hide_footer: bool,
+    shutdown: bool,
+}
+
+impl StartConfigSnapshot {
+    fn from_shared(s: &StartTapSharedState) -> Self {
+        Self {
+            seq: s.seq.load(Ordering::Acquire),
+            enabled: s.enabled.load(Ordering::Acquire) != 0,
+            style: s.style.load(Ordering::Acquire),
+            opacity: s.opacity.load(Ordering::Acquire).min(100),
+            corner_radius: s.corner_radius.load(Ordering::Acquire).min(28),
+            size: s.size.load(Ordering::Acquire),
+            hide_recommended: s.hide_recommended.load(Ordering::Acquire) != 0,
+            hide_all_apps: s.hide_all_apps.load(Ordering::Acquire) != 0,
+            hide_search: s.hide_search.load(Ordering::Acquire) != 0,
+            hide_footer: s.hide_footer.load(Ordering::Acquire) != 0,
+            shutdown: s.shutdown.load(Ordering::Acquire) != 0,
+        }
+    }
+}
+
+static START_WAKE_EVENT: AtomicIsize = AtomicIsize::new(0);
+static START_WORKER_ACTIVE: AtomicBool = AtomicBool::new(false);
+static START_GENERATION: AtomicU32 = AtomicU32::new(0);
+static ACTIVE_START_CTX: OnceLock<Mutex<Option<Arc<StartTapContext>>>> = OnceLock::new();
+static START_DIAG_LOG_PATH: OnceLock<Option<PathBuf>> = OnceLock::new();
+static START_DIAG_LINES: AtomicU32 = AtomicU32::new(0);
+
+pub(crate) fn next_start_generation() -> u32 {
+    loop {
+        let g = START_GENERATION.fetch_add(1, Ordering::AcqRel).wrapping_add(1);
+        if g != 0 {
+            return g;
+        }
+    }
+}
+
+pub(crate) fn is_start_worker_active() -> bool {
+    START_WORKER_ACTIVE.load(Ordering::Acquire)
+}
+
+fn active_start_context() -> &'static Mutex<Option<Arc<StartTapContext>>> {
+    ACTIVE_START_CTX.get_or_init(|| Mutex::new(None))
+}
+
+pub(crate) fn wake_start_worker() {
+    let raw = START_WAKE_EVENT.load(Ordering::Acquire);
+    if raw != 0 {
+        unsafe {
+            let _ = SetEvent(HANDLE(raw as *mut c_void));
+        }
+    }
+}
+
+fn start_diag_path() -> Option<&'static PathBuf> {
+    START_DIAG_LOG_PATH
+        .get_or_init(|| {
+            std::env::var_os("LOCALAPPDATA")
+                .map(|base| PathBuf::from(base).join("WallpaperEngine1").join("start-tap-diag.log"))
+        })
+        .as_ref()
+}
+
+pub(crate) fn diag_start_log_reset() {
+    START_DIAG_LINES.store(0, Ordering::Release);
+    if let Some(p) = start_diag_path() {
+        if let Some(dir) = p.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let pid = std::process::id();
+        let line = format!("[pid={pid}] === WallpaperEngine1 StartMenu TAP log ===\n");
+        let _ = std::fs::write(p, line);
+    }
+}
+
+pub(crate) fn diag_start_log(msg: &str) {
+    let n = START_DIAG_LINES.fetch_add(1, Ordering::Relaxed);
+    if n >= 420 {
+        return;
+    }
+    if let Some(p) = start_diag_path() {
+        if let Ok(mut f) = OpenOptions::new().create(true).append(true).open(p) {
+            let tid = unsafe { GetCurrentThreadId() };
+            let _ = writeln!(f, "[tid={tid}] {msg}");
+        }
+    }
+}
+
+struct StartTapContext {
+    config: Mutex<StartConfigSnapshot>,
+    shutdown: AtomicBool,
+    diag_ptr: usize,
+    shared_addr: AtomicIsize,
+    styled_surfaces: AtomicU32,
+    last_hr: AtomicI32,
+    surface_keys: Mutex<HashSet<usize>>,
+    dispatcher_queues: Mutex<HashMap<u32, AgileReference<DispatcherQueue>>>,
+    core_dispatchers: Mutex<HashMap<u32, AgileReference<CoreDispatcher>>>,
+    registry: Arc<Mutex<StartTreeRegistry>>,
+    tree_dump_budget: AtomicU32,
+    header_dump_budget: AtomicU32,
+}
+
+impl StartTapContext {
+    fn snapshot(&self) -> StartConfigSnapshot {
+        *self.config.lock().unwrap()
+    }
+
+    fn set_config(&self, cfg: StartConfigSnapshot) {
+        *self.config.lock().unwrap() = cfg;
+    }
+
+    fn shared(&self) -> Option<&StartTapSharedState> {
+        let addr = self.shared_addr.load(Ordering::Acquire);
+        if addr == 0 {
+            None
+        } else {
+            unsafe { Some(&*(addr as *const StartTapSharedState)) }
+        }
+    }
+
+    fn inc_vtc_calls(&self) {
+        if let Some(s) = self.shared() {
+            s.vtc_calls.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
+    fn inc_vtc_apply_ok(&self) {
+        if let Some(s) = self.shared() {
+            s.vtc_apply_ok.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
+    fn set_surface_present(&self, key: usize, present: bool) -> u32 {
+        let mut keys = self.surface_keys.lock().unwrap();
+        if present {
+            keys.insert(key);
+        } else {
+            keys.remove(&key);
+        }
+        let count = keys.len() as u32;
+        self.styled_surfaces.store(count, Ordering::Release);
+        if let Some(s) = self.shared() {
+            s.styled_surfaces.store(count, Ordering::Release);
+        }
+        count
+    }
+
+    fn register_current_ui_dispatcher(&self, do_iface: *mut c_void) {
+        let tid = unsafe { GetCurrentThreadId() };
+        if let std::collections::hash_map::Entry::Vacant(entry) =
+            self.dispatcher_queues.lock().unwrap().entry(tid)
+        {
+            if let Ok(dq) = DispatcherQueue::GetForCurrentThread() {
+                if let Ok(agile) = AgileReference::new(&dq) {
+                    entry.insert(agile);
+                }
+            }
+        }
+        if !do_iface.is_null() && !self.core_dispatchers.lock().unwrap().contains_key(&tid) {
+            unsafe {
+                let do_vtbl = &**(do_iface as *const *const IDependencyObjectVtbl);
+                let mut disp_raw = std::ptr::null_mut();
+                if (do_vtbl.get_dispatcher)(do_iface, &mut disp_raw).is_ok()
+                    && !disp_raw.is_null()
+                {
+                    let cd = CoreDispatcher::from_raw(disp_raw);
+                    if let Ok(agile) = AgileReference::new(&cd) {
+                        self.core_dispatchers.lock().unwrap().insert(tid, agile);
+=== RENDER.RS COLOR USAGE COUNT ===
+365

@@ -1,0 +1,376 @@
+﻿=== WIN CARGO.TOML ===
+[package]
+name = "litewall-win"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+litewall-core = { workspace = true, features = ["windows-errors"] }
+windows-numerics = "0.3.1"
+windows = { workspace = true, features = [
+  "std",
+  "Win32_System_StationsAndDesktops",
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_Devices_Display",
+  "Win32_Graphics_Direct2D",
+  "Win32_Graphics_Direct2D_Common",
+  "Win32_Graphics_Direct3D",
+  "Win32_Graphics_Direct3D10",
+  "Win32_Graphics_Direct3D11",
+  "Win32_Graphics_DirectWrite",
+  "Win32_Graphics_Dxgi",
+  "Win32_Graphics_Dxgi_Common",
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Gdi",
+  "Win32_Graphics_Imaging",
+  "Win32_Media_Audio",
+  "Win32_Media_Audio_Endpoints",
+  "Win32_Media_MediaFoundation",
+  "Win32_NetworkManagement_IpHelper",
+  "Win32_NetworkManagement_Ndis",
+  "Win32_Networking_WinHttp",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_Storage_FileSystem",
+  "Win32_Storage_Packaging_Appx",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_Environment",
+  "Win32_System_Ole",
+  "Win32_System_IO",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Memory",
+  "Win32_System_Pipes",
+  "Win32_System_Power",
+  "Win32_System_ProcessStatus",
+  "Win32_System_Registry",
+  "Win32_System_RemoteDesktop",
+  "Win32_System_SystemInformation",
+  "Win32_System_SystemServices",
+  "Win32_System_TaskScheduler",
+  "Win32_System_Threading",
+  "Win32_System_Variant",
+  "Win32_UI_Accessibility",
+  "Win32_UI_Controls",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+  "Win32_UI_Shell_PropertiesSystem",
+  "Win32_UI_WindowsAndMessaging",
+  "Foundation",
+  "Foundation_Collections",
+  "Media_Control",
+  "Storage_Streams",
+] }
+
+[lints]
+workspace = true
+=== TAP FILES ===
+lib.rs
+start_menu.rs
+=== TAP START MENU ===
+
+crates\litewall-taskbar-tap\src\lib.rs:5://! - Clear (0): transparent or user-tinted full-width/floating bar
+crates\litewall-taskbar-tap\src\lib.rs:6://! - Pill (1): full-width floating rounded obsidian capsule
+crates\litewall-taskbar-tap\src\lib.rs:17:#![allow(non_snake_case, clippy::too_many_arguments)]
+crates\litewall-taskbar-tap\src\lib.rs:35:    CompositionEffectFactory, CompositionEffectSourceParameter, 
+CompositionGeometricClip,
+crates\litewall-taskbar-tap\src\lib.rs:750:        || t_low.contains("startmenu")
+crates\litewall-taskbar-tap\src\lib.rs:1226:    width: f32,
+crates\litewall-taskbar-tap\src\lib.rs:1268:        width: 0.0,
+crates\litewall-taskbar-tap\src\lib.rs:1273:    if hr.is_ok() && sz.width.is_finite() && sz.height.is_finite() {
+crates\litewall-taskbar-tap\src\lib.rs:1274:        Some((f64::from(sz.width), f64::from(sz.height)))
+crates\litewall-taskbar-tap\src\lib.rs:1453:    let max_width = (parent_w.floor() - f64::from(left_u)).max(0.0) as u32;
+crates\litewall-taskbar-tap\src\lib.rs:1454:    let width_u = (raw_right - f64::from(left_u)).ceil().max(0.0) as u32;
+crates\litewall-taskbar-tap\src\lib.rs:1455:    let width_clamped = width_u.min(max_width);
+crates\litewall-taskbar-tap\src\lib.rs:1456:    if width_clamped < 24 {
+crates\litewall-taskbar-tap\src\lib.rs:1459:    Some((left_u, width_clamped))
+crates\litewall-taskbar-tap\src\lib.rs:1656:        if let Some((left_u, width_u)) = 
+compute_clamped_island_rect(min_x, max_x, pad_x, parent_w)
+crates\litewall-taskbar-tap\src\lib.rs:1661:            rect_f = Some((left_u, width_u, raw_left, raw_w));
+crates\litewall-taskbar-tap\src\lib.rs:1980:    fe_width: *mut c_void,
+crates\litewall-taskbar-tap\src\lib.rs:2005:    auto_width_box: *mut c_void,
+crates\litewall-taskbar-tap\src\lib.rs:2018:    fe_width: *mut c_void,
+crates\litewall-taskbar-tap\src\lib.rs:2041:    auto_width_box: *mut c_void,
+crates\litewall-taskbar-tap\src\lib.rs:2054:            fe_width: self.fe_width,
+crates\litewall-taskbar-tap\src\lib.rs:2075:            auto_width_box: self.auto_width_box,
+crates\litewall-taskbar-tap\src\lib.rs:2107:        let fe_width = static_get_dp(fe_st, 10);
+crates\litewall-taskbar-tap\src\lib.rs:2172:        let auto_width_box = boxed_double(f64::NAN);
+crates\litewall-taskbar-tap\src\lib.rs:2197:                auto_width_box,
+crates\litewall-taskbar-tap\src\lib.rs:2213:            fe_width,
+crates\litewall-taskbar-tap\src\lib.rs:2235:            auto_width_box,
+crates\litewall-taskbar-tap\src\lib.rs:2252:                self.fe_width,
+crates\litewall-taskbar-tap\src\lib.rs:2274:                self.auto_width_box,
+crates\litewall-taskbar-tap\src\lib.rs:2396:    clip: CompositionGeometricClip,
+crates\litewall-taskbar-tap\src\lib.rs:2402:    last_width: f32,
+crates\litewall-taskbar-tap\src\lib.rs:2479:        let clip = compositor.CreateGeometricClipWithGeometry(&geom).ok()?;
+crates\litewall-taskbar-tap\src\lib.rs:2500:            clip,
+crates\litewall-taskbar-tap\src\lib.rs:2506:            last_width: 0.0,
+crates\litewall-taskbar-tap\src\lib.rs:2517:        width: f32,
+crates\litewall-taskbar-tap\src\lib.rs:2534:        let is_first = self.last_width < 1.0 || 
+self.last_rim_sig.is_none();
+crates\litewall-taskbar-tap\src\lib.rs:2555:            // Clip halves centered stroke thickness, so 2x gives exact 
+inner pixel thickness.
+crates\litewall-taskbar-tap\src\lib.rs:2566:                || self.geom.SetSize(Vector2::new(width, height)).is_err()
+crates\litewall-taskbar-tap\src\lib.rs:2567:                || self.geom.SetCornerRadius(Vector2::new(radius, 
+radius)).is_err()
+crates\litewall-taskbar-tap\src\lib.rs:2572:                if self.visual.SetClip(&self.clip).is_err() {
+crates\litewall-taskbar-tap\src\lib.rs:2577:                        let _ = 
+self.visual.SetClip(None::<&windows::UI::Composition::CompositionClip>);
+crates\litewall-taskbar-tap\src\lib.rs:2585:                + (self.last_width - width).abs()
+crates\litewall-taskbar-tap\src\lib.rs:2600:                    anim_sz.InsertKeyFrameWithEasingFunction(1.0, 
+Vector2::new(width, height), &easing)?;
+crates\litewall-taskbar-tap\src\lib.rs:2606:                    let _ = self.geom.SetSize(Vector2::new(width, height));
+crates\litewall-taskbar-tap\src\lib.rs:2610:                let _ = self.geom.SetCornerRadius(Vector2::new(radius, 
+radius));
+=== HUD POSITION ===
+> crates\litewall-win\src\taskbar_hud.rs:1://! Style-matched Left-Side Taskbar Telemetry HUD (`Clear`, `Pill`, 
+`Islands`, `Shelf`, `Prism`, `Normal`).
+> crates\litewall-win\src\taskbar_hud.rs:2://! Renders with software Direct2D (`D2D1_RENDER_TARGET_TYPE_SOFTWARE`) + 
+DirectWrite into a tiny
+  crates\litewall-win\src\taskbar_hud.rs:3://! 32bpp premultiplied DIB pushed via `UpdateLayeredWindow`. Uses ZERO GPU 
+3D engine, ZERO VRAM,
+  crates\litewall-win\src\taskbar_hud.rs:4://! ZERO timer wakeups / DIB memory when hidden or disabled, and ZERO 
+cross-process `SetParent`.
+  crates\litewall-win\src\taskbar_hud.rs:5:
+  crates\litewall-win\src\taskbar_hud.rs:19:use windows::core::PCWSTR;
+> crates\litewall-win\src\taskbar_hud.rs:20:use windows::Win32::Foundation::{COLORREF, HINSTANCE, HWND, LPARAM, 
+LRESULT, POINT, RECT, SIZE, WPARAM};
+> crates\litewall-win\src\taskbar_hud.rs:21:use windows::Win32::Graphics::Direct2D::Common::{
+  crates\litewall-win\src\taskbar_hud.rs:22:    D2D1_COLOR_F, D2D1_FIGURE_BEGIN_FILLED, D2D1_FIGURE_BEGIN_HOLLOW, 
+D2D1_FIGURE_END_CLOSED,
+> crates\litewall-win\src\taskbar_hud.rs:23:    D2D1_FIGURE_END_OPEN, D2D1_GRADIENT_STOP, D2D_RECT_F, D2D_SIZE_F,
+  crates\litewall-win\src\taskbar_hud.rs:24:};
+> crates\litewall-win\src\taskbar_hud.rs:25:use windows::Win32::Graphics::Direct2D::{
+  crates\litewall-win\src\taskbar_hud.rs:26:    ID2D1Brush, ID2D1DCRenderTarget, ID2D1Factory, 
+ID2D1LinearGradientBrush, ID2D1PathGeometry,
+  crates\litewall-win\src\taskbar_hud.rs:27:    ID2D1SolidColorBrush, ID2D1StrokeStyle, 
+D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1_ARC_SEGMENT,
+  crates\litewall-win\src\taskbar_hud.rs:28:    D2D1_ARC_SIZE_SMALL, D2D1_DRAW_TEXT_OPTIONS_CLIP, 
+D2D1_EXTEND_MODE_CLAMP, D2D1_GAMMA_2_2,
+> crates\litewall-win\src\taskbar_hud.rs:29:    D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES, D2D1_ROUNDED_RECT, 
+D2D1_SWEEP_DIRECTION_CLOCKWISE,
+  crates\litewall-win\src\taskbar_hud.rs:30:    D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE,
+  crates\litewall-win\src\taskbar_hud.rs:31:};
+> crates\litewall-win\src\taskbar_hud.rs:32:use windows::Win32::Graphics::DirectWrite::{
+  crates\litewall-win\src\taskbar_hud.rs:33:    IDWriteFactory, IDWriteTextFormat, DWRITE_FONT_STRETCH_NORMAL, 
+DWRITE_FONT_STYLE_NORMAL,
+  crates\litewall-win\src\taskbar_hud.rs:34:    DWRITE_FONT_WEIGHT_BOLD, DWRITE_FONT_WEIGHT_NORMAL, 
+DWRITE_FONT_WEIGHT_SEMI_BOLD,
+  crates\litewall-win\src\taskbar_hud.rs:35:    DWRITE_MEASURING_MODE_NATURAL, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, 
+DWRITE_TEXT_ALIGNMENT_CENTER,
+  crates\litewall-win\src\taskbar_hud.rs:46:use windows::Win32::UI::WindowsAndMessaging::{
+> crates\litewall-win\src\taskbar_hud.rs:47:    CreateWindowExW, DefWindowProcW, DestroyWindow, FindWindowExW, 
+GetWindow, GetWindowRect,
+  crates\litewall-win\src\taskbar_hud.rs:48:    RegisterClassExW, SetWindowPos, ShowWindow, UpdateLayeredWindow, 
+GW_HWNDPREV, HWND_TOPMOST,
+  crates\litewall-win\src\taskbar_hud.rs:49:    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_HIDE, 
+ULW_ALPHA, WM_NCHITTEST,
+  crates\litewall-win\src\taskbar_hud.rs:50:    WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, 
+WS_EX_TOPMOST,
+  crates\litewall-win\src\taskbar_hud.rs:90:    old_obj: HGDIOBJ,
+> crates\litewall-win\src\taskbar_hud.rs:91:    width: i32,
+  crates\litewall-win\src\taskbar_hud.rs:92:    height: i32,
+  crates\litewall-win\src\taskbar_hud.rs:93:}
+  crates\litewall-win\src\taskbar_hud.rs:94:
+  crates\litewall-win\src\taskbar_hud.rs:95:impl LayeredDib {
+> crates\litewall-win\src\taskbar_hud.rs:96:    fn new(width: i32, height: i32) -> Option<Self> {
+> crates\litewall-win\src\taskbar_hud.rs:97:        if width <= 0 || height <= 0 {
+  crates\litewall-win\src\taskbar_hud.rs:98:            return None;
+  crates\litewall-win\src\taskbar_hud.rs:99:        }
+  crates\litewall-win\src\taskbar_hud.rs:100:        let dc = unsafe { CreateCompatibleDC(None) };
+  crates\litewall-win\src\taskbar_hud.rs:106:                biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+> crates\litewall-win\src\taskbar_hud.rs:107:                biWidth: width,
+  crates\litewall-win\src\taskbar_hud.rs:108:                biHeight: -height,
+  crates\litewall-win\src\taskbar_hud.rs:109:                biPlanes: 1,
+  crates\litewall-win\src\taskbar_hud.rs:110:                biBitCount: 32,
+  crates\litewall-win\src\taskbar_hud.rs:135:            old_obj,
+> crates\litewall-win\src\taskbar_hud.rs:136:            width,
+  crates\litewall-win\src\taskbar_hud.rs:137:            height,
+  crates\litewall-win\src\taskbar_hud.rs:138:        })
+  crates\litewall-win\src\taskbar_hud.rs:139:    }
+  crates\litewall-win\src\taskbar_hud.rs:140:
+> crates\litewall-win\src\taskbar_hud.rs:141:    fn bounds_rect(&self) -> RECT {
+> crates\litewall-win\src\taskbar_hud.rs:142:        RECT {
+> crates\litewall-win\src\taskbar_hud.rs:143:            left: 0,
+  crates\litewall-win\src\taskbar_hud.rs:144:            top: 0,
+> crates\litewall-win\src\taskbar_hud.rs:145:            right: self.width,
+  crates\litewall-win\src\taskbar_hud.rs:146:            bottom: self.height,
+  crates\litewall-win\src\taskbar_hud.rs:147:        }
+  crates\litewall-win\src\taskbar_hud.rs:148:    }
+  crates\litewall-win\src\taskbar_hud.rs:247:
+> crates\litewall-win\src\taskbar_hud.rs:248:    fn measure_text_width(&mut self, text: &str, size: f32, weight: u8) 
+-> f32 {
+  crates\litewall-win\src\taskbar_hud.rs:249:        if text.is_empty() {
+  crates\litewall-win\src\taskbar_hud.rs:250:            return 0.0;
+  crates\litewall-win\src\taskbar_hud.rs:251:        }
+  crates\litewall-win\src\taskbar_hud.rs:266:        if unsafe { layout.GetMetrics(&mut metrics) }.is_ok() {
+> crates\litewall-win\src\taskbar_hud.rs:267:            metrics.widthIncludingTrailingWhitespace.max(0.0)
+  crates\litewall-win\src\taskbar_hud.rs:268:        } else {
+  crates\litewall-win\src\taskbar_hud.rs:269:            (text.chars().count() as f32) * size * 0.6
+  crates\litewall-win\src\taskbar_hud.rs:270:        }
+  crates\litewall-win\src\taskbar_hud.rs:279:        };
+> crates\litewall-win\src\taskbar_hud.rs:280:        let bounds = dib.bounds_rect();
+  crates\litewall-win\src\taskbar_hud.rs:281:        if unsafe { t.BindDC(dib.dc, &bounds) }.is_err() {
+  crates\litewall-win\src\taskbar_hud.rs:282:            self.release_surface_caches();
+  crates\litewall-win\src\taskbar_hud.rs:283:            crate::d2d_shared::invalidate_target();
+  crates\litewall-win\src\taskbar_hud.rs:347:        let props = D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES {
+> crates\litewall-win\src\taskbar_hud.rs:348:            startPoint: Vector2 { X: 0.0, Y: y0 },
+  crates\litewall-win\src\taskbar_hud.rs:349:            endPoint: Vector2 { X: 0.0, Y: y1 },
+  crates\litewall-win\src\taskbar_hud.rs:350:        };
+  crates\litewall-win\src\taskbar_hud.rs:351:        unsafe { t.CreateLinearGradientBrush(&props, None, &coll) }.ok()
+  crates\litewall-win\src\taskbar_hud.rs:353:
+> crates\litewall-win\src\taskbar_hud.rs:354:    fn fill_rounded_rect_grad(
+  crates\litewall-win\src\taskbar_hud.rs:355:        &self,
+  crates\litewall-win\src\taskbar_hud.rs:356:        x: f32,
+  crates\litewall-win\src\taskbar_hud.rs:357:        y: f32,
+  crates\litewall-win\src\taskbar_hud.rs:370:        unsafe {
+> crates\litewall-win\src\taskbar_hud.rs:371:            t.FillRoundedRectangle(
+> crates\litewall-win\src\taskbar_hud.rs:372:                &D2D1_ROUNDED_RECT {
+> crates\litewall-win\src\taskbar_hud.rs:373:                    rect: D2D_RECT_F {
+> crates\litewall-win\src\taskbar_hud.rs:374:                        left: x,
+  crates\litewall-win\src\taskbar_hud.rs:375:                        top: y,
+  crates\litewall-win\src\taskbar_hud.rs:376:                        right: x + w,
+  crates\litewall-win\src\taskbar_hud.rs:377:                        bottom: y + h,
+  crates\litewall-win\src\taskbar_hud.rs:387:    #[allow(clippy::too_many_arguments)]
+> crates\litewall-win\src\taskbar_hud.rs:388:    fn stroke_rounded_rect_grad(
+  crates\litewall-win\src\taskbar_hud.rs:389:        &self,
+  crates\litewall-win\src\taskbar_hud.rs:390:        x: f32,
+  crates\litewall-win\src\taskbar_hud.rs:391:        y: f32,
+  crates\litewall-win\src\taskbar_hud.rs:405:        unsafe {
+> crates\litewall-win\src\taskbar_hud.rs:406:            t.DrawRoundedRectangle(
+> crates\litewall-win\src\taskbar_hud.rs:407:                &D2D1_ROUNDED_RECT {
+> crates\litewall-win\src\taskbar_hud.rs:408:                    rect: D2D_RECT_F {
+> crates\litewall-win\src\taskbar_hud.rs:409:                        left: x,
+  crates\litewall-win\src\taskbar_hud.rs:410:                        top: y,
+  crates\litewall-win\src\taskbar_hud.rs:411:                        right: x + w,
+  crates\litewall-win\src\taskbar_hud.rs:412:                        bottom: y + h,
+  crates\litewall-win\src\taskbar_hud.rs:434:                size: D2D_SIZE_F {
+> crates\litewall-win\src\taskbar_hud.rs:435:                    width: r,
+  crates\litewall-win\src\taskbar_hud.rs:436:                    height: r,
+  crates\litewall-win\src\taskbar_hud.rs:437:                },
+  crates\litewall-win\src\taskbar_hud.rs:438:                rotationAngle: 0.0,
+> crates\litewall-win\src\taskbar_hud.rs:439:                sweepDirection: D2D1_SWEEP_DIRECTION_CLOCKWISE,
+  crates\litewall-win\src\taskbar_hud.rs:440:                arcSize: D2D1_ARC_SIZE_SMALL,
+  crates\litewall-win\src\taskbar_hud.rs:441:            });
+  crates\litewall-win\src\taskbar_hud.rs:442:            sink.AddLine(Vector2 {
+  crates\litewall-win\src\taskbar_hud.rs:451:                size: D2D_SIZE_F {
+> crates\litewall-win\src\taskbar_hud.rs:452:                    width: r,
+  crates\litewall-win\src\taskbar_hud.rs:453:                    height: r,
+  crates\litewall-win\src\taskbar_hud.rs:454:                },
+  crates\litewall-win\src\taskbar_hud.rs:455:                rotationAngle: 0.0,
+=== SHELL_ICONS EXTRACT ===
+  crates\litewall-win\src\shell_icons.rs:1://! Safe shell action resolution, real 48px icon extraction 
+(`SHGetImageList` +
+> crates\litewall-win\src\shell_icons.rs:2://! `SHGetFileInfoW`), premultiplied BGRA conversion, and bounded app 
+launching.
+  crates\litewall-win\src\shell_icons.rs:3:
+  crates\litewall-win\src\shell_icons.rs:4:use crate::imaging::Still;
+  crates\litewall-win\src\shell_icons.rs:5:use crate::strings::to_wide;
+  crates\litewall-win\src\shell_icons.rs:6:use litewall_core::radial::{validate_radial_target, RadialItem};
+  crates\litewall-win\src\shell_icons.rs:7:use litewall_core::Result;
+  crates\litewall-win\src\shell_icons.rs:8:use std::collections::HashMap;
+  crates\litewall-win\src\shell_icons.rs:9:use std::ffi::c_void;
+  crates\litewall-win\src\shell_icons.rs:10:use std::path::PathBuf;
+  crates\litewall-win\src\shell_icons.rs:11:use std::sync::Arc;
+  crates\litewall-win\src\shell_icons.rs:12:use windows::core::PCWSTR;
+  crates\litewall-win\src\shell_icons.rs:13:use windows::Win32::Foundation::HWND;
+  crates\litewall-win\src\shell_icons.rs:14:use windows::Win32::Graphics::Gdi::{
+  crates\litewall-win\src\shell_icons.rs:24:use windows::Win32::UI::Shell::{
+> crates\litewall-win\src\shell_icons.rs:25:    FOLDERID_ComputerFolder, SHGetFileInfoW, SHGetImageList, 
+SHGetKnownFolderIDList,
+  crates\litewall-win\src\shell_icons.rs:26:    ShellExecuteW, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON, SHGFI_PIDL, 
+SHGFI_SYSICONINDEX,
+  crates\litewall-win\src\shell_icons.rs:27:    SHGFI_USEFILEATTRIBUTES, SHIL_EXTRALARGE,
+  crates\litewall-win\src\shell_icons.rs:28:};
+  crates\litewall-win\src\shell_icons.rs:29:use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetIconInfo, 
+HICON, ICONINFO, SW_SHOWNORMAL};
+  crates\litewall-win\src\shell_icons.rs:30:
+  crates\litewall-win\src\shell_icons.rs:31:#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+  crates\litewall-win\src\shell_icons.rs:32:pub enum RadialLaunchOutcome {
+  crates\litewall-win\src\shell_icons.rs:33:    Launched,
+  crates\litewall-win\src\shell_icons.rs:34:    OpenUiRequested,
+  crates\litewall-win\src\shell_icons.rs:35:}
+  crates\litewall-win\src\shell_icons.rs:36:
+  crates\litewall-win\src\shell_icons.rs:37:fn system_root() -> String {
+  crates\litewall-win\src\shell_icons.rs:343:
+> crates\litewall-win\src\shell_icons.rs:344:pub fn extract_shell_icon(path: &str) -> Option<Still> {
+  crates\litewall-win\src\shell_icons.rs:345:    let wide = to_wide(path);
+  crates\litewall-win\src\shell_icons.rs:346:    let attrs = FILE_ATTRIBUTE_NORMAL;
+  crates\litewall-win\src\shell_icons.rs:347:    let use_attrs = if std::path::Path::new(path).exists() {
+  crates\litewall-win\src\shell_icons.rs:348:        windows::Win32::UI::Shell::SHGFI_FLAGS(0)
+  crates\litewall-win\src\shell_icons.rs:349:    } else {
+  crates\litewall-win\src\shell_icons.rs:350:        SHGFI_USEFILEATTRIBUTES
+  crates\litewall-win\src\shell_icons.rs:351:    };
+  crates\litewall-win\src\shell_icons.rs:352:
+  crates\litewall-win\src\shell_icons.rs:353:    // Prefer crisp 48x48 SHIL_EXTRALARGE from system image list.
+  crates\litewall-win\src\shell_icons.rs:354:    let mut shfi = SHFILEINFOW::default();
+  crates\litewall-win\src\shell_icons.rs:355:    let idx_ok = unsafe {
+> crates\litewall-win\src\shell_icons.rs:356:        SHGetFileInfoW(
+  crates\litewall-win\src\shell_icons.rs:357:            PCWSTR(wide.as_ptr()),
+  crates\litewall-win\src\shell_icons.rs:358:            attrs,
+  crates\litewall-win\src\shell_icons.rs:359:            Some(&mut shfi),
+  crates\litewall-win\src\shell_icons.rs:360:            std::mem::size_of::<SHFILEINFOW>() as u32,
+  crates\litewall-win\src\shell_icons.rs:361:            SHGFI_SYSICONINDEX | use_attrs,
+  crates\litewall-win\src\shell_icons.rs:362:        )
+  crates\litewall-win\src\shell_icons.rs:363:    };
+  crates\litewall-win\src\shell_icons.rs:364:    if idx_ok != 0 {
+  crates\litewall-win\src\shell_icons.rs:365:        if let Ok(list) = unsafe { 
+SHGetImageList::<IImageList>(SHIL_EXTRALARGE as i32) } {
+  crates\litewall-win\src\shell_icons.rs:366:            if let Ok(hicon) = unsafe { list.GetIcon(shfi.iIcon, 
+ILD_TRANSPARENT.0) } {
+  crates\litewall-win\src\shell_icons.rs:367:                let scoped = ScopedIcon(hicon);
+  crates\litewall-win\src\shell_icons.rs:368:                if let Some(still) = hicon_to_still(scoped.0) {
+  crates\litewall-win\src\shell_icons.rs:377:    let ok = unsafe {
+> crates\litewall-win\src\shell_icons.rs:378:        SHGetFileInfoW(
+  crates\litewall-win\src\shell_icons.rs:379:            PCWSTR(wide.as_ptr()),
+  crates\litewall-win\src\shell_icons.rs:380:            attrs,
+  crates\litewall-win\src\shell_icons.rs:381:            Some(&mut shfi),
+  crates\litewall-win\src\shell_icons.rs:382:            std::mem::size_of::<SHFILEINFOW>() as u32,
+  crates\litewall-win\src\shell_icons.rs:383:            SHGFI_ICON | SHGFI_LARGEICON | use_attrs,
+  crates\litewall-win\src\shell_icons.rs:384:        )
+  crates\litewall-win\src\shell_icons.rs:385:    };
+  crates\litewall-win\src\shell_icons.rs:386:    if ok != 0 && !shfi.hIcon.0.is_null() {
+  crates\litewall-win\src\shell_icons.rs:387:        let scoped = ScopedIcon(shfi.hIcon);
+  crates\litewall-win\src\shell_icons.rs:388:        return hicon_to_still(scoped.0);
+  crates\litewall-win\src\shell_icons.rs:389:    }
+  crates\litewall-win\src\shell_icons.rs:390:    None
+  crates\litewall-win\src\shell_icons.rs:398:    let idx_ok = unsafe {
+> crates\litewall-win\src\shell_icons.rs:399:        SHGetFileInfoW(
+  crates\litewall-win\src\shell_icons.rs:400:            PCWSTR(pidl as *const u16),
+  crates\litewall-win\src\shell_icons.rs:401:            FILE_ATTRIBUTE_NORMAL,
+  crates\litewall-win\src\shell_icons.rs:402:            Some(&mut shfi),
+  crates\litewall-win\src\shell_icons.rs:403:            std::mem::size_of::<SHFILEINFOW>() as u32,
+  crates\litewall-win\src\shell_icons.rs:404:            SHGFI_PIDL | SHGFI_SYSICONINDEX,
+  crates\litewall-win\src\shell_icons.rs:405:        )
+  crates\litewall-win\src\shell_icons.rs:406:    };
+  crates\litewall-win\src\shell_icons.rs:407:    if idx_ok != 0 {
+  crates\litewall-win\src\shell_icons.rs:408:        if let Ok(list) = unsafe { 
+SHGetImageList::<IImageList>(SHIL_EXTRALARGE as i32) } {
+  crates\litewall-win\src\shell_icons.rs:409:            if let Ok(hicon) = unsafe { list.GetIcon(shfi.iIcon, 
+ILD_TRANSPARENT.0) } {
+  crates\litewall-win\src\shell_icons.rs:410:                let scoped = ScopedIcon(hicon);
+  crates\litewall-win\src\shell_icons.rs:411:                if let Some(still) = hicon_to_still(scoped.0) {
+  crates\litewall-win\src\shell_icons.rs:419:    let ok = unsafe {
+> crates\litewall-win\src\shell_icons.rs:420:        SHGetFileInfoW(
+  crates\litewall-win\src\shell_icons.rs:421:            PCWSTR(pidl as *const u16),
+  crates\litewall-win\src\shell_icons.rs:422:            FILE_ATTRIBUTE_NORMAL,
+  crates\litewall-win\src\shell_icons.rs:423:            Some(&mut shfi),
+  crates\litewall-win\src\shell_icons.rs:424:            std::mem::size_of::<SHFILEINFOW>() as u32,
+  crates\litewall-win\src\shell_icons.rs:425:            SHGFI_PIDL | SHGFI_ICON | SHGFI_LARGEICON,
+  crates\litewall-win\src\shell_icons.rs:426:        )
+  crates\litewall-win\src\shell_icons.rs:427:    };
+  crates\litewall-win\src\shell_icons.rs:428:    if ok != 0 && !shfi.hIcon.0.is_null() {
+  crates\litewall-win\src\shell_icons.rs:429:        let scoped = ScopedIcon(shfi.hIcon);
+  crates\litewall-win\src\shell_icons.rs:430:        return hicon_to_still(scoped.0);
+  crates\litewall-win\src\shell_icons.rs:431:    }
+  crates\litewall-win\src\shell_icons.rs:432:    None
+
+

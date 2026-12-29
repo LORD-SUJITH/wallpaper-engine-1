@@ -1,0 +1,367 @@
+﻿=== 1. RUNTIME STATUS & LOGS ===
+PID=24112 WallpaperEngine1 CPU=32.4375
+PID=2996 WallpaperEngine1.Runtime CPU=427.53125
+{"ac_dc_source":0,"adaptive":{"adaptive_fps_cap":0,"allow_crossfade":true,"governor_level":0,"hud_min_refresh_ms":0,"last_cpu_pct":0,"max_swapchain_height":0,"max_swapchain_width":0,"media_eco_qos":false,"mode":"auto","partial_occlusion_pct":100,"render_scale_pct":100,"tier":"modern","tier_verified":false},"audio_muted":true,"audio_volume":50,"auto_switch_active_slot":"","battery_saver_active":false,"blocker":"static-fallback","blocker_text":"Showing the static wallpaper; the video could not start.","build":{"author":"Local Build","channel":"Release","commit":"d5444309d3e8a3daff3d7a049a87c8308e8a4e1b","copyright":"Personal Offline Build","repository":"","support_url":"","version":"1.0.0"},"configuration":{"active":false,"fit":"fill","monitor_mode":"per-monitor","path":"","poster":"","schema":1,"settings":{"audio":{"auto_mute_fullscreen":true,"auto_mute_other_audio":true,"muted":true,"volume":50},"behavior":{"covered":"pause","focus":"keep","fullscreen":"pause","hotkeys":false,"pause_apps":["code.exe","devenv.exe","obs64.exe"],"power":"reduce","transition_ms":500},"fps_cap":0,"speed":1,"visual":{"brightness":0,"contrast":0,"hue":0,"saturation":0,"sharpness":0}},"type":"none"},"control_protocol":3,"control_qos":{"api_failed":false,"applied":"EcoQoS","error":0,"requested":"EcoQoS","supported":true,"transitions":2},"coverage":{"desktop_covered_bit":512,"dirty":false,"enabled":false,"hooks_ok":true,"pending_work":0,"provisional_age_us":2000000,"reason":"","recurring_timer":false,"renewal_lead_us":50000,"scope":"aggregate counters; proof and masks are per output","state":"VISIBLE"},"data_directory":"C:\\Users\\lords\\AppData\\Local\\WallpaperEngine1","decoder_count":0,"elapsed_seconds":6140.202505,"eligible":false,"energy_saver_active":false,"error":"","executable":"C:\\Apps\\WallpaperEngine1\\WallpaperEngine1.Runtime.exe","foreground_app":"explorer.exe","fps_cap":0,"gates":0,"gdi_objects":71,"guarded_multimonitor_beta":true,"handle_count":765,"hibernated":false,"hibernated_count":0,"host_backend":"static","hotkeys":{"active":1,"bindings":{"mute_toggle":"Ctrl+Alt+M","next":"Ctrl+Alt+Right","pause_resume":"Ctrl+Alt+P","previous":"Ctrl+Alt+Left","radial_menu":"Ctrl+Alt+Space"},"mute_toggle":false,"next":false,"pause_resume":false,"previous":false,"radial_menu":true},"hotkeys_registered":0,"last_recovery_reason":"","lifetime_counters":{"decode_requests":0,"decoded_samples":0,"dropped_stale":0,"frame_demand":0,"late_frames":0,"loops":0,"presents":0},"limitations":"guarded beta: detected raised Progman or classic WorkerW, at most two unambiguous SDR outputs, <=4K pixel budget each, independent saved assignments; no cross-adapter surface sharing; physical multi-monitor qualification remains a release gate","memory_attribution":{"display_count":0,"notes":"Runtime process only; the UI is separate. Integrated-GPU decoder surfaces are system memory and can appear in private working set; discrete-GPU surfaces live in VRAM. Swapchain bytes are arithmetic.","process_counters":"see process_memory","swapchain_buffers":2,"swapchain_estimate_bytes":0},"monitor_mode":"per-monitor","notifications_sent":2,"output_limit":8,"outputs":[],"own_host_count":0,"paused_by_app_rule":false,"pid":2996,"process_memory":{"cpu_total_100ns":580468750,"gdi_objects":71,"handle_count":765,"page_fault_count":275752,"pagefile_usage_bytes":31301632,"peak_commit_bytes":35270656,"peak_working_set_bytes":76591104,"private_commit_bytes":31301632,"private_working_set_bytes":13553664,"quota_nonpaged_pool_bytes":41912,"quota_paged_pool_bytes":487800,"read_bytes":60822542,"user_objects":38,"working_set_bytes":35368960,"write_bytes":28624},"product":"Wallpaper Engine 1.0","qos_transitions":2,"radial":{"enabled":true,"floating_button":true,"hidden_fullscreen":false,"hidden_overlap":false,"hide_in_fullscreen":true,"hide_on_overlap":true,"hotkey":"Ctrl+Alt+Space","item_count":5,"last_launched":"","launches":0,"open":false,"trigger_hidden":false},"recovery_count":0,"resource_state":{"api":"QueryMemoryResourceNotification","auto_resume_pending":false,"avail_commit_mb":11649,"avail_phys_mb":6532,"kernel_low_memory":false,"low_memory":false,"memory_load_pct":59,"query_ok":true,"transitions":0},"restoring":false,"retiring_host_count":0,"schema":1,"shipping_single_monitor_guard":false,"start_menu":{"diag_advise_hr":0,"enabled":true,"host_pid":20384,"size":"standard","status_note":"Active Â· Prism (40%) Â· Standard","style":"prism","styled_surfaces":4,"tap_last_hr":0,"tap_status":"attached","vtc_apply_ok":2,"vtc_calls":1180,"windows_build":26300},"startup":{"active_assignment_loaded_us":null,"boot_clock_source":"monotonic fallback","boot_monotonic_us":{"active_assignment_loaded_us":null,"config_load_started_us":null,"decoder_ready_us":null,"device_ready_us":null,"first_decoded_sample_us":null,"first_successful_present_us":null,"host_ready_us":null,"media_foundation_ready_us":null,"output_mapping_started_us":null,"process_start_us":0,"runtime_entry_us":1,"shell_detected_us":null,"topology_ready_us":null},"config_load_started_us":null,"decoder_ready_us":null,"device_ready_us":null,"explorer_created_utc_filetime":null,"first_decoded_sample_us":null,"first_successful_present_us":null,"host_ready_us":null,"media_foundation_ready_us":null,"output_mapping_started_us":null,"phase":"Starting","process_created_utc_filetime":"134423405896337406","process_start_us":0,"runtime_entry_us":1,"runtime_entry_utc_filetime":"134423405896337406","scope":"first occurrence since process creation; monotonic microseconds; boot clock anchored at runtime entry","shell_detected_us":null,"topology_ready_us":null,"user_logon_source":"WTS session LogonTime; not Task Scheduler dispatch","user_logon_utc_filetime":"134422450151356088"},"state":"desktop-tools","taskbar":{"bg_fill_count":1,"brush_mode_used":1,"diag_advise_hr":0,"effective_style":"prism","enabled":true,"monitor_count":1,"status_note":"Active Â· Prism (0%) (Windows 11)","tap_last_hr":0,"tap_status":"attached","vtc_apply_ok":41,"vtc_bg_names":2,"vtc_calls":16470,"vtc_frames":1,"windows_build":26300},"taskbar_hud":{"cpu_ghz":0,"cpu_pct":0,"enabled":false,"gpu_pct":0,"net_down_bps":0,"net_up_bps":0,"ram_pct":0,"redraw_count":0,"sample_us":0,"ssd_active_pct":0,"ssd_bps":0,"status_note":"Taskbar stats off","style":"normal","visible_monitors":0},"topology":{"backend":"unsupported","classification":"","defview":0,"height":0,"host_parent":"0","monitor_count":0,"progman":0,"qualified":false,"reason":"","sdr":false,"shell_birth_100ns":"0","shell_pending":false,"shell_pid":0,"wallpaper_window":"0","width":0,"windows_build":0},"tray":{"owner":"runtime","registered":true,"registrations":1},"unresolved_outputs":[],"user_objects":38,"version":"1.0.0","video":{},"widgets":{"audio_reactive_active":false,"enabled":true,"media_active":false,"redraw_count":96,"visible_count":4},"windows_build":26300}
+
+
+--- start-tap-diag.log (12/21/2026 20:59:49) ---
+[tid=736] VTC add handle=2305812315976 parent=2305812323592 type=Windows.UI.Xaml.Controls.Grid name=ScrollDownHitTarget matched=None
+[tid=736] VTC add handle=2307150868792 parent=2307142359432 type=Windows.UI.Xaml.Controls.Grid name=Root matched=None
+[tid=736] VTC add handle=2307148619000 parent=2305826533360 type=Windows.UI.Xaml.Controls.Grid name= matched=None
+[tid=736] VTC add handle=2307150147816 parent=2307148489768 type=Windows.UI.Xaml.Controls.ScrollViewer name=ScrollViewer matched=None
+[tid=11140] Start AdviseVisualTreeChange hr=0x00000000
+[tid=11140] Start watching runtime_pid=2996 handle_ok=true
+[tid=736] Apply MainSurface style=2 opacity=40 brush_mode=1 hr=0x00000000
+[tid=736] Apply MainSurface style=2 opacity=40 brush_mode=1 hr=0x00000000
+[tid=736] HeaderWalk d=9 Windows.UI.Xaml.Controls.Grid#TopLevelHeader parent=Windows.UI.Xaml.Controls.ContentPresenter#
+[tid=736] HeaderWalk d=10 Windows.UI.Xaml.Controls.Grid#PinnedListHeaderGrid parent=Windows.UI.Xaml.Controls.Grid#TopLevelHeader
+[tid=736] HeaderWalk d=10 Windows.UI.Xaml.Controls.Grid#ShowMorePinnedGrid parent=Windows.UI.Xaml.Controls.Grid#TopLevelHeader
+[tid=736] HeaderWalk d=10 StartMenu.PinnedList#StartMenuPinnedList parent=Windows.UI.Xaml.Controls.Grid#TopLevelHeader
+[tid=736] HeaderWalk d=10 Windows.UI.Xaml.Controls.Grid#TopLevelSuggestionsRoot parent=Windows.UI.Xaml.Controls.Grid#TopLevelHeader
+[tid=736] HeaderWalk d=10 Windows.UI.Xaml.Controls.Grid#AllListHeading parent=Windows.UI.Xaml.Controls.Grid#TopLevelHeader
+[tid=736] HeaderWalk d=11 Windows.UI.Xaml.Controls.TextBlock#PinnedListHeaderText parent=Windows.UI.Xaml.Controls.Grid#PinnedListHeaderGrid
+[tid=736] HeaderWalk d=11 Windows.UI.Xaml.Controls.Button# parent=Windows.UI.Xaml.Controls.Grid#ShowMorePinnedGrid
+[tid=736] HeaderWalk d=11 Windows.UI.Xaml.Controls.Grid#Root parent=StartMenu.PinnedList#StartMenuPinnedList
+[tid=736] HeaderWalk d=11 Windows.UI.Xaml.Controls.Grid#TopLevelSuggestionsListHeader parent=Windows.UI.Xaml.Controls.Grid#TopLevelSuggestionsRoot
+[tid=736] HeaderWalk d=11 Windows.UI.Xaml.Controls.Grid#TopLevelSuggestionsContainerParent parent=Windows.UI.Xaml.Controls.Grid#TopLevelSuggestionsRoot
+[tid=736] HeaderWalk d=11 Windows.UI.Xaml.Controls.Grid#ShowMoreSuggestions parent=Windows.UI.Xaml.Controls.Grid#TopLevelSuggestionsRoot
+[tid=736] HeaderWalk d=11 Windows.UI.Xaml.Controls.TextBlock#AllListHeadingText parent=Windows.UI.Xaml.Controls.Grid#AllListHeading
+[tid=736] HeaderWalk d=11 Microsoft.UI.Xaml.Controls.DropDownButton#ViewSelectionButton parent=Windows.UI.Xaml.Controls.Grid#AllListHeading
+[tid=736] HeaderWalk d=12 Windows.UI.Xaml.Controls.Grid# parent=Windows.UI.Xaml.Controls.Button#
+[tid=736] HeaderWalk d=12 Windows.UI.Xaml.Controls.GridView#PinnedList parent=Windows.UI.Xaml.Controls.Grid#Root
+[tid=736] HeaderWalk d=12 Windows.UI.Xaml.Controls.TextBlock#TopLevelSuggestionsListHeaderText parent=Windows.UI.Xaml.Controls.Grid#TopLevelSuggestionsListHeader
+[tid=736] HeaderWalk d=12 Windows.UI.Xaml.Controls.Grid#TopLevelSuggestionsContainer parent=Windows.UI.Xaml.Controls.Grid#TopLevelSuggestionsContainerParent
+[tid=736] HeaderWalk d=12 Windows.UI.Xaml.Controls.Button#ShowMoreSuggestionsButton parent=Windows.UI.Xaml.Controls.Grid#ShowMoreSuggestions
+[tid=736] HeaderWalk d=12 Windows.UI.Xaml.Controls.Grid#RootGrid parent=Microsoft.UI.Xaml.Controls.DropDownButton#ViewSelectionButton
+[tid=736] HeaderWalk d=13 Windows.UI.Xaml.Controls.Border#BackgroundBorder parent=Windows.UI.Xaml.Controls.Grid#
+[tid=736] HeaderWalk d=13 Windows.UI.Xaml.Controls.ContentPresenter#ContentPresenter parent=Windows.UI.Xaml.Controls.Grid#
+[tid=736] HeaderWalk d=13 Windows.UI.Xaml.Controls.Border# parent=Windows.UI.Xaml.Controls.GridView#PinnedList
+[tid=736] HeaderWalk d=13 Windows.UI.Xaml.Controls.Border#TopLevelSuggestionsBackground parent=Windows.UI.Xaml.Controls.Grid#TopLevelSuggestionsContainer
+[tid=736] HeaderWalk d=13 StartMenu.RecommendedReactNativeViewControl# parent=Windows.UI.Xaml.Controls.Grid#TopLevelSuggestionsContainer
+[tid=736] HeaderWalk d=13 Windows.UI.Xaml.Controls.Grid# parent=Windows.UI.Xaml.Controls.Button#ShowMoreSuggestionsButton
+[tid=736] HeaderWalk d=13 Windows.UI.Xaml.Controls.ContentPresenter#ContentPresenter parent=Windows.UI.Xaml.Controls.Grid#RootGrid
+[tid=736] HeaderWalk d=13 Microsoft.UI.Xaml.Controls.AnimatedIcon#ChevronIcon parent=Windows.UI.Xaml.Controls.Grid#RootGrid
+[tid=736] HeaderWalk d=14 Windows.UI.Xaml.Controls.StackPanel# parent=Windows.UI.Xaml.Controls.ContentPresenter#ContentPresenter
+[tid=736] HeaderWalk d=14 Windows.UI.Xaml.Controls.ScrollViewer#ScrollViewer parent=Windows.UI.Xaml.Controls.Border#
+[tid=736] HeaderWalk d=14 Windows.UI.Xaml.Controls.ContentPresenter# parent=StartMenu.RecommendedReactNativeViewControl#
+[tid=736] HeaderWalk d=14 Windows.UI.Xaml.Controls.Border#BackgroundBorder parent=Windows.UI.Xaml.Controls.Grid#
+
+--- tap-diag.log (12/21/2026 20:48:59) ---
+[13680:8140] VTC Add handle=958749064 parent=547681608 idx=0 children=0 type='Windows.UI.Xaml.Controls.ScrollContentPresenter' name='ScrollContentPresenter'
+[13680:8140] VTC Add handle=961876712 parent=884057208 idx=0 children=0 type='Windows.UI.Xaml.Controls.Primitives.ScrollBar' name='VerticalScrollBar'
+[13680:8140] VTC Add handle=961888392 parent=884058888 idx=0 children=0 type='Windows.UI.Xaml.Controls.Primitives.ScrollBar' name='HorizontalScrollBar'
+[13680:8140] Rejected live RootGrid handle=965888168: WindowsInternal.ComposableShell.Experiences.Switcher.VirtualDesktopThumbnailButton#ThumbnailButtonElement
+[13680:8140] VTC Add handle=647754104 parent=965890968 idx=0 children=0 type='Windows.UI.Xaml.Controls.Canvas' name='BackgroundThumbnailCanvas'
+[13680:8140] Rejected live RootGrid handle=965894888: WindowsInternal.ComposableShell.Experiences.Switcher.VirtualDesktopThumbnailButton#ThumbnailButtonElement
+[13680:8140] VTC Add handle=351802904 parent=830760904 idx=0 children=0 type='Windows.UI.Xaml.Controls.ScrollViewer' name='ScrollViewer'
+[13680:8140] VTC Add handle=549922328 parent=965906648 idx=0 children=0 type='Windows.UI.Xaml.Controls.ScrollContentPresenter' name='ScrollContentPresenter'
+[13680:8140] VTC Add handle=961881384 parent=965901048 idx=0 children=0 type='Windows.UI.Xaml.Controls.Primitives.ScrollBar' name='VerticalScrollBar'
+[13680:8140] VTC Add handle=961880216 parent=965908888 idx=0 children=0 type='Windows.UI.Xaml.Controls.Primitives.ScrollBar' name='HorizontalScrollBar'
+[13680:8140] VTC Add handle=935560968 parent=832154568 idx=0 children=0 type='Windows.UI.Xaml.Controls.Border' name='BackgroundBorder'
+[13680:8140] Rejected live TrayInnerBg handle=935560968: Windows.UI.Xaml.Controls.Grid#Root <- WindowsInternal.ComposableShell.Experiences.Switcher.SwitchItemListViewItem#
+[13680:8140] VTC Add handle=935561464 parent=832156248 idx=0 children=0 type='Windows.UI.Xaml.Controls.Border' name='BackgroundBorder'
+[13680:8140] Rejected live TrayInnerBg handle=935561464: Windows.UI.Xaml.Controls.Grid#TitleGrid <- Windows.UI.Xaml.Controls.Grid#RootGrid <- WindowsInternal.ComposableShell.Experiences.Switcher.SwitchItemElement#
+[13680:8140] Rejected live RootGrid handle=832155688: WindowsInternal.ComposableShell.Experiences.Switcher.SwitchItemElement#
+[13680:8140] Rejected live RootGrid handle=832150648: WindowsInternal.ComposableShell.Experiences.Switcher.SwitchItemThumbnailButton#ThumbnailHost
+[13680:8140] VTC Add handle=935561960 parent=832151208 idx=0 children=0 type='Windows.UI.Xaml.Controls.Border' name='BackgroundBorder'
+[13680:8140] Rejected live TrayInnerBg handle=935561960: Windows.UI.Xaml.Controls.Grid#Root <- WindowsInternal.ComposableShell.Experiences.Switcher.SwitchItemListViewItem#
+[13680:8140] VTC Add handle=935550552 parent=832159048 idx=0 children=0 type='Windows.UI.Xaml.Controls.Border' name='BackgroundBorder'
+[13680:8140] Rejected live TrayInnerBg handle=935550552: Windows.UI.Xaml.Controls.Grid#TitleGrid <- Windows.UI.Xaml.Controls.Grid#RootGrid <- WindowsInternal.ComposableShell.Experiences.Switcher.SwitchItemElement#
+[13680:8140] Rejected live RootGrid handle=832158488: WindowsInternal.ComposableShell.Experiences.Switcher.SwitchItemElement#
+[13680:8140] Rejected live RootGrid handle=832160728: WindowsInternal.ComposableShell.Experiences.Switcher.SwitchItemThumbnailButton#ThumbnailHost
+[13680:8140] VTC Add handle=935549064 parent=832162408 idx=0 children=0 type='Windows.UI.Xaml.Controls.Border' name='BackgroundBorder'
+[13680:8140] Rejected live TrayInnerBg handle=935549064: Windows.UI.Xaml.Controls.Grid#Root <- WindowsInternal.ComposableShell.Experiences.Switcher.SwitchItemListViewItem#
+[13680:8140] VTC Add handle=935545592 parent=832147288 idx=0 children=0 type='Windows.UI.Xaml.Controls.Border' name='BackgroundBorder'
+[13680:8140] Rejected live TrayInnerBg handle=935545592: Windows.UI.Xaml.Controls.Grid#TitleGrid <- Windows.UI.Xaml.Controls.Grid#RootGrid <- WindowsInternal.ComposableShell.Experiences.Switcher.SwitchItemElement#
+[13680:8140] Rejected live RootGrid handle=832162968: WindowsInternal.ComposableShell.Experiences.Switcher.SwitchItemElement#
+[13680:8140] Rejected live RootGrid handle=832148408: WindowsInternal.ComposableShell.Experiences.Switcher.SwitchItemThumbnailButton#ThumbnailHost
+[13680:8140] VTC Add handle=935551048 parent=832167448 idx=0 children=0 type='Windows.UI.Xaml.Controls.Border' name='BackgroundBorder'
+[13680:8140] Rejected live TrayInnerBg handle=935551048: Windows.UI.Xaml.Controls.Grid#Root <- WindowsInternal.ComposableShell.Experiences.Switcher.SwitchItemListViewItem#
+[13680:8140] VTC Add handle=935549560 parent=832169688 idx=0 children=0 type='Windows.UI.Xaml.Controls.Border' name='BackgroundBorder'
+[13680:8140] Rejected live TrayInnerBg handle=935549560: Windows.UI.Xaml.Controls.Grid#TitleGrid <- Windows.UI.Xaml.Controls.Grid#RootGrid <- WindowsInternal.ComposableShell.Experiences.Switcher.SwitchItemElement#
+[13680:8140] Rejected live RootGrid handle=832168568: WindowsInternal.ComposableShell.Experiences.Switcher.SwitchItemElement#
+[13680:8140] Rejected live RootGrid handle=832121528: WindowsInternal.ComposableShell.Experiences.Switcher.SwitchItemThumbnailButton#ThumbnailHost
+[13680:8140] VTC Add handle=935562456 parent=832107528 idx=0 children=0 type='Windows.UI.Xaml.Controls.Border' name='BackgroundBorder'
+[13680:8140] Rejected live TrayInnerBg handle=935562456: Windows.UI.Xaml.Controls.Grid#Root <- WindowsInternal.ComposableShell.Experiences.Switcher.SwitchItemListViewItem#
+[13680:8140] VTC Add handle=935546088 parent=832116488 idx=0 children=0 type='Windows.UI.Xaml.Controls.Border' name='BackgroundBorder'
+[13680:8140] Rejected live TrayInnerBg handle=935546088: Windows.UI.Xaml.Controls.Grid#TitleGrid <- Windows.UI.Xaml.Controls.Grid#RootGrid <- WindowsInternal.ComposableShell.Experiences.Switcher.SwitchItemElement#
+[13680:8140] Rejected live RootGrid handle=832113128: WindowsInternal.ComposableShell.Experiences.Switcher.SwitchItemElement#
+[13680:8140] VTC Add handle=935562952 parent=832117048 idx=0 children=0 type='Windows.UI.Xaml.Controls.Border' name='BackgroundBorder'
+
+=== 2. APP.RS: run_job 'apply' BRANCH ===
+                }
+            }
+            "apply" | "apply-playlist" => {
+                let metadata = &context.metadata;
+                if metadata.is_object() {
+                    let facts = fileio::file_facts(Path::new(&context.path))?;
+                    if number(metadata, "bytes") != facts.size as f64
+                        || text(metadata, "revision", "") != facts.modified.to_string()
+                    {
+                        return Err(Error::new("Video changed; choose it again before applying"));
+                    }
+                }
+                let kind = media_jobs::media_kind_for_path(Path::new(&context.path));
+                let mut target_path = context.path.clone();
+                let mut target_poster = context.poster.clone();
+                let mut new_prepared_preview: Option<Json> = None;
+                let mut reused_prepared = false;
+                if kind == "video" && context.auto_optimize {
+                    let (mon_w, mon_h, adapter, mon_hz, target_mon) =
+                        resolve_analysis_display(context);
+                    if let Ok(plan) = media_jobs::optimization_plan(
+                        Path::new(&context.path),
+                        mon_w,
+                        mon_h,
+                        "efficient",
+                        adapter,
+                        mon_hz,
+                        &context.fit,
+                        target_mon,
+                        context.outputs_len(),
+                    ) {
+                        result.plan = plan.clone();
+                        if plan.bool_field("conversion_useful") == Some(true)
+                            && plan.bool_field("target_device_supported") == Some(true)
+                        {
+                            if !context.existing_prepared_path.is_empty()
+                                && Path::new(&context.existing_prepared_path).is_file()
+                            {
+                                target_path = context.existing_prepared_path.clone();
+                                if !context.existing_prepared_poster.is_empty() {
+                                    target_poster = context.existing_prepared_poster.clone();
+                                }
+                                reused_prepared = true;
+                            } else {
+                                let prepared = directory.join("Prepared");
+                                if std::fs::create_dir_all(&prepared).is_ok() {
+                                    let stem = Path::new(&context.path)
+                                        .file_stem()
+                                        .map(|value| value.to_string_lossy().to_string())
+                                        .unwrap_or_default();
+                                    let copy_path =
+                                        prepared.join(format!("{stem}-lite-{}.mp4", guid_string()));
+                                    let poster_path = prepared.join(format!("{}.png", guid_string()));
+                                    let window_value = window;
+                                    match media_jobs::optimize_copy_with_lock(
+                                        Path::new(&context.path),
+                                        &copy_path,
+                                        &plan,
+                                        |percent| unsafe {
+                                            let _ = PostMessageW(
+                                                Some(HWND(window_value as *mut core::ffi::c_void)),
+                                                PROGRESS_MESSAGE,
+                                                WPARAM(serial as usize),
+                                                LPARAM(percent as isize),
+                                            );
+                                        },
+                                        &context.cancellation,
+                                        false,
+                                    ) {
+                                        Ok(_) => {
+                                            if let Ok(mut preview) =
+                                                media_jobs::make_preview(&copy_path, &poster_path)
+                                            {
+                                                preview.set("original_path", context.path.clone());
+                                                preview.set("optimizer_preset", "efficient");
+                                                target_path =
+                                                    copy_path.to_string_lossy().to_string();
+                                                target_poster =
+                                                    poster_path.to_string_lossy().to_string();
+                                                new_prepared_preview = Some(preview);
+                                            } else {
+                                                let _ = std::fs::remove_file(&copy_path);
+                                                let _ = std::fs::remove_file(&poster_path);
+                                            }
+                                        }
+                                        Err(_) => {
+                                            let _ = std::fs::remove_file(&copy_path);
+                                            if context.cancellation.load(Ordering::Relaxed) {
+                                                return Err(Error::new("Cancelled"));
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                let (cli_flag, ipc_verb) = match kind {
+                    "gif" => ("--set-gif", "set-gif"),
+                    "image" => ("--set-image", "set-image"),
+                    _ => ("--set-video", "set-video"),
+                };
+                let current = status_value(identity);
+                let apply_outcome: Result<()> = if text(&current, "state", "not-running")
+                    == "not-running"
+                {
+                    let engine = runtime_executable()?;
+                    let settings_file = directory.join("launch-settings.json");
+                    fileio::write_json(&settings_file, &context.settings.json())?;
+                    let mut command = std::process::Command::new(&engine);
+                    command
+                        .arg(cli_flag)
+                        .arg(&target_path)
+                        .arg("--fit")
+                        .arg(&context.fit)
+                        .arg("--monitor-mode")
+                        .arg(&context.monitor_mode);
+                    if kind != "image" && !target_poster.is_empty() {
+                        command.arg("--poster").arg(&target_poster);
+                    }
+                    if !context.output.is_empty() {
+                        command.arg("--output").arg(&context.output);
+                    }
+                    if !context.identity.is_empty() {
+                        command.arg("--identity").arg(&context.identity);
+                    }
+                    if context.fix_fit {
+                        command.arg("--fix-fit");
+                    }
+                    command.arg("--settings-file").arg(&settings_file);
+                    use std::os::windows::process::CommandExt;
+                    command
+                        .creation_flags(0x08000000)
+                        .spawn()
+                        .map_err(|error| {
+                            Error::new(format!("Launch Wallpaper Engine 1.0 runtime: {error}"))
+                        })?;
+                    for _ in 0..400 {
+                        std::thread::sleep(Duration::from_millis(10));
+                        let current = status_value(identity);
+                        if text(&current, "state", "not-running") != "not-running" {
+                            break;
+                        }
+                    }
+                    let current = status_value(identity);
+                    if text(&current, "product", "") != "Wallpaper Engine 1.0" {
+                        return Err(Error::new("Packaged runtime did not become ready"));
+                    }
+                    for _ in 0..200 {
+                        let polled = status_value(identity);
+                        if text(&polled, "state", "not-running") != "video-starting" {
+
+=== 3. CONTROLLER.RS: IPC 'apply' & start_domain ===
+
+--- fn start_domain ---
+
+    fn start_domain(&mut self) -> Result<()> {
+        self.start_domain_with_options(None, true)
+    }
+
+    fn start_domain_with_options(
+        &mut self,
+        pre_probed: Option<Topology>,
+        restore_untargeted: bool,
+    ) -> Result<()> {
+        self.stop_domain();
+        if self.policy.has(policy::RESOURCE_PRESSURE) {
+            self.enter_resource_fallback("system low-memory state; static poster required");
+            self.attach_tray();
+            self.sync_hotkeys();
+            return Ok(());
+        }
+        self.assignment_epoch += 1;
+        self.topology_id += 1;
+        self.topology = match pre_probed {
+            Some(topology) => topology,
+            None => inspect_topology(true),
+        };
+        startup_trace().mark(Stage::Mapping);
+        if !self.topology.qualified() || self.topology.outputs.is_empty() {
+            let reason = Self::host_fallback_reason(
+                self.topology.qualified(),
+                self.topology.outputs.is_empty(),
+                &self.topology.reason,
+            );
+            self.fallback_internal(&reason);
+            self.attach_tray();
+            self.sync_hotkeys();
+            let _ = self.schedule_fast_host_recovery("Waiting for desktop host", &reason);
+            return Ok(());
+        }
+        let outputs_snapshot = self.topology.outputs.clone();
+        if heal_config_assignments(&mut self.config, &outputs_snapshot) {
+            self.persist_config();
+        }
+        if restore_untargeted {
+            let _ = wallpaper::restore_managed_wallpapers(
+                &self.config.output,
+                self.config.output.is_empty(),
+            );
+        }
+        let resolved = resolve_outputs(&self.config, &self.topology.outputs);
+        self.unresolved_outputs = resolved.unresolved.clone();
+        let global = self.global_mask();
+        let mut dynamic = 0usize;
+        let mut failures = Vec::new();
+        for mapping in self.topology.outputs.clone().into_iter().take(8) {
+            let assignment = if self.config.monitor_mode == "per-monitor" {
+                resolved.concrete.assignment(&mapping.monitor)
+            } else {
+                OutputAssignment {
+                    monitor: mapping.monitor.clone(),
+                    path: self.config.path.clone(),
+                    poster: self.config.poster.clone(),
+                    fit: self.config.fit.clone(),
+                    playlist: String::new(),
+                    identity: mapping.stable_identity.clone(),
+                    settings: self.config.settings.clone(),
+                    playlist_index: 0,
+                }
+            };
+            let id = if let Some(id) = self.output_ids.get(&mapping.monitor) {
+                *id
+            } else {
+                self.next_output_id += 1;
+                self.output_ids
+                    .insert(mapping.monitor.clone(), self.next_output_id);
+                self.next_output_id
+            };
+            self.next_incarnation += 1;
+            self.next_host += 1;
+            let generations = Generations {
+                shell: self.topology.birth,
+                host: self.next_host,
+                graphics: 1,
+                media: self.assignment_epoch,
+            };
+            let incarnation = self.next_incarnation;
+            let mut record = OutputRecord::new(
+                OutputIdentity { id, incarnation },
+                generations,
+                global | INVALID_HOST,
+                Certificate::default(),
+            );
+            record.topology_generation = self.topology_id;
+            let media = Arc::new(record);
+            let proof = Token {
+                output: incarnation,
+                shell: generations.shell,
+                host: generations.host,
+                session: self.session_generation,
+                event: 1,
+                output_id: id,
+                topology: self.topology_id,
+            };
+            media.admission.scope(proof);
+            let mut target = Target {
+                mapping: mapping.clone(),
+                assignment: assignment.clone(),
+                media: media.clone(),
+                host: DesktopHost::default(),
+                classifier: CoverageClassifier::new()?,
+                certificate: Certificate::default(),
+                coalescer: Coalescer::default(),
+                local_mask: 0,
+                dynamic: false,
+                ready: false,
+                poster_verified: false,
+                poster_error: String::new(),
+                proof,
+                topology_id: self.topology_id,
+                notified_mask: u32::MAX,
+                released: false,
+            };
+            match self.poster_for(&mapping, &assignment) {
+                Ok(()) => target.poster_verified = true,

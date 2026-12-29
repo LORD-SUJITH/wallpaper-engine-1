@@ -1,0 +1,433 @@
+﻿=== 1. LIVE PROCESSES & PIPES ===
+PID=12580 Name=WallpaperEngine1.Runtime.exe Cmd="C:\Apps\WallpaperEngine1\WallpaperEngine1.Runtime.exe" --autostart
+PID=18096 Name=WallpaperEngine1.exe Cmd="C:\Apps\WallpaperEngine1\WallpaperEngine1.exe" 
+PID=18096 WallpaperEngine1 CPU=11.41s Start=12/21/2026 23:11:13
+PID=12580 WallpaperEngine1.Runtime CPU=172.61s Start=12/21/2026 23:10:41
+Pipes: \\.\pipe\QuietWall-S-1-5-21-3578131012-636116011-2709956897-1001-1
+
+=== 2. LIVE CONFIG & STATUS JSON ===
+
+--- config.json ---
+Updated: 12/21/2026 23:06:17
+{"active":true,"fit":"fill","monitor_mode":"per-monitor","path":"C:\\Users\\lords\\Downloads\\6c25730cdf4e29e4f2f06f523d274eca_720w.mp4","poster":"C:\\Users\\lords\\OneDrive\\Pictures\\WallpaperEngine1\\poster-{9B3C0897-7A51-4D3C-8935-AE43BB55E77C}.png","schema":1,"settings":{"audio":{"auto_mute_fullscreen":true,"auto_mute_other_audio":true,"muted":true,"volume":50},"behavior":{"adaptive_mode":"eco","covered":"pause","focus":"keep","fullscreen":"release","hotkeys":true,"pause_apps":["code.exe","devenv.exe","obs64.exe"],"power":"pause","transition_ms":500},"fps_cap":0,"speed":1,"visual":{"brightness":-3,"contrast":0,"hue":0,"saturation":0,"sharpness":0}},"type":"video"}
+
+
+--- last-status.json ---
+Updated: 12/21/2026 23:10:48
+{"ac_dc_source":0,"adaptive":{"adaptive_fps_cap":30,"allow_crossfade":false,"governor_level":0,"hud_min_refresh_ms":5000,"last_cpu_pct":0,"max_swapchain_height":1080,"max_swapchain_width":1920,"media_eco_qos":true,"mode":"eco","partial_occlusion_pct":85,"render_scale_pct":85,"tier":"modern","tier_verified":true},"audio_muted":true,"audio_volume":50,"auto_switch_active_slot":"","battery_saver_active":false,"build":{"author":"Local Build","channel":"Release","commit":"d5444309d3e8a3daff3d7a049a87c8308e8a4e1b","copyright":"Personal Offline Build","repository":"","support_url":"","version":"1.0.0"},"configuration":{"active":true,"fit":"fill","monitor_mode":"per-monitor","path":"C:\\Users\\lords\\Downloads\\6c25730cdf4e29e4f2f06f523d274eca_720w.mp4","poster":"C:\\Users\\lords\\OneDrive\\Pictures\\WallpaperEngine1\\poster-{9B3C0897-7A51-4D3C-8935-AE43BB55E77C}.png","schema":1,"settings":{"audio":{"auto_mute_fullscreen":true,"auto_mute_other_audio":true,"muted":true,"volume":50},"behavior":{"adaptive_mode":"eco","covered":"pause","focus":"keep","fullscreen":"release","hotkeys":true,"pause_apps":["code.exe","devenv.exe","obs64.exe"],"power":"pause","transition_ms":500},"fps_cap":0,"speed":1,"visual":{"brightness":-3,"contrast":0,"hue":0,"saturation":0,"sharpness":0}},"type":"video"},"control_protocol":3,"control_qos":{"api_failed":false,"applied":"HighQoS","error":0,"requested":"HighQoS","supported":true,"transitions":1},"coverage":{"desktop_covered_bit":512,"dirty":true,"enabled":true,"hooks_ok":true,"pending_work":0,"provisional_age_us":2000000,"reason":"","recurring_timer":false,"renewal_lead_us":50000,"scope":"aggregate counters; proof and masks are per output","state":"UNKNOWN"},"data_directory":"C:\\Users\\lords\\AppData\\Local\\WallpaperEngine1","decoder_count":1,"elapsed_seconds":6.7940202,"eligible":true,"energy_saver_active":false,"error":"","executable":"C:\\Apps\\WallpaperEngine1\\WallpaperEngine1.Runtime.exe","foreground_app":"","fps_cap":0,"gates":0,"gdi_objects":75,"guarded_multimonitor_beta":true,"handle_count":836,"hibernated":false,"hibernated_count":0,"host_backend":"raised-progman","hotkeys":{"active":5,"bindings":{"mute_toggle":"Ctrl+Alt+M","next":"Ctrl+Alt+Right","pause_resume":"Ctrl+Alt+P","previous":"Ctrl+Alt+Left","radial_menu":"Ctrl+Alt+Space"},"mute_toggle":true,"next":true,"pause_resume":true,"previous":true,"radial_menu":true},"hotkeys_registered":4,"last_recovery_reason":"display topology changed","lifetime_counters":{"decode_requests":51,"decoded_samples":51,"dropped_stale":0,"frame_demand":50,"late_frames":0,"loops":0,"presents":50},"limitations":"guarded beta: detected raised Progman or classic WorkerW, at most two unambiguous SDR outputs, <=4K pixel budget each, independent saved assignments; no cross-adapter surface sharing; physical multi-monitor qualification remains a release gate","memory_attribution":{"adapter_domain_count":1,"display_count":1,"format":{"adapter_name":"Intel(R) Graphics","codec":"H.264","color_poli... [truncated]
+
+--- library.json ---
+MISSING
+
+--- ui-state.json ---
+MISSING
+
+=== 3. WORKSPACE CHECK & TESTS ===
+--- cargo check --workspace --all-targets ---
+cargo :     Checking litewall-core v1.0.0 (C:\dev\wallpaper-engine-1\crates\litewall-core)
+At line:28 char:5
++     cargo check --workspace --all-targets 2>&1
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (    Checking li...\litewall-core):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    Checking litewall-win v1.0.0 (C:\dev\wallpaper-engine-1\crates\litewall-win)
+    Checking litewall-taskbar-tap v1.0.0 (C:\dev\wallpaper-engine-1\crates\litewall-taskbar-tap)
+warning: unused import: `crate::taskbar::monitor_has_fullscreen`
+  --> crates\litewall-win\src\widgets.rs:14:5
+   |
+14 | use crate::taskbar::monitor_has_fullscreen;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `MONITOR_DEFAULTTOPRIMARY`
+  --> crates\litewall-win\src\widgets.rs:45:44
+   |
+45 |     MONITORINFO, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTOPRIMARY,
+   |                                            ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `windows::Win32::System::Threading::GetCurrentProcessId`
+  --> crates\litewall-win\src\widgets.rs:49:5
+   |
+49 | use windows::Win32::System::Threading::GetCurrentProcessId;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `SW_HIDE`
+  --> crates\litewall-win\src\widgets.rs:59:35
+   |
+59 |     SWP_NOZORDER, SWP_SHOWWINDOW, SW_HIDE, ULW_ALPHA, WA_INACTIVE, WM_ACTIVATE, WM_CAPTURECHANGED,
+   |                                   ^^^^^^^
+
+warning: function `draw_optical_prism_effects` is never used
+   --> crates\litewall-win\src\search_hub.rs:389:15
+    |
+389 | pub(crate) fn draw_optical_prism_effects(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `fmt_rate` is never used
+   --> crates\litewall-win\src\smart_hud.rs:141:4
+    |
+141 | fn fmt_rate(bps: u64) -> String {
+    |    ^^^^^^^^
+
+warning: function `arm_widget_z_recheck` is never used
+    --> crates\litewall-win\src\widgets.rs:2241:4
+     |
+2241 | fn arm_widget_z_recheck(duration_ms: u64) {
+     |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: `litewall-win` (lib) generated 7 warnings (run `cargo fix --lib -p litewall-win` to apply 4 suggestions)
+    Checking litewall-media v1.0.0 (C:\dev\wallpaper-engine-1\crates\litewall-media)
+    Checking litewall-runtime v1.0.0 (C:\dev\wallpaper-engine-1\crates\litewall-runtime)
+    Checking litewall-ui v1.0.0 (C:\dev\wallpaper-engine-1\crates\litewall-ui)
+warning: unused import: `SocialLinks`
+ --> crates\litewall-ui\src\layout.rs:3:27
+  |
+3 | use crate::social_links::{SocialLinks, WallpaperSources};
+  |                           ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `UiPalette` is never constructed
+  --> crates\litewall-ui\src\render.rs:30:8
+   |
+30 | struct UiPalette {
+   |        ^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `mix_rgb` is never used
+  --> crates\litewall-ui\src\render.rs:48:4
+   |
+48 | fn mix_rgb(base: u32, tint: u32, k: f32) -> u32 {
+   |    ^^^^^^^
+
+warning: function `ui_pal` is never used
+  --> crates\litewall-ui\src\render.rs:57:4
+   |
+57 | fn ui_pal() -> UiPalette {
+   |    ^^^^^^
+
+warning: function `coffee_icon` is never used
+   --> crates\litewall-ui\src\render.rs:997:4
+    |
+997 | fn coffee_icon(c: &mut Canvas, x: f32, y: f32, color: u32) {
+    |    ^^^^^^^^^^^
+
+warning: function `support_pill` is never used
+    --> crates\litewall-ui\src\render.rs:1005:8
+     |
+1005 | pub fn support_pill(c: &mut Canvas, r: Rect, v: &Component) {
+     |        ^^^^^^^^^^^^
+
+warning: `litewall-ui` (bin "WallpaperEngine1") generated 6 warnings (1 duplicate)
+warning: `litewall-win` (lib test) generated 7 warnings (7 duplicates)
+warning: `litewall-ui` (bin "WallpaperEngine1" test) generated 6 warnings (5 duplicates) (run `cargo fix --bin 
+"WallpaperEngine1" -p litewall-ui --tests` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.64s
+
+--- cargo test --workspace ---
+cargo :    Compiling windows v0.62.2
+At line:30 char:5
++     cargo test --workspace 2>&1
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (   Compiling windows v0.62.2:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   Compiling litewall-win v1.0.0 (C:\dev\wallpaper-engine-1\crates\litewall-win)
+warning: unused import: `crate::taskbar::monitor_has_fullscreen`
+  --> crates\litewall-win\src\widgets.rs:14:5
+   |
+14 | use crate::taskbar::monitor_has_fullscreen;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `MONITOR_DEFAULTTOPRIMARY`
+  --> crates\litewall-win\src\widgets.rs:45:44
+   |
+45 |     MONITORINFO, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTOPRIMARY,
+   |                                            ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `windows::Win32::System::Threading::GetCurrentProcessId`
+  --> crates\litewall-win\src\widgets.rs:49:5
+   |
+49 | use windows::Win32::System::Threading::GetCurrentProcessId;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `SW_HIDE`
+  --> crates\litewall-win\src\widgets.rs:59:35
+   |
+59 |     SWP_NOZORDER, SWP_SHOWWINDOW, SW_HIDE, ULW_ALPHA, WA_INACTIVE, WM_ACTIVATE, WM_CAPTURECHANGED,
+   |                                   ^^^^^^^
+
+warning: function `draw_optical_prism_effects` is never used
+   --> crates\litewall-win\src\search_hub.rs:389:15
+    |
+389 | pub(crate) fn draw_optical_prism_effects(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `fmt_rate` is never used
+   --> crates\litewall-win\src\smart_hud.rs:141:4
+    |
+141 | fn fmt_rate(bps: u64) -> String {
+    |    ^^^^^^^^
+
+warning: function `arm_widget_z_recheck` is never used
+    --> crates\litewall-win\src\widgets.rs:2241:4
+     |
+2241 | fn arm_widget_z_recheck(duration_ms: u64) {
+     |    ^^^^^^^^^^^^^^^^^^^^
+
+   Compiling litewall-media v1.0.0 (C:\dev\wallpaper-engine-1\crates\litewall-media)
+warning: `litewall-win` (lib) generated 7 warnings (run `cargo fix --lib -p litewall-win` to apply 4 suggestions)
+   Compiling litewall-taskbar-tap v1.0.0 (C:\dev\wallpaper-engine-1\crates\litewall-taskbar-tap)
+   Compiling litewall-runtime v1.0.0 (C:\dev\wallpaper-engine-1\crates\litewall-runtime)
+   Compiling litewall-ui v1.0.0 (C:\dev\wallpaper-engine-1\crates\litewall-ui)
+warning: unused import: `SocialLinks`
+ --> crates\litewall-ui\src\layout.rs:3:27
+  |
+3 | use crate::social_links::{SocialLinks, WallpaperSources};
+  |                           ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `UiPalette` is never constructed
+  --> crates\litewall-ui\src\render.rs:30:8
+   |
+30 | struct UiPalette {
+   |        ^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `mix_rgb` is never used
+  --> crates\litewall-ui\src\render.rs:48:4
+   |
+48 | fn mix_rgb(base: u32, tint: u32, k: f32) -> u32 {
+   |    ^^^^^^^
+
+warning: function `ui_pal` is never used
+  --> crates\litewall-ui\src\render.rs:57:4
+   |
+57 | fn ui_pal() -> UiPalette {
+   |    ^^^^^^
+
+warning: function `coffee_icon` is never used
+   --> crates\litewall-ui\src\render.rs:997:4
+    |
+997 | fn coffee_icon(c: &mut Canvas, x: f32, y: f32, color: u32) {
+    |    ^^^^^^^^^^^
+
+warning: function `support_pill` is never used
+    --> crates\litewall-ui\src\render.rs:1005:8
+     |
+1005 | pub fn support_pill(c: &mut Canvas, r: Rect, v: &Component) {
+     |        ^^^^^^^^^^^^
+
+warning: `litewall-ui` (bin "WallpaperEngine1" test) generated 6 warnings (run `cargo fix --bin "WallpaperEngine1" -p 
+litewall-ui --tests` to apply 1 suggestion)
+warning: `litewall-win` (lib test) generated 7 warnings (7 duplicates)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 00s
+     Running unittests src\lib.rs 
+(target\debug\build\litewall-core/a7e3a182d3a89ef9\out\litewall_core-a7e3a182d3a89ef9.exe)
+
+running 30 tests
+test adaptive::tests::classify_hardware_separates_modern_igpu_standard_and_legacy ... ok
+test host::tests::choose_host_backend_allows_classic_workerw_under_raised_progman_without_direct_icons ... ok
+test output_policy::tests::app_rule_sets_app_rule_gate_independently_of_fullscreen ... ok
+test radial::tests::polar_hit_test_sectors_and_dead_zone ... ok
+test radial::tests::spring_converges_and_angle_wraps_shortest_arc ... ok
+test radial::tests::trigger_binding_parses_keyboard_and_mouse_safely ... ok
+test config::tests::taskbar_and_radial_commands_roundtrip_payload ... ok
+test adaptive::tests::helpers_handle_fps_caps_partial_coverage_and_preunlock_prime ... ok
+test radial::tests::radial_settings_roundtrip_and_security_validation ... ok
+test taskbar::tests::accent_abgr_packs_clear_opacity_and_opaque ... ok
+test start_menu::tests::start_menu_settings_roundtrip_and_validation ... ok
+test adaptive::tests::compute_adaptive_profile_respects_tiers_modes_and_governor ... ok
+test adaptive::tests::governor_escalates_on_sustained_load_or_drops_and_recovers_with_hysteresis ... ok
+test taskbar::tests::taskbar_tint_argb_packs_clear_opacity_and_opaque ... ok
+test taskbar::tests::effective_style_supports_themes_and_ignores_start_menu ... ok
+test taskbar::tests::taskbar_settings_roundtrip_and_validation ... ok
+test taskbar_hud::tests::build_hud_cells_respects_toggles_and_units ... ok
+test taskbar_hud::tests::byte_and_bit_rate_formatters_cover_all_scales ... ok
+test taskbar_hud::tests::unavailable_sensors_render_safely ... ok
+test taskbar_hud::tests::settings_parse_roundtrip_and_normalization ... ok
+test updates::tests::semver_parsing_and_ordering ... ok
+test updates::tests::update_state_json_round_trip ... ok
+test widgets::tests::default_widgets_settings_are_empty_and_disabled ... ok
+test widgets::tests::catalog_contains_all_31_selected_widgets ... ok
+test widgets::tests::math_eval_world_tz_and_dots_work ... ok
+test widgets::tests::month_calendar_grid_handles_leap_feb_and_dec_2026 ... ok
+test widgets::tests::snap_position_stays_inside_work_area ... ok
+test widgets::tests::settings_json_roundtrip_and_starter_pack ... ok
+test widgets::tests::word_clock_highlights_accurate_phrases ... ok
+test updates::tests::cloudflare_and_github_manifests_parse_safely ... FAILED
+
+failures:
+
+---- updates::tests::cloudflare_and_github_manifests_parse_safely stdout ----
+
+thread 'updates::tests::cloudflare_and_github_manifests_parse_safely' (15468) panicked at crates\litewall-core\src\updates.rs:379:9:
+assertion `left == right` failed
+  left: "Wallpaper Engine 1.0 3.0.0"
+ right: "Adaptive CPU Engine, Glass Taskbar, 31 Widgets & Smooth Crossfade!"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    updates::tests::cloudflare_and_github_manifests_parse_safely
+
+test result: FAILED. 29 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p litewall-core --lib`
+
+=== 4. APP.RS: LIBRARY REMOVE, RESTORE & STATUS ===
+
+--- app.rs:9678 ("restore"\s*=>|"stop"\s*=>) ---
+                    result.reply = current;
+                }
+            }
+            "pause" | "resume" | "restore" | "stop" => {
+                let current = status_value(identity);
+                if text(&current, "state", "not-running") != "not-running" {
+                    let mut command = Command::default();
+                    command.verb = action.into();
+                    let reply = send_command(identity, &command)?;
+                    if reply.bool_field("ok") == Some(false) {
+                        return Err(Error::new(text(&reply, "error", "Runtime command failed")));
+                    }
+                    if action == "restore" || action == "stop" {
+                        for _ in 0..60 {
+                            if !litewall_win::ipc::pipe_present(identity) {
+                                break;
+                            }
+                            std::thread::sleep(Duration::from_millis(25));
+                        }
+                    }
+                    result.reply = status_value(identity);
+                } else {
+                    result.reply = current;
+                }
+            }
+            "playlist" | "next" | "previous" => {
+                let current = status_value(identity);
+                if text(&current, "state", "not-running") != "not-running" {
+                    let mut command = Command::default();
+                    command.verb = action.into();
+                    command.output = context.output.clone();
+                    command.identity = context.identity.clone();
+                    if action == "playlist" {
+                        command.playlist = context.playlist_id.clone();
+                    }
+                    let reply = send_command(identity, &command)?;
+                    if reply.bool_field("ok") == Some(false) {
+                        return Err(Error::new(text(&reply, "error", "Runtime command failed")));
+                    }
+                    result.reply = status_value(identity);
+                } else {
+                    return Err(Error::new("Apply a wallpaper before starting a playlist"));
+                }
+            }
+            "analyze" => {
+                let (width, height, adapter, refresh, target_monitor) =
+
+--- app.rs:8872 (static wallpaper) ---
+        let mut title = if self.running {
+            "Starting wallpaper".to_string()
+        } else {
+            "Stopped Â· static wallpaper".to_string()
+        };
+        let mut details = String::new();
+        self.playback_active = false;
+        let mut selected_status = false;
+        if self.running {
+            if let Some(outputs) = status.get("outputs").and_then(Json::as_array) {
+                let total = outputs.len();
+                for row in outputs {
+                    let mask = number(row, "gates") as u32;
+                    let value = output_status(row, mask, flag(status, "restoring"));
+                    let selected = selected_output_row_in(row, &self.selected_output, total);
+                    if selected {
+                        self.playback_active |= value == "Playing" || value == "Reducing activity";
+                        if !selected_status || value != "Playing" {
+                            title = value.to_string();
+                            selected_status = true;
+                        }
+                    }
+                    if !details.is_empty() {
+                        details.push('\n');
+                    }
+                    details.push_str(&format!("Display Â· {}", value));
+                    if !flag(row, "dynamic") && !text(row, "fallback_reason", "").is_empty() {
+                        details.push_str(&format!(" Â· {}", text(row, "fallback_reason", "")));
+                    }
+                    if value != "Playing"
+                        && value != "Reducing activity"
+                        && !text(row, "blocker_text", "").is_empty()
+                        && selected
+                    {
+                        details = text(row, "blocker_text", "");
+                    }
+                }
+            }
+            if !selected_status {
+                if !text(status, "blocker_text", "").is_empty() {
+                    details = text(status, "blocker_text", "");
+                } else if !text(status, "error", "").is_empty() {
+                    details = text(status, "error", "");
+                }
+                title = if state == "waiting-desktop" {
+                    "Waiting for desktop".into()
+
+--- app.rs:8965 (static wallpaper) ---
+                    .into();
+            } else {
+                details =
+                    "Previous static wallpaper restored. Changes made in Windows were preserved."
+                        .into();
+            }
+        }
+        if !self.selection_error.is_empty() {
+            title = "Error".into();
+            details = self.selection_error.clone();
+        }
+        if let Some(tb) = status.get("taskbar") {
+            let note = text(tb, "status_note", "");
+            let tap = text(tb, "tap_status", "");
+            self.taskbar_status_text = if !self.taskbar.enabled {
+                "Default Windows taskbar".into()
+            } else if !note.is_empty() {
+                note
+            } else if !tap.is_empty() {
+                tap
+            } else {
+                "Custom taskbar active".into()
+            };
+        } else {
+            self.taskbar_status_text = if self.taskbar.enabled {
+                "Custom taskbar active".into()
+            } else {
+                "Default Windows taskbar".into()
+            };
+        }
+        if let Some(sm) = status.get("start_menu") {
+            let note = text(sm, "status_note", "");
+            let tap = text(sm, "tap_status", "");
+            self.start_menu_status_text = if !self.start_menu.enabled {
+                "Default Windows Start Menu".into()
+            } else if !note.is_empty() {
+                note
+            } else if !tap.is_empty() {
+                tap
+            } else {
+                "Custom Start Menu active".into()
+            };
+        } else {
+            self.start_menu_status_text = if self.start_menu.enabled {
+                "Custom Start Menu active".into()
+            } else {

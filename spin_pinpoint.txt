@@ -1,0 +1,350 @@
+﻿=== 1. CONFIG.JSON & SPINNING THREADS ===
+config.json LastWriteTime=12/20/2026 13:18:16
+{"active":false,"fit":"fill","monitor_mode":"per-monitor","path":"","poster":"","schema":1,"settings":{"audio":{"auto_mute_fullscreen":true,"auto_mute_other_audio":true,"muted":true,"volume":50},"behavior":{"covered":"pause","focus":"keep","fullscreen":"pause","hotkeys":false,"pause_apps":["code.exe","devenv.exe","obs64.exe"],"power":"reduce","transition_ms":500},"fps_cap":0,"speed":1,"visual":{"brightness":0,"contrast":0,"hue":0,"saturation":0,"sharpness":0}},"type":"none"}
+
+
+--- Threads for WallpaperEngine1.Runtime (PID=2996) ---
+TID=16024 State=Running Wait= CPU=581.86s Start=12/21/2026 20:59:49
+TID=13548 State=Wait Wait=UserRequest CPU=1s Start=12/21/2026 22:45:53
+TID=17752 State=Wait Wait=EventPairLow CPU=0.8s Start=12/21/2026 22:41:38
+TID=19056 State=Wait Wait=EventPairLow CPU=0.75s Start=12/21/2026 22:41:35
+TID=27352 State=Wait Wait=EventPairLow CPU=0.59s Start=12/21/2026 22:41:28
+TID=8488 State=Wait Wait=EventPairLow CPU=0.56s Start=12/21/2026 22:41:34
+
+=== 2. CONTROLLER.RS: ensure_topology_outputs & execute_inner ===
+
+    fn ensure_topology_outputs(&self) -> Vec<OutputMapping> {
+        if !self.topology.outputs.is_empty() {
+            self.topology.outputs.clone()
+        } else {
+            inspect_topology(false).outputs
+        }
+    }
+
+    fn resolve_command_target(
+        &self,
+        outputs: &[OutputMapping],
+        output: &str,
+        identity: &str,
+    ) -> (String, String) {
+        if output.is_empty() {
+            return (String::new(), String::new());
+        }
+        let sole = output == PRIMARY_TARGET;
+        if let Some(mapping) = resolve_target(output, identity, outputs, sole) {
+            return (mapping.monitor.clone(), mapping.stable_identity.clone());
+        }
+        if output == PRIMARY_TARGET {
+            if let Some(target) = self
+                .targets
+                .iter()
+                .find(|t| t.mapping.primary)
+                .or_else(|| (self.targets.len() == 1).then(|| &self.targets[0]))
+            {
+                return (
+                    target.mapping.monitor.clone(),
+                    target.mapping.stable_identity.clone(),
+                );
+            }
+        }
+        (output.to_string(), identity.to_string())
+    }
+
+    fn heal_current_config(&mut self, outputs: &[OutputMapping]) -> bool {
+        heal_config_assignments(&mut self.config, outputs)
+    }
+
+    fn current_auto_switch_slot_key(&self) -> String {
+        let mode = self.config.settings.behavior.auto_switch_mode.as_str();
+        if mode == "off" {
+            return String::new();
+        }
+        let is_light = system_uses_light_theme();
+        let (hour, _m, _s) = local_hour_minute();
+        let slot = Self::auto_switch_slot_name(&self.config.settings.behavior, is_light, hour);
+        if slot.is_empty() {
+            String::new()
+        } else {
+            format!("{mode}:{slot}")
+        }
+    }
+
+=== 3. DESKTOP.RS: fn find_worker ===
+
+fn find_worker(
+    shell: &Topology,
+    raised_style: bool,
+    icon_owner: HWND,
+    prepare_host: bool,
+) -> Option<(HWND, u32, u32)> {
+    let mut worker = HWND::default();
+    let mut hidden_worker = HWND::default();
+    let mut raised_workers = 0u32;
+    let mut classic_workers = 0u32;
+    if raised_style {
+        let mut below_icons = false;
+        let mut current = unsafe { GetWindow(shell.progman, GW_CHILD) }.ok();
+        while let Some(window) = current.filter(|value| !value.0.is_null()) {
+            if window == shell.defview {
+                below_icons = true;
+                current = unsafe { GetWindow(window, GW_HWNDNEXT) }.ok();
+                continue;
+            }
+            let (matched, visible) = is_wallpaper_worker(window, shell);
+            if matched {
+                raised_workers += 1;
+                if below_icons {
+                    if visible && worker.0.is_null() {
+                        worker = window;
+                    } else if !visible && hidden_worker.0.is_null() {
+                        hidden_worker = window;
+                    }
+                }
+            }
+            current = unsafe { GetWindow(window, GW_HWNDNEXT) }.ok();
+        }
+    }
+    if worker.0.is_null() && !hidden_worker.0.is_null() && prepare_host {
+        unsafe {
+            let _ = ShowWindow(hidden_worker, SW_SHOWNOACTIVATE);
+        }
+        if unsafe { IsWindowVisible(hidden_worker) }.as_bool() {
+            worker = hidden_worker;
+        }
+    }
+    if worker.0.is_null() {
+        let mut classic_hidden = HWND::default();
+        let mut current = unsafe { GetWindow(icon_owner, GW_HWNDNEXT) }.ok();
+        while let Some(window) = current.filter(|value| !value.0.is_null()) {
+            let (matched, visible) = is_wallpaper_worker(window, shell);
+            if matched {
+                classic_workers += 1;
+                if visible && worker.0.is_null() {
+                    worker = window;
+                } else if !visible && classic_hidden.0.is_null() {
+                    classic_hidden = window;
+                }
+            }
+            current = unsafe { GetWindow(window, GW_HWNDNEXT) }.ok();
+        }
+        if worker.0.is_null() && !classic_hidden.0.is_null() && prepare_host {
+            unsafe {
+                let _ = ShowWindow(classic_hidden, SW_SHOWNOACTIVATE);
+            }
+            if unsafe { IsWindowVisible(classic_hidden) }.as_bool() {
+                worker = classic_hidden;
+            }
+        }
+        if classic_workers == 0 && raised_workers == 0 {
+            worker = HWND::default();
+        }
+    }
+    Some((worker, raised_workers, classic_workers))
+}
+
+static PREPARED_HWND: AtomicIsize = AtomicIsize::new(0);
+static PREPARED_BIRTH: AtomicU64 = AtomicU64::new(0);
+static PREPARED_ATTEMPTS: AtomicU32 = AtomicU32::new(0);
+
+pub fn inspect_topology(prepare_host: bool) -> Topology {
+    let mut topology = Topology {
+        kind: "UnknownDesktop".into(),
+        shell_pending: true,
+        ..Default::default()
+    };
+    let _dpi_guard = DpiContextGuard::push(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    let mut monitors = 0u32;
+    unsafe {
+        let _ = EnumDisplayMonitors(
+            None,
+            None,
+            Some(count_monitors),
+            LPARAM(&mut monitors as *mut u32 as isize),
+        );
+    }
+    topology.monitors = monitors;
+    let x = unsafe { GetSystemMetrics(SM_XVIRTUALSCREEN) };
+    let y = unsafe { GetSystemMetrics(SM_YVIRTUALSCREEN) };
+    let width = unsafe { GetSystemMetrics(SM_CXVIRTUALSCREEN) };
+
+=== 4. IPC.RS: LINES 180-360 ===
+                    }
+                }
+                Err(error) => {
+                    let code = error_win32(&error);
+                    require(
+                        code == 231 && Instant::now() < availability_end,
+                        "IPC client",
+                    )?;
+                    std::thread::sleep(Duration::from_millis(15));
+                    continue;
+                }
+            }
+        }
+        let code = crate::error::last_error();
+        let transient = matches!(code, 2 | 121 | 231);
+        require(
+            transient && Instant::now() < availability_end,
+            "IPC availability",
+        )?;
+        // Only the bounded startup/client path retries while the owner's pipe
+        // is being created. There is no runtime IPC polling thread.
+        if code == 2 || code == 231 {
+            std::thread::sleep(Duration::from_millis(15));
+        }
+    };
+    let mode = PIPE_READMODE_MESSAGE;
+    hr(
+        unsafe { SetNamedPipeHandleState(pipe.get(), Some(&mode), None, None) },
+        "IPC message mode",
+    )?;
+    let event = Event::new(true, false)?;
+    let mut overlapped = OVERLAPPED {
+        hEvent: event.get(),
+        ..Default::default()
+    };
+    let write = unsafe {
+        WriteFile(
+            pipe.get(),
+            Some(payload.as_bytes()),
+            None,
+            Some(&mut overlapped),
+        )
+    };
+    finish_io(
+        pipe.get(),
+        event.get(),
+        &mut overlapped,
+        write,
+        "IPC completion",
+    )?;
+    event.reset();
+    reset_overlapped(&mut overlapped, event.get());
+    let mut response = vec![0u8; MESSAGE_LIMIT];
+    let read = unsafe { ReadFile(pipe.get(), Some(&mut response), None, Some(&mut overlapped)) };
+    let size = finish_io(
+        pipe.get(),
+        event.get(),
+        &mut overlapped,
+        read,
+        "IPC completion",
+    )?;
+    let text = String::from_utf8_lossy(&response[..size as usize]).to_string();
+    Json::parse(&text).map_err(|_| Error::new("invalid IPC reply"))
+}
+
+fn absent_status() -> Json {
+    let mut value = Json::object();
+    value.set("state", "not-running");
+    if let Ok(directory) = crate::paths::data_directory() {
+        let file = directory.join("static-restore.json");
+        if file.is_file() {
+            match crate::fileio::read_json(&file, MESSAGE_LIMIT) {
+                Ok(rows) => {
+                    if let Some(array) = rows.as_array() {
+                        if !array.is_empty() {
+                            let mut restore = Json::object();
+                            restore.set("pending", array.len() as f64);
+                            value.set("static_restore", restore);
+                        }
+                    }
+                }
+                Err(_) => {
+                    let mut restore = Json::object();
+                    restore.set("pending", 1).set("corrupt", true);
+                    value.set("static_restore", restore);
+                }
+            }
+        }
+    }
+    value
+}
+
+pub fn pipe_present(identity: &Identity) -> bool {
+    unsafe { WaitNamedPipeW(windows::core::PCWSTR(identity.pipe.as_ptr()), 1) }.as_bool()
+        || crate::error::last_error() != 2
+}
+
+pub fn status(identity: &Identity) -> Result<Json> {
+    let available =
+        unsafe { WaitNamedPipeW(windows::core::PCWSTR(identity.pipe.as_ptr()), 1) }.as_bool();
+    if !available && crate::error::last_error() == 2 {
+        return Ok(absent_status());
+    }
+    match send_command(identity, &Command::default()) {
+        Ok(value) => Ok(value),
+        Err(error) => {
+            let available =
+                unsafe { WaitNamedPipeW(windows::core::PCWSTR(identity.pipe.as_ptr()), 1) }
+                    .as_bool();
+            if !available && crate::error::last_error() == 2 {
+                Ok(absent_status())
+            } else {
+                Err(error)
+            }
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Step {
+    Connect,
+    Read,
+    Write,
+    Drain,
+}
+
+pub struct PipeServer {
+    pipe: OwnedHandle,
+    event: Event,
+    overlapped: Box<OVERLAPPED>,
+    step: Step,
+    pending: bool,
+    input: Vec<u8>,
+    output: Vec<u8>,
+    deadline: Option<Instant>,
+}
+
+impl PipeServer {
+    pub fn new(identity: &Identity) -> Result<Self> {
+        let event = Event::new(true, false)?;
+        let mut descriptor = windows::Win32::Security::PSECURITY_DESCRIPTOR::default();
+        hr(
+            unsafe {
+                ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                    windows::core::PCWSTR(identity.sddl.as_ptr()),
+                    1,
+                    &mut descriptor,
+                    None,
+                )
+            },
+            "IPC ACL",
+        )?;
+        let security = SECURITY_ATTRIBUTES {
+            nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
+            lpSecurityDescriptor: descriptor.0,
+            bInheritHandle: false.into(),
+        };
+        let handle = unsafe {
+            CreateNamedPipeW(
+                windows::core::PCWSTR(identity.pipe.as_ptr()),
+                windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES(
+                    PIPE_ACCESS_DUPLEX.0 | FILE_FLAG_OVERLAPPED.0 | FILE_FLAG_FIRST_PIPE_INSTANCE.0,
+                ),
+                NAMED_PIPE_MODE(
+                    PIPE_TYPE_MESSAGE.0
+                        | PIPE_READMODE_MESSAGE.0
+                        | PIPE_WAIT.0
+                        | PIPE_REJECT_REMOTE_CLIENTS.0,
+                ),
+                1,
+                MESSAGE_LIMIT as u32,
+                MESSAGE_LIMIT as u32,
+                5000,
+                Some(&security),
+            )
+        };
+        let create_err = crate::error::last_error();
+        unsafe {
+            LocalFree(Some(windows::Win32::Foundation::HLOCAL(descriptor.0)));
+        }

@@ -1,0 +1,496 @@
+﻿=== 1. APP.RS: ELSE BRANCH OF APPLY (set-video IPC send) ===
+                    for _ in 0..200 {
+                        let polled = status_value(identity);
+                        if text(&polled, "state", "not-running") != "video-starting" {
+                            break;
+                        }
+                        std::thread::sleep(Duration::from_millis(10));
+                    }
+                    result.reply = status_value(identity);
+                    Ok(())
+                } else {
+                    if context.fix_fit {
+                        let mut fix = Command::default();
+                        fix.verb = "fix-fit".into();
+                        let reply = send_command(identity, &fix)?;
+                        if reply.bool_field("ok") == Some(false) {
+                            return Err(Error::new(text(
+                                &reply,
+                                "error",
+                                "Wallpaper fit change failed",
+                            )));
+                        }
+                    }
+                    let mut command = Command::default();
+                    command.verb = ipc_verb.into();
+                    command.path = target_path.clone();
+                    if kind != "image" {
+                        command.poster = target_poster.clone();
+                    }
+                    command.fit = context.fit.clone();
+                    command.monitor_mode = context.monitor_mode.clone();
+                    command.output = context.output.clone();
+                    command.identity = context.identity.clone();
+                    command.settings = context.settings.clone();
+                    let reply = send_command(identity, &command)?;
+                    if reply.bool_field("ok") == Some(false) {
+                        Err(Error::new(text(&reply, "error", "Runtime command failed")))
+                    } else {
+                        result.reply = status_value(identity);
+                        Ok(())
+                    }
+                };
+                if let Err(err) = apply_outcome {
+                    if new_prepared_preview.is_some() {
+                        let _ = std::fs::remove_file(&target_path);
+                        let _ = std::fs::remove_file(&target_poster);
+                    }
+                    return Err(err);
+                }
+                if let Some(preview) = new_prepared_preview {
+                    result.prepared_preview = preview;
+                    result.applied_path = target_path;
+                    result.applied_source_path = context.path.clone();
+                } else if reused_prepared {
+                    result.applied_path = target_path;
+                    result.applied_source_path = context.path.clone();
+                }
+            }
+            "fit" => {
+                let current = status_value(identity);
+                if text(&current, "state", "not-running") != "not-running" {
+                    let mut command = Command::default();
+                    command.verb = "fit".into();
+                    command.fit = context.fit.clone();
+                    command.output = context.output.clone();
+                    command.identity = context.identity.clone();
+                    let reply = send_command(identity, &command)?;
+                    if reply.bool_field("ok") == Some(false) {
+                        return Err(Error::new(text(
+                            &reply,
+                            "error",
+                            "Live framing update rejected",
+                        )));
+                    }
+                    result.reply = status_value(identity);
+                } else {
+                    result.reply = current;
+                }
+            }
+            "monitor-mode" => {
+                let current = status_value(identity);
+                if text(&current, "state", "not-running") != "not-running" {
+                    let mut command = Command::default();
+                    command.verb = "monitor-mode".into();
+                    command.monitor_mode = context.monitor_mode.clone();
+                    let reply = send_command(identity, &command)?;
+                    if reply.bool_field("ok") == Some(false) {
+                        return Err(Error::new(text(
+                            &reply,
+                            "error",
+                            "Monitor mode update rejected",
+                        )));
+                    }
+                    result.reply = status_value(identity);
+                } else {
+                    result.reply = current;
+                }
+            }
+            "settings" | "live" => {
+                let current = status_value(identity);
+                if text(&current, "state", "not-running") != "not-running" {
+                    let mut command = Command::default();
+                    command.verb = "settings".into();
+                    command.output = context.output.clone();
+                    command.identity = context.identity.clone();
+                    command.settings = context.settings.clone();
+                    let reply = send_command(identity, &command)?;
+                    if reply.bool_field("ok") == Some(false) {
+                        return Err(Error::new(text(
+                            &reply,
+                            "error",
+                            "Live output settings rejected",
+                        )));
+                    }
+                    result.reply = status_value(identity);
+                } else {
+                    result.reply = current;
+
+=== 2. CONTROLLER.RS: set-video HANDLER ===
+                "gif" => "set-gif",
+                "image" => "set-image",
+                _ => "set-video",
+            }
+            .into();
+            command.path = target_path;
+            command.poster = target_poster;
+            command.fit = self.config.fit.clone();
+            command.monitor_mode = self.config.monitor_mode.clone();
+            command.output = String::new();
+            command.settings = self.config.settings.clone();
+            let _ = self.execute_inner(command, None);
+        }
+        self.in_auto_switch = false;
+    }
+
+    fn notify_ui(&mut self) {
+        if self
+            .last_ui_notify
+            .is_some_and(|t| t.elapsed() < Duration::from_millis(200))
+        {
+            return;
+        }
+        let name = to_wide(CONTROL_CLASS);
+        if let Ok(window) = unsafe { FindWindowW(PCWSTR(name.as_ptr()), None) } {
+            if !window.0.is_null() {
+                let _ =
+                    unsafe { PostMessageW(Some(window), UI_REFRESH_MESSAGE, WPARAM(0), LPARAM(0)) };
+                self.last_ui_notify = Some(Instant::now());
+                self.notifications_sent = self.notifications_sent.wrapping_add(1);
+            }
+        }
+    }
+
+    fn open_ui(&self) -> Result<()> {
+        let exe = paths::executable()?;
+        let ui = exe
+            .parent()
+            .map(|parent| parent.join("WallpaperEngine1.exe"))
+            .ok_or_else(|| Error::new("Runtime location"))?;
+        let operation = to_wide("open");
+        let file = to_wide(&ui.to_string_lossy());
+        let directory = to_wide(
+            &ui.parent()
+                .map(|value| value.to_string_lossy().to_string())
+                .unwrap_or_default(),
+        );
+        let result = unsafe {
+            ShellExecuteW(
+                Some(self.window),
+                PCWSTR(operation.as_ptr()),
+                PCWSTR(file.as_ptr()),
+                None,
+                PCWSTR(directory.as_ptr()),
+                windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL,
+            )
+        };
+        require(result.0 as isize > 32, "Open Wallpaper Engine 1.0 controls")
+    }
+
+    fn global_mask(&self) -> u32 {
+        self.policy.gates
+            & !(FULLSCREEN | DESKTOP_COVERED | INVALID_HOST | FOCUSED_APP | SAVER | APP_RULE)
+    }
+
+    fn foreground_app_focused(&self, foreground: HWND) -> bool {
+        if foreground.0.is_null()
+            || !unsafe { IsWindow(Some(foreground)) }.as_bool()
+            || !unsafe { IsWindowVisible(foreground) }.as_bool()
+            || unsafe { IsIconic(foreground) }.as_bool()
+        {
+            return false;
+        }
+        let mut pid = 0u32;
+        unsafe {
+            GetWindowThreadProcessId(foreground, Some(&mut pid));
+        }
+        if pid == unsafe { GetCurrentProcessId() } || is_desktop_shell_overlay(foreground) {
+            return false;
+        }
+        let ex = unsafe { GetWindowLongPtrW(foreground, GWL_EXSTYLE) };
+        if (ex & WS_EX_TRANSPARENT.0 as isize) != 0
+            || ((ex & WS_EX_TOOLWINDOW.0 as isize) != 0 && (ex & WS_EX_APPWINDOW.0 as isize) == 0)
+        {
+            return false;
+        }
+        let mut class = [0u16; 128];
+        let length = unsafe {
+            windows::Win32::UI::WindowsAndMessaging::GetClassNameW(foreground, &mut class)
+        };
+        if length <= 0 {
+            return false;
+        }
+        let class = strings::to_utf8_lossy(&class[..length as usize]);
+        !matches!(
+            class.as_str(),
+            "Progman"
+                | "WorkerW"
+                | "Shell_TrayWnd"
+                | "Shell_SecondaryTrayWnd"
+                | "SHELLDLL_DefView"
+                | "WallpaperEngine1Control"
+                | "QuietWallProductionHost"
+                | "QuietWallRuntimeController"
+                | "#32768"
+                | "tooltips_class32"
+        )
+    }
+
+    fn conserving(&self) -> bool {
+        self.saver_active || self.energy_saver_active || self.ac_dc == 1
+    }
+
+    fn publish_policy(&mut self, acknowledge: bool) {
+        if self.shutdown {
+            return;
+        }
+        let global = self.global_mask();
+        let foreground = unsafe { GetForegroundWindow() };
+        self.foreground = foreground;
+        let own_pid = unsafe { GetCurrentProcessId() };
+
+=== 3. CONTROLLER.RS: REST OF start_domain_with_options ===
+            match self.poster_for(&mapping, &assignment) {
+                Ok(()) => target.poster_verified = true,
+                Err(error) => {
+                    target.poster_error = capability_message(&error);
+                    failures.push(format!("poster: {}", target.poster_error));
+                }
+            }
+            if !mapping.supported {
+                failures.push("output unsupported".into());
+            }
+            if mapping.supported && target.poster_verified {
+                let callback = litewall_core::output_topology::OutputCallback {
+                    output: media.identity,
+                    topology: self.topology_id,
+                    host: generations.host,
+                };
+                match target
+                    .host
+                    .create_output(&self.topology, &mapping, self.window, callback)
+                {
+                    Ok(()) => {
+                        target.dynamic = true;
+                        target.media.admission.set_policy_gates(global, None);
+                        dynamic += 1;
+                    }
+                    Err(error) => failures.push(format!("host: {}", capability_message(&error))),
+                }
+            }
+            self.targets.push(target);
+        }
+        if dynamic == 0 {
+            let reason = if failures.is_empty() {
+                "targeted poster/host attachment".to_string()
+            } else {
+                format!("targeted poster/host attachment: {}", failures.join("; "))
+            };
+            self.fallback_internal(&reason);
+            self.attach_tray();
+            self.sync_hotkeys();
+            let _ = self.schedule_fast_host_recovery("Waiting for desktop host", &reason);
+            return Ok(());
+        }
+        let shell = hr(
+            unsafe {
+                OpenProcess(
+                    windows::Win32::System::Threading::PROCESS_ACCESS_RIGHTS(
+                        PROCESS_QUERY_LIMITED_INFORMATION.0 | 0x0010_0000,
+                    ),
+                    false,
+                    self.topology.pid,
+                )
+            },
+            "shell process notification",
+        )?;
+        let shell =
+            OwnedHandle::new(shell).ok_or_else(|| Error::new("shell process notification"))?;
+        let mut created = windows::Win32::Foundation::FILETIME::default();
+        let mut exited = windows::Win32::Foundation::FILETIME::default();
+        let mut kernel = windows::Win32::Foundation::FILETIME::default();
+        let mut user = windows::Win32::Foundation::FILETIME::default();
+        if unsafe {
+            windows::Win32::System::Threading::GetProcessTimes(
+                shell.get(),
+                &mut created,
+                &mut exited,
+                &mut kernel,
+                &mut user,
+            )
+        }
+        .is_err()
+        {
+            return Err(Error::new("shell lease birth"));
+        }
+        let stamp = (u64::from(created.dwHighDateTime) << 32) | u64::from(created.dwLowDateTime);
+        require(stamp == self.topology.birth, "shell lease identity")?;
+        self.shell_process = Some(shell);
+        let conserving = self.conserving();
+        let mut bindings = Vec::new();
+        for target in &self.targets {
+            if !target.dynamic {
+                continue;
+            }
+            let mut asset = self.config.clone();
+            asset.kind = infer_media_kind(&target.assignment.path).into();
+            asset.assignments.clear();
+            asset.path = target.assignment.path.clone();
+            asset.poster = target.assignment.poster.clone();
+            asset.fit = target.assignment.fit.clone();
+            asset.settings = target.assignment.settings.clone();
+            let binding = Binding {
+                window: target.host.window(),
+                output: target.media.clone(),
+                fit: target.assignment.fit.clone(),
+                expected_adapter: target.mapping.adapter,
+                assignment: asset,
+                effective_rate: target.assignment.settings.effective_rate(conserving),
+            };
+            bindings.push(binding);
+        }
+        match VideoSession::new(self.window, self.config.clone(), bindings) {
+            Ok(media) => {
+                if self.config.monitor_mode == "span" {
+                    let crops = self.compute_span_crops();
+                    if !crops.is_empty() {
+                        media.set_span_crops(crops);
+                    }
+                }
+                self.media = Some(media);
+                self.last_gov_sample_at = None;
+                self.recompute_adaptive_profile(true);
+                startup_trace().mark(Stage::Host);
+                self.state = if self.config.kind == "image" {
+                    "static-gpu".into()
+                } else {
+                    "video-starting".into()
+                };
+                self.error.clear();
+                self.recovery_reason.clear();
+                self.publish_policy(false);
+                self.attach_tray();
+                self.sync_hotkeys();
+                self.load_rotations();
+                self.schedule_neighbor_preload();
+                self.notify_ui();
+                Ok(())
+            }
+            Err(error) => {
+                let reason = capability_message(&error);
+                if Self::is_resource_pressure_reason(&reason) {
+                    self.enter_resource_fallback(&reason);
+                } else {
+
+=== 4. DESKTOP.RS: fn inspect_topology ===
+
+pub fn inspect_topology(prepare_host: bool) -> Topology {
+    let mut topology = Topology {
+        kind: "UnknownDesktop".into(),
+        shell_pending: true,
+        ..Default::default()
+    };
+    let _dpi_guard = DpiContextGuard::push(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    let mut monitors = 0u32;
+    unsafe {
+        let _ = EnumDisplayMonitors(
+            None,
+            None,
+            Some(count_monitors),
+            LPARAM(&mut monitors as *mut u32 as isize),
+        );
+    }
+    topology.monitors = monitors;
+    let x = unsafe { GetSystemMetrics(SM_XVIRTUALSCREEN) };
+    let y = unsafe { GetSystemMetrics(SM_YVIRTUALSCREEN) };
+    let width = unsafe { GetSystemMetrics(SM_CXVIRTUALSCREEN) };
+    let height = unsafe { GetSystemMetrics(SM_CYVIRTUALSCREEN) };
+    topology.bounds = Rect::new(x, y, x.saturating_add(width), y.saturating_add(height));
+    topology.build = crate::session::windows_build();
+    topology.sdr = crate::mapping::all_active_sdr();
+    let mut inventory = Inventory {
+        shells: Vec::new(),
+        progs: 0,
+        views: 0,
+        owner: HWND::default(),
+    };
+    unsafe {
+        let _ = EnumWindows(
+            Some(collect_shells),
+            LPARAM(&mut inventory as *mut Inventory as isize),
+        );
+    }
+    for shell in &inventory.shells {
+        if class_name(*shell) == "Progman" {
+            topology.progman = *shell;
+        }
+        let mut child = unsafe { GetWindow(*shell, GW_CHILD) }.ok();
+        while let Some(window) = child.filter(|value| !value.0.is_null()) {
+            if class_name(window) == "SHELLDLL_DefView" {
+                inventory.views += 1;
+                topology.defview = window;
+                inventory.owner = *shell;
+            }
+            child = unsafe { GetWindow(window, GW_HWNDNEXT) }.ok();
+        }
+    }
+    if inventory.progs != 1
+        || inventory.views != 1
+        || topology.progman.0.is_null()
+        || topology.defview.0.is_null()
+    {
+        topology.shell_pending = inventory.progs <= 2 && inventory.views <= 2;
+        topology.reason = "missing or ambiguous shell".into();
+        return topology;
+    }
+    let mut pid = 0u32;
+    let mut view_pid = 0u32;
+    unsafe {
+        GetWindowThreadProcessId(topology.progman, Some(&mut pid));
+        GetWindowThreadProcessId(topology.defview, Some(&mut view_pid));
+    }
+    topology.pid = pid;
+    let image = executable_name(pid);
+    let shell_kind = image.as_deref().and_then(supported_shell_process);
+    let birth = shell_birth(pid);
+    if birth.is_none() || shell_kind.is_none() || view_pid != pid {
+        topology.shell_pending = birth.is_none();
+        topology.kind = "ThirdPartyModifiedDesktop".into();
+        topology.reason = "shell identity mismatch or unavailable".into();
+        return topology;
+    }
+    let is_rustyfiles_shell = shell_kind == Some("rustyfiles.exe");
+    topology.birth = birth.unwrap_or(0);
+    startup_trace().explorer_created(topology.birth);
+    startup_trace().mark(Stage::Shell);
+    startup_trace().mark(Stage::Mapping);
+    let mut view = RECT::default();
+    unsafe {
+        let _ = GetWindowRect(topology.defview, &mut view);
+    }
+    let progman_noredir = unsafe { GetWindowLongPtrW(topology.progman, GWL_EXSTYLE) }
+        & (WS_EX_NOREDIRECTIONBITMAP.0 as isize)
+        != 0;
+    let defview_layered = unsafe { GetWindowLongPtrW(topology.defview, GWL_EXSTYLE) }
+        & (WS_EX_LAYERED.0 as isize)
+        != 0;
+    let covers = cover(topology.bounds, view)
+        || (is_rustyfiles_shell && {
+            let mut prog_rect = RECT::default();
+            unsafe { GetWindowRect(topology.progman, &mut prog_rect) }.is_ok()
+                && cover(topology.bounds, prog_rect)
+        });
+    topology.raised =
+        inventory.owner == topology.progman && progman_noredir && defview_layered && covers;
+    topology.icon_owner = inventory.owner;
+    let (mut worker, _, _) =
+        find_worker(&topology, progman_noredir, inventory.owner, prepare_host)
+            .unwrap_or((HWND::default(), 0, 0));
+    // Bounded Explorer preparation, once per observed absence in a shell
+    // incarnation, only in a host transaction.
+    if !worker.0.is_null() {
+        PREPARED_HWND.store(0, Ordering::Relaxed);
+        PREPARED_BIRTH.store(0, Ordering::Relaxed);
+        PREPARED_ATTEMPTS.store(0, Ordering::Relaxed);
+    }
+    let can_prepare = worker.0.is_null();
+    let same_incarnation = PREPARED_HWND.load(Ordering::Relaxed) == topology.progman.0 as isize
+        && PREPARED_BIRTH.load(Ordering::Relaxed) == topology.birth;
+    let attempts = if same_incarnation {
+        PREPARED_ATTEMPTS.load(Ordering::Relaxed)
+    } else {
+        0
+    };
+    if worker.0.is_null() && can_prepare && prepare_host && attempts < 3 {
+        PREPARED_HWND.store(topology.progman.0 as isize, Ordering::Relaxed);
+        PREPARED_BIRTH.store(topology.birth, Ordering::Relaxed);

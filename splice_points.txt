@@ -1,0 +1,666 @@
+﻿=== 1. HOTKEYS.RS (lines 95+) ===
+    HOT_KEY_MODIFIERS(flags)
+}
+
+pub struct GlobalHotkeys {
+    hwnd: HWND,
+    registered: [bool; 5],
+    applied_specs: [String; 5],
+}
+
+impl Default for GlobalHotkeys {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl GlobalHotkeys {
+    pub fn new() -> Self {
+        Self {
+            hwnd: HWND::default(),
+            registered: [false; 5],
+            applied_specs: [
+                HotkeyAction::PauseResume.label().into(),
+                HotkeyAction::MuteToggle.label().into(),
+                HotkeyAction::NextWallpaper.label().into(),
+                HotkeyAction::PrevWallpaper.label().into(),
+                HotkeyAction::RadialMenu.label().into(),
+            ],
+        }
+    }
+
+    pub fn register(&mut self, hwnd: HWND) {
+        self.register_bindings(hwnd, ["", "", "", ""]);
+    }
+
+    pub fn register_bindings(&mut self, hwnd: HWND, specs: [&str; 4]) {
+        self.register_bindings_with_radial(hwnd, true, specs, None);
+    }
+
+    pub fn register_bindings_with_radial(
+        &mut self,
+        hwnd: HWND,
+        wallpaper_enabled: bool,
+        specs: [&str; 4],
+        radial_spec: Option<&str>,
+    ) {
+        if hwnd.0.is_null() {
+            return;
+        }
+        let defaults = [
+            HotkeyAction::PauseResume,
+            HotkeyAction::MuteToggle,
+            HotkeyAction::NextWallpaper,
+            HotkeyAction::PrevWallpaper,
+        ];
+        let mut effective: [String; 5] = [
+            String::new(),
+            String::new(),
+            String::new(),
+            String::new(),
+            String::new(),
+        ];
+        let mut wants: [bool; 5] = [wallpaper_enabled; 5];
+        for i in 0..4 {
+            let trimmed = specs[i].trim();
+            effective[i] = if trimmed.is_empty() {
+                defaults[i].label().to_string()
+            } else if let Some(parsed) = parse_hotkey_binding(trimmed) {
+                parsed.canonical()
+            } else {
+                defaults[i].label().to_string()
+            };
+        }
+        match radial_spec {
+            Some(spec) if !spec.trim().is_empty() => {
+                if let Some(parsed) = parse_trigger_binding(spec) {
+                    effective[4] = parsed.canonical();
+                    wants[4] = matches!(parsed.kind, TriggerKind::Key(_));
+                } else {
+                    wants[4] = false;
+                    effective[4].clear();
+                }
+            }
+            Some(_) => {
+                wants[4] = false;
+                effective[4] = String::new();
+            }
+            None => {
+                wants[4] = false;
+                effective[4] = HotkeyAction::RadialMenu.label().to_string();
+            }
+        }
+        if self.hwnd == hwnd
+            && self.applied_specs == effective
+            && self.registered == wants
+        {
+            return;
+        }
+        self.unregister();
+        self.hwnd = hwnd;
+        let actions = [
+            HotkeyAction::PauseResume,
+            HotkeyAction::MuteToggle,
+            HotkeyAction::NextWallpaper,
+            HotkeyAction::PrevWallpaper,
+            HotkeyAction::RadialMenu,
+        ];
+        for (idx, action) in actions.into_iter().enumerate() {
+            if !wants[idx] {
+                self.registered[idx] = false;
+                continue;
+            }
+            if action == HotkeyAction::RadialMenu {
+                self.registered[idx] = match parse_trigger_binding(&effective[idx]) {
+                    Some(ref trig) => match trig.kind {
+                        TriggerKind::Key(vk) => {
+                            let mods = mods_from_trigger(trig);
+                            unsafe { RegisterHotKey(Some(hwnd), action as i32, mods, vk) }.is_ok()
+                        }
+                        TriggerKind::Mouse(_) => false,
+                    },
+                    None => false,
+                };
+                continue;
+            }
+            let parsed = parse_hotkey_binding(&effective[idx])
+                .or_else(|| parse_hotkey_binding(action.label()));
+            self.registered[idx] = match parsed {
+                Some(ref binding) => match vk_from_key_name(&binding.key) {
+                    Some(vk) => {
+                        let mods = mods_from_binding(binding);
+                        unsafe { RegisterHotKey(Some(hwnd), action as i32, mods, vk) }.is_ok()
+                    }
+                    None => false,
+                },
+                None => false,
+            };
+        }
+        self.applied_specs = effective;
+    }
+
+    pub fn unregister(&mut self) {
+        if self.hwnd.0.is_null() {
+            return;
+        }
+        let ids = [
+            HotkeyAction::PauseResume as i32,
+            HotkeyAction::MuteToggle as i32,
+            HotkeyAction::NextWallpaper as i32,
+            HotkeyAction::PrevWallpaper as i32,
+            HotkeyAction::RadialMenu as i32,
+        ];
+        for (idx, id) in ids.into_iter().enumerate() {
+            if self.registered[idx] {
+                unsafe {
+                    let _ = UnregisterHotKey(Some(self.hwnd), id);
+                }
+                self.registered[idx] = false;
+            }
+        }
+        self.hwnd = HWND::default();
+    }
+
+    pub fn active_count(&self) -> usize {
+        self.registered[..4].iter().filter(|&&r| r).count()
+    }
+
+    pub fn total_active_count(&self) -> usize {
+        self.registered.iter().filter(|&&r| r).count()
+    }
+
+    pub fn json(&self) -> Json {
+        let mut obj = Json::object();
+        let mut bindings = Json::object();
+        bindings
+            .set("pause_resume", self.applied_specs[0].clone())
+            .set("mute_toggle", self.applied_specs[1].clone())
+            .set("next", self.applied_specs[2].clone())
+            .set("previous", self.applied_specs[3].clone())
+            .set("radial_menu", self.applied_specs[4].clone());
+        obj.set("active", self.total_active_count() as f64)
+            .set("pause_resume", self.registered[0])
+            .set("mute_toggle", self.registered[1])
+            .set("next", self.registered[2])
+            .set("previous", self.registered[3])
+            .set("radial_menu", self.registered[4])
+            .set("bindings", bindings);
+        obj
+    }
+}
+
+impl Drop for GlobalHotkeys {
+    fn drop(&mut self) {
+        self.unregister();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hotkey_id_and_name_mapping_roundtrips() {
+        assert_eq!(HotkeyAction::from_id(1), Some(HotkeyAction::PauseResume));
+        assert_eq!(HotkeyAction::from_id(2), Some(HotkeyAction::MuteToggle));
+        assert_eq!(HotkeyAction::from_id(3), Some(HotkeyAction::NextWallpaper));
+        assert_eq!(HotkeyAction::from_id(4), Some(HotkeyAction::PrevWallpaper));
+        assert_eq!(HotkeyAction::from_id(0), None);
+        assert_eq!(
+            HotkeyAction::from_name("Pause"),
+            Some(HotkeyAction::PauseResume)
+        );
+        assert_eq!(
+            HotkeyAction::from_name("mute-toggle"),
+            Some(HotkeyAction::MuteToggle)
+        );
+        assert_eq!(
+            HotkeyAction::from_name("NEXT"),
+            Some(HotkeyAction::NextWallpaper)
+        );
+        assert_eq!(
+            HotkeyAction::from_name("prev"),
+            Some(HotkeyAction::PrevWallpaper)
+        );
+        assert_eq!(HotkeyAction::PauseResume.label(), "Ctrl+Alt+P");
+    }
+
+    #[test]
+    fn vk_and_modifiers_map_cleanly() {
+        assert_eq!(vk_from_key_name("p"), Some(0x50));
+        assert_eq!(vk_from_key_name("0"), Some(0x30));
+        assert_eq!(vk_from_key_name("F1"), Some(0x70));
+        assert_eq!(vk_from_key_name("F12"), Some(0x7B));
+        assert_eq!(vk_from_key_name("Left"), Some(0x25));
+        assert_eq!(vk_from_key_name("Right"), Some(0x27));
+        assert_eq!(vk_from_key_name("PageUp"), Some(0x21));
+        assert_eq!(vk_from_key_name("PageDown"), Some(0x22));
+        assert_eq!(vk_from_key_name("F13"), Some(0x7C));
+        assert_eq!(vk_from_key_name("F24"), Some(0x87));
+        assert_eq!(vk_from_key_name("F25"), None);
+        assert_eq!(vk_from_key_name("CapsLock"), Some(0x14));
+
+        let b = parse_hotkey_binding("win+shift+f9").unwrap();
+        let mods = mods_from_binding(&b);
+        assert_eq!(
+            mods,
+            HOT_KEY_MODIFIERS(MOD_WIN.0 | MOD_SHIFT.0 | MOD_NOREPEAT.0)
+        );
+        assert_eq!(vk_from_key_name(&b.key), Some(0x78));
+
+        let standalone = parse_trigger_binding("F9").unwrap();
+        assert_eq!(mods_from_trigger(&standalone), MOD_NOREPEAT);
+    }
+}
+=== 2. CONTROLLER.RS HOTKEY & PUMP ===
+
+  crates\litewall-runtime\src\controller.rs:48:};
+  crates\litewall-runtime\src\controller.rs:49:use litewall_win::error::{hr, require};
+  crates\litewall-runtime\src\controller.rs:50:use litewall_win::handles::OwnedHandle;
+> crates\litewall-runtime\src\controller.rs:51:use litewall_win::hotkeys::{GlobalHotkeys, HotkeyAction, WM_HOTKEY_MSG};
+  crates\litewall-runtime\src\controller.rs:52:use litewall_win::ipc::PipeServer;
+  crates\litewall-runtime\src\controller.rs:53:use litewall_win::qos::{QosMode, ThreadQos};
+  crates\litewall-runtime\src\controller.rs:54:use litewall_win::radial::RadialOverlay;
+  crates\litewall-runtime\src\controller.rs:55:use litewall_win::session::{
+  crates\litewall-runtime\src\controller.rs:56:    is_remote_session, local_hour_minute, power_snapshot, read_session, 
+system_uses_light_theme,
+  crates\litewall-runtime\src\controller.rs:57:};
+  crates\litewall-runtime\src\controller.rs:58:use litewall_win::start_menu::StartMenuController;
+  crates\litewall-runtime\src\controller.rs:59:use litewall_win::strings::to_wide;
+  crates\litewall-runtime\src\controller.rs:60:use litewall_win::taskbar::{TapStatus, TaskbarController};
+  crates\litewall-runtime\src\controller.rs:61:use litewall_win::taskbar_hud::{HudTaskbarContext, 
+TaskbarHudController};
+  crates\litewall-runtime\src\controller.rs:1071:
+  crates\litewall-runtime\src\controller.rs:1072:    fn handle_hotkey_action(&mut self, action: HotkeyAction) {
+  crates\litewall-runtime\src\controller.rs:1073:        match action {
+> crates\litewall-runtime\src\controller.rs:1074:            HotkeyAction::PauseResume => 
+self.tray_action(TrayAction::PauseResume as u32),
+> crates\litewall-runtime\src\controller.rs:1075:            HotkeyAction::MuteToggle => 
+self.tray_action(TrayAction::MuteToggle as u32),
+> crates\litewall-runtime\src\controller.rs:1076:            HotkeyAction::NextWallpaper => 
+self.tray_action(TrayAction::Next as u32),
+> crates\litewall-runtime\src\controller.rs:1077:            HotkeyAction::PrevWallpaper => 
+self.tray_action(TrayAction::Previous as u32),
+> crates\litewall-runtime\src\controller.rs:1078:            HotkeyAction::RadialMenu => {
+  crates\litewall-runtime\src\controller.rs:1079:                let own_pid = unsafe { GetCurrentProcessId() };
+  crates\litewall-runtime\src\controller.rs:1080:                self.radial
+  crates\litewall-runtime\src\controller.rs:1081:                    .toggle_at_cursor_checked(own_pid, 
+exclusive_d3d_fullscreen_active());
+  crates\litewall-runtime\src\controller.rs:1082:            }
+  crates\litewall-runtime\src\controller.rs:1083:        }
+  crates\litewall-runtime\src\controller.rs:1084:    }
+  crates\litewall-runtime\src\controller.rs:1085:
+  crates\litewall-runtime\src\controller.rs:1086:    fn auto_switch_deadline(&self) -> Option<Instant> {
+  crates\litewall-runtime\src\controller.rs:1087:        if !self.config.active || 
+self.config.settings.behavior.auto_switch_mode != "schedule" {
+  crates\litewall-runtime\src\controller.rs:1088:            return None;
+  crates\litewall-runtime\src\controller.rs:3950:                Ok(self.snapshot(false))
+  crates\litewall-runtime\src\controller.rs:3951:            }
+  crates\litewall-runtime\src\controller.rs:3952:            "hotkey" => {
+> crates\litewall-runtime\src\controller.rs:3953:                let action = HotkeyAction::from_name(&command.path)
+> crates\litewall-runtime\src\controller.rs:3954:                    .or_else(|| 
+HotkeyAction::from_id(command.direction.max(0) as usize));
+  crates\litewall-runtime\src\controller.rs:3955:                if let Some(action) = action {
+  crates\litewall-runtime\src\controller.rs:3956:                    self.handle_hotkey_action(action);
+  crates\litewall-runtime\src\controller.rs:3957:                    Ok(self.snapshot(false))
+  crates\litewall-runtime\src\controller.rs:3958:                } else {
+  crates\litewall-runtime\src\controller.rs:3959:                    Err(Error::new(format!(
+  crates\litewall-runtime\src\controller.rs:3960:                        "unknown hotkey action (direction={}, 
+path={})",
+  crates\litewall-runtime\src\controller.rs:3961:                        command.direction, command.path
+  crates\litewall-runtime\src\controller.rs:3962:                    )))
+  crates\litewall-runtime\src\controller.rs:3963:                }
+  crates\litewall-runtime\src\controller.rs:3964:            }
+  crates\litewall-runtime\src\controller.rs:5275:            QueuedMsg::TrayCommand { id } => {
+  crates\litewall-runtime\src\controller.rs:5276:                self.tray_action(id);
+  crates\litewall-runtime\src\controller.rs:5277:            }
+> crates\litewall-runtime\src\controller.rs:5278:            QueuedMsg::Hotkey { id } => {
+> crates\litewall-runtime\src\controller.rs:5279:                if let Some(action) = HotkeyAction::from_id(id.max(0) 
+as usize) {
+  crates\litewall-runtime\src\controller.rs:5280:                    self.handle_hotkey_action(action);
+  crates\litewall-runtime\src\controller.rs:5281:                }
+  crates\litewall-runtime\src\controller.rs:5282:            }
+  crates\litewall-runtime\src\controller.rs:5283:            QueuedMsg::RadialMouseTrigger => {
+  crates\litewall-runtime\src\controller.rs:5284:                if !self.radial_capturing && 
+self.radial_settings.enabled {
+  crates\litewall-runtime\src\controller.rs:5285:                    let own_pid = unsafe { GetCurrentProcessId() };
+  crates\litewall-runtime\src\controller.rs:5286:                    self.radial
+  crates\litewall-runtime\src\controller.rs:5287:                        .toggle_at_cursor_checked(own_pid, 
+exclusive_d3d_fullscreen_active());
+  crates\litewall-runtime\src\controller.rs:5288:                }
+  crates\litewall-runtime\src\controller.rs:5289:            }
+  crates\litewall-runtime\src\controller.rs:5699:        } else {
+  crates\litewall-runtime\src\controller.rs:5700:            None
+  crates\litewall-runtime\src\controller.rs:5701:        }
+> crates\litewall-runtime\src\controller.rs:5702:    } else if message == WM_HOTKEY_MSG {
+> crates\litewall-runtime\src\controller.rs:5703:        Some(QueuedMsg::Hotkey { id: w.0 as i32 })
+  crates\litewall-runtime\src\controller.rs:5704:    } else if message == WM_RADIAL_MOUSE_TRIGGER {
+  crates\litewall-runtime\src\controller.rs:5705:        Some(QueuedMsg::RadialMouseTrigger)
+  crates\litewall-runtime\src\controller.rs:5706:    } else if message == 0x001E {
+  crates\litewall-runtime\src\controller.rs:5707:        // WM_TIMECHANGE: re-evaluate schedule slot immediately on 
+clock/timezone changes.
+  crates\litewall-runtime\src\controller.rs:5708:        Some(QueuedMsg::ThemeChanged)
+  crates\litewall-runtime\src\controller.rs:5709:    } else if message == WM_SETTINGCHANGE {
+  crates\litewall-runtime\src\controller.rs:5710:        let is_theme = if l.0 == 0 {
+  crates\litewall-runtime\src\controller.rs:5711:            true
+  crates\litewall-runtime\src\controller.rs:5712:        } else if (l.0 as usize) > 0x10000 {
+  crates\litewall-runtime\src\controller.rs:5713:            let mut len = 0usize;
+=== 3. D2D_SHARED.RS (lines 75+) ===
+        };
+        let Ok(target) = (unsafe { factory.CreateDCRenderTarget(&props) }) else {
+            return false;
+        };
+        let Ok(brush) = (unsafe {
+            target.CreateSolidColorBrush(
+                &D2D1_COLOR_F {
+                    r: 1.0,
+                    g: 1.0,
+                    b: 1.0,
+                    a: 1.0,
+                },
+                None,
+            )
+        }) else {
+            return false;
+        };
+        self.target = Some(target);
+        self.brush = Some(brush);
+        self.generation = self.generation.wrapping_add(1).max(1);
+        true
+    }
+}
+
+/// Acquire cloned handles to the current thread's shared Direct2D/DirectWrite
+/// resources plus the current render-target generation.
+pub fn acquire() -> Option<(
+    ID2D1Factory,
+    IDWriteFactory,
+    ID2D1DCRenderTarget,
+    ID2D1SolidColorBrush,
+    u64,
+)> {
+    SHARED_D2D.with(|cell| {
+        let mut state = cell.borrow_mut();
+        state.ensure_factory()?;
+        state.ensure_dwrite()?;
+        if !state.ensure_target_and_brush() {
+            return None;
+        }
+        Some((
+            state.factory.clone()?,
+            state.dwrite.clone()?,
+            state.target.clone()?,
+            state.brush.clone()?,
+            state.generation,
+        ))
+    })
+}
+
+/// Return the current thread's shared DirectWrite factory (creating it if needed).
+pub fn dwrite_factory() -> Option<IDWriteFactory> {
+    SHARED_D2D.with(|cell| {
+        let mut state = cell.borrow_mut();
+        state.ensure_dwrite().cloned()
+    })
+}
+
+/// Drop the shared render target and brush after a `BindDC` or `EndDraw` failure
+/// so the next `acquire()` allocates a clean target with a new generation.
+pub fn invalidate_target() {
+    release_target();
+}
+
+/// Release the software `ID2D1DCRenderTarget` and brush on the current thread
+/// while keeping the lightweight `ID2D1Factory` and `IDWriteFactory` cached.
+pub fn release_target() {
+    SHARED_D2D.with(|cell| {
+        let mut state = cell.borrow_mut();
+        state.brush = None;
+        state.target = None;
+    });
+}
+
+/// Release all cached Direct2D and DirectWrite objects on the current thread.
+pub fn release_all() {
+    SHARED_D2D.with(|cell| {
+        let mut state = cell.borrow_mut();
+        state.brush = None;
+        state.target = None;
+        state.dwrite = None;
+        state.factory = None;
+    });
+}
+=== 4. SHELL_ICONS.RS IconCache (lines 455-525) ===
+
+pub fn extract_icon_for_item(item: &RadialItem) -> Option<Still> {
+    if item.kind == "action" {
+        let action = item.target.strip_prefix("action:").unwrap_or(&item.target);
+        if action == "thispc" {
+            return extract_computer_icon();
+        }
+    }
+    resolve_icon_source(item).and_then(|path| extract_shell_icon(&path))
+}
+
+pub struct IconCache {
+    entries: HashMap<String, Option<Arc<Still>>>,
+}
+
+impl Default for IconCache {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl IconCache {
+    pub fn new() -> Self {
+        Self {
+            entries: HashMap::new(),
+        }
+    }
+
+    pub fn clear(&mut self) {
+        self.entries.clear();
+    }
+
+    pub fn get_or_load(&mut self, item: &RadialItem) -> Option<Arc<Still>> {
+        let key = format!("{}:{}", item.kind, item.target);
+        if let Some(cached) = self.entries.get(&key) {
+            return cached.clone();
+        }
+        if self.entries.len() >= 24 {
+            self.entries.clear();
+        }
+        let loaded = extract_icon_for_item(item).map(Arc::new);
+        self.entries.insert(key, loaded.clone());
+        loaded
+    }
+}
+
+pub(crate) fn shell_open(owner: HWND, verb: &str, target: &str, args: &str) -> Result<()> {
+    let verb_w = to_wide(verb);
+    let target_w = to_wide(target);
+    let args_w = (!args.is_empty()).then(|| to_wide(args));
+    let dir_owned = std::path::Path::new(target)
+        .parent()
+        .filter(|p| p.is_dir())
+        .map(|p| to_wide(&p.to_string_lossy()));
+    let res = unsafe {
+        ShellExecuteW(
+            if owner.0.is_null() { None } else { Some(owner) },
+            PCWSTR(verb_w.as_ptr()),
+            PCWSTR(target_w.as_ptr()),
+            args_w
+                .as_ref()
+                .map_or(PCWSTR::null(), |v| PCWSTR(v.as_ptr())),
+            dir_owned
+                .as_ref()
+                .map_or(PCWSTR::null(), |v| PCWSTR(v.as_ptr())),
+            SW_SHOWNORMAL,
+        )
+    };
+    if res.0 as isize <= 32 {
+        return Err(litewall_core::Error::new(format!(
+=== 5. RENDER.RS button() & CANVAS.RS fill/rgba ===
+> crates\litewall-ui\src\render.rs:572:pub fn shell(c: &mut Canvas, s: &Scene, v: &View) {
+  crates\litewall-ui\src\render.rs:573:    // Deep pure obsidian canvas + directional top-left sunlight key-light wash
+  crates\litewall-ui\src\render.rs:574:    c.fill(Rect::new(0.0, 0.0, s.width, s.height), BG, 0.0);
+  crates\litewall-ui\src\render.rs:575:    c.fill_radial_light(
+  crates\litewall-ui\src\render.rs:576:        Rect::new(0.0, 0.0, s.width, s.footer_y),
+  crates\litewall-ui\src\render.rs:577:        140.0,
+  crates\litewall-ui\src\render.rs:578:        24.0,
+  crates\litewall-ui\src\render.rs:579:        s.width * 0.72,
+  crates\litewall-ui\src\render.rs:580:        s.footer_y * 0.85,
+  crates\litewall-ui\src\render.rs:581:        (WHITE, 0.065),
+  crates\litewall-ui\src\render.rs:582:        (WHITE, 0.018),
+  crates\litewall-ui\src\render.rs:583:        (WHITE, 0.0),
+  crates\litewall-ui\src\render.rs:584:    );
+  crates\litewall-ui\src\render.rs:585:
+  crates\litewall-ui\src\render.rs:586:    // Sidebar field with subtle key-light radiance
+  crates\litewall-ui\src\render.rs:587:    c.fill_rgba(
+  crates\litewall-ui\src\render.rs:588:        Rect::new(0.0, 0.0, s.sidebar.w, s.footer_y),
+  crates\litewall-ui\src\render.rs:589:        SIDEBAR_BG,
+  crates\litewall-ui\src\render.rs:590:        0.92,
+  crates\litewall-ui\src\render.rs:591:        0.0,
+  crates\litewall-ui\src\render.rs:592:    );
+  crates\litewall-ui\src\render.rs:593:    c.fill_radial_light(
+  crates\litewall-ui\src\render.rs:594:        Rect::new(0.0, 0.0, s.sidebar.w, 220.0),
+  crates\litewall-ui\src\render.rs:595:        28.0,
+  crates\litewall-ui\src\render.rs:596:        22.0,
+  crates\litewall-ui\src\render.rs:597:        s.sidebar.w * 0.95,
+  crates\litewall-ui\src\render.rs:598:        190.0,
+  crates\litewall-ui\src\render.rs:599:        (WHITE, 0.07),
+  crates\litewall-ui\src\render.rs:600:        (WHITE, 0.02),
+  crates\litewall-ui\src\render.rs:601:        (WHITE, 0.0),
+  crates\litewall-ui\src\render.rs:602:    );
+  crates\litewall-ui\src\render.rs:603:    c.line(s.sidebar.w, 0.0, s.sidebar.w, s.footer_y, LINE, 1.0);
+  crates\litewall-ui\src\render.rs:604:
+  crates\litewall-ui\src\render.rs:605:    // Minimal sunlit brand lockup
+  crates\litewall-ui\src\render.rs:606:    if let Some(brand) = &v.brand {
+  crates\litewall-ui\src\render.rs:607:        c.image(brand, Rect::new(14.0, 14.0, 32.0, 32.0), false, false);
+> crates\litewall-ui\src\render.rs:1664:pub fn button(c: &mut Canvas, r: Rect, v: &Component) {
+  crates\litewall-ui\src\render.rs:1665:    let nav = (180..=184).contains(&v.id);
+  crates\litewall-ui\src\render.rs:1666:    let fit_segment = (245..=247).contains(&v.id) || v.id == 254;
+  crates\litewall-ui\src\render.rs:1667:    let style_preview_tile = (402..=406).contains(&v.id) || 
+(465..=467).contains(&v.id);
+  crates\litewall-ui\src\render.rs:1668:    let segmented_pill = (196..=198).contains(&v.id)
+  crates\litewall-ui\src\render.rs:1669:        || (256..=259).contains(&v.id)
+  crates\litewall-ui\src\render.rs:1670:        || (270..=271).contains(&v.id)
+  crates\litewall-ui\src\render.rs:1671:        || (432..=434).contains(&v.id)
+  crates\litewall-ui\src\render.rs:1672:        || (460..=461).contains(&v.id)
+  crates\litewall-ui\src\render.rs:1673:        || (470..=472).contains(&v.id)
+  crates\litewall-ui\src\render.rs:1674:        || v.id == 480
+  crates\litewall-ui\src\render.rs:1675:        || (494..=496).contains(&v.id)
+  crates\litewall-ui\src\render.rs:1676:        || v.id == 501
+  crates\litewall-ui\src\render.rs:1677:        || (503..=507).contains(&v.id)
+  crates\litewall-ui\src\render.rs:1678:        || v.id == 539
+  crates\litewall-ui\src\render.rs:1679:        || (518..=521).contains(&v.id);
+  crates\litewall-ui\src\render.rs:1680:
+  crates\litewall-ui\src\render.rs:1681:    if nav {
+  crates\litewall-ui\src\render.rs:1682:        if v.selected {
+  crates\litewall-ui\src\render.rs:1683:            c.fill_linear(r, 7.0, (SURFACE_ACTIVE, 1.0), (SURFACE, 1.0));
+  crates\litewall-ui\src\render.rs:1684:            c.border_sunlit(
+  crates\litewall-ui\src\render.rs:1685:                r,
+  crates\litewall-ui\src\render.rs:1686:                7.0,
+  crates\litewall-ui\src\render.rs:1687:                1.0,
+  crates\litewall-ui\src\render.rs:1688:                (WHITE, 0.28),
+  crates\litewall-ui\src\render.rs:1689:                (WHITE, 0.10),
+  crates\litewall-ui\src\render.rs:1690:                (WHITE, 0.03),
+  crates\litewall-ui\src\render.rs:1691:            );
+  crates\litewall-ui\src\render.rs:1692:            c.fill(Rect::new(r.x + 1.0, r.y + 7.0, 2.5, r.h - 14.0), WHITE, 
+1.2);
+  crates\litewall-ui\src\render.rs:1693:        } else if v.hover {
+  crates\litewall-ui\src\render.rs:1694:            c.fill(r, SURFACE_HI, 7.0);
+  crates\litewall-ui\src\render.rs:1695:        }
+  crates\litewall-ui\src\render.rs:1696:        if v.focus {
+  crates\litewall-ui\src\render.rs:1697:            c.border(r, WHITE, 1.2, 7.0);
+  crates\litewall-ui\src\render.rs:1698:        }
+  crates\litewall-ui\src\render.rs:1699:        let fg = if !v.enabled {
+> crates\litewall-ui\src\canvas.rs:275:    pub fn fill(&mut self, rect: Rect, rgb: u32, radius: f32) {
+  crates\litewall-ui\src\canvas.rs:276:        let Some(target) = &self.target else {
+  crates\litewall-ui\src\canvas.rs:277:            return;
+  crates\litewall-ui\src\canvas.rs:278:        };
+  crates\litewall-ui\src\canvas.rs:279:        let Some(brush) = &self.brush else {
+  crates\litewall-ui\src\canvas.rs:280:            return;
+  crates\litewall-ui\src\canvas.rs:281:        };
+  crates\litewall-ui\src\canvas.rs:282:        self.set_color(rgb);
+  crates\litewall-ui\src\canvas.rs:283:        let rounded = D2D1_ROUNDED_RECT {
+> crates\litewall-ui\src\canvas.rs:298:    pub fn fill_rgba(&mut self, rect: Rect, rgb: u32, alpha: f32, radius: f32) {
+  crates\litewall-ui\src\canvas.rs:299:        let Some(target) = &self.target else {
+  crates\litewall-ui\src\canvas.rs:300:            return;
+  crates\litewall-ui\src\canvas.rs:301:        };
+  crates\litewall-ui\src\canvas.rs:302:        let Some(brush) = &self.brush else {
+  crates\litewall-ui\src\canvas.rs:303:            return;
+  crates\litewall-ui\src\canvas.rs:304:        };
+  crates\litewall-ui\src\canvas.rs:305:        self.set_rgba(rgb, alpha);
+  crates\litewall-ui\src\canvas.rs:306:        let rounded = D2D1_ROUNDED_RECT {
+> crates\litewall-ui\src\canvas.rs:321:    pub fn fill_linear(
+  crates\litewall-ui\src\canvas.rs:322:        &mut self,
+  crates\litewall-ui\src\canvas.rs:323:        rect: Rect,
+  crates\litewall-ui\src\canvas.rs:324:        radius: f32,
+  crates\litewall-ui\src\canvas.rs:325:        top_left: (u32, f32),
+  crates\litewall-ui\src\canvas.rs:326:        bottom_right: (u32, f32),
+  crates\litewall-ui\src\canvas.rs:327:    ) {
+  crates\litewall-ui\src\canvas.rs:328:        let Some(collection) = self.cached_stops(top_left, bottom_right, None) 
+else {
+  crates\litewall-ui\src\canvas.rs:329:            self.fill_rgba(rect, top_left.0, top_left.1, radius);
+> crates\litewall-ui\src\canvas.rs:480:    pub fn fill_radial_light(
+  crates\litewall-ui\src\canvas.rs:481:        &mut self,
+  crates\litewall-ui\src\canvas.rs:482:        bounds: Rect,
+  crates\litewall-ui\src\canvas.rs:483:        cx: f32,
+  crates\litewall-ui\src\canvas.rs:484:        cy: f32,
+  crates\litewall-ui\src\canvas.rs:485:        rx: f32,
+  crates\litewall-ui\src\canvas.rs:486:        ry: f32,
+  crates\litewall-ui\src\canvas.rs:487:        center: (u32, f32),
+  crates\litewall-ui\src\canvas.rs:488:        mid: (u32, f32),
+> crates\litewall-ui\src\canvas.rs:518:    pub fn label(
+  crates\litewall-ui\src\canvas.rs:519:        &mut self,
+  crates\litewall-ui\src\canvas.rs:520:        value: &str,
+  crates\litewall-ui\src\canvas.rs:521:        rect: Rect,
+  crates\litewall-ui\src\canvas.rs:522:        size: f32,
+  crates\litewall-ui\src\canvas.rs:523:        rgb: u32,
+  crates\litewall-ui\src\canvas.rs:524:        bold: bool,
+  crates\litewall-ui\src\canvas.rs:525:        center: bool,
+  crates\litewall-ui\src\canvas.rs:526:    ) {
+=== 6. LITEWALL-WIN LIB.RS ===
+//! Windows platform layer. Unsafe API calls stay here; callers receive RAII
+//! handles, checked results and plain data.
+
+pub mod coverage;
+pub mod d2d_shared;
+pub mod desktop;
+pub mod dpi;
+pub mod error;
+pub mod event_hooks;
+pub mod fileio;
+pub mod handles;
+pub mod hotkeys;
+pub mod icon;
+pub mod imaging;
+pub mod ipc;
+pub mod mapping;
+pub mod paths;
+pub mod process;
+pub mod qos;
+pub mod radial;
+pub mod session;
+pub mod shell_icons;
+pub mod start_menu;
+pub mod startup_task;
+pub mod strings;
+pub mod taskbar;
+pub mod taskbar_hud;
+pub mod telemetry;
+pub mod tray;
+pub mod trigger;
+pub mod updates;
+pub mod wallpaper;
+pub mod widget_providers;
+pub mod widget_render;
+pub mod widgets;
+
+pub use error::{check_hr, hr, last_error, require, win32_error};
+pub use handles::{Event, OwnedHandle};
+pub use strings::{to_utf8, to_wide};
+
+

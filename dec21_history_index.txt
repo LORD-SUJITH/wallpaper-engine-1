@@ -1,0 +1,119 @@
+﻿=== 1. GIT d544430 vs 5d27927 ===
+d544430 | 2026-12-18 21:13:42 +0500 | Fix vertical display detection and portrait mapping (#12)
+5d27927 | 2026-12-18 20:24:25 +0500 | Fix RustyFiles desktop compatibility (#10) and radial wheel auto-hide (#11)
+CHANGELOG.md                                 |   3 +-
+ crates/litewall-core/src/output_topology.rs  |  12 +-
+ crates/litewall-core/tests/topology_tests.rs |   4 +
+ crates/litewall-media/src/d3d.rs             |  19 ++
+ crates/litewall-ui/src/app.rs                |   8 +-
+ crates/litewall-win/src/desktop.rs           |  12 +-
+ crates/litewall-win/src/mapping.rs           | 426 +++++++++++++++++++++++----
+ packaging/rust/RELEASE_NOTES.md              |   2 +-
+ 8 files changed, 416 insertions(+), 70 deletions(-)
+
+=== 2. TOTAL COMMANDS IN HISTORY: 1019 ===
+=== 3. FILE-MODIFYING COMMANDS & PS1 RUNS (in order) ===
+#11 (len=28) | files: \Setup-NewLaptop.ps1 | .\Setup-NewLaptop.ps1-DryRun
+#15 (len=29) | files: \Setup-NewLaptop.ps1 | .\Setup-NewLaptop.ps1 -DryRun
+#19 (len=29) | files: \Setup-NewLaptop.ps1 | .\Setup-NewLaptop.ps1 -DryRun
+#21 (len=29) | files: \Setup-NewLaptop.ps1 | .\Setup-NewLaptop.ps1 -DryRun
+#26 (len=29) | files: \Setup-NewLaptop.ps1 | .\Setup-NewLaptop.ps1 -DryRun
+#29 (len=21) | files: \Setup-NewLaptop.ps1 | .\Setup-NewLaptop.ps1
+#31 (len=104) | files: \Setup-NewLaptop.ps1 | Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process; cd C:\optimizer; .\Setup...
+#32 (len=173) | files: Setup-NewLaptop.ps1, \Setup-NewLaptop.ps1 | cd (Get-ChildItem -Path "$HOME\Downloads" -Filter "Setup-NewLaptop.ps1" -Recurse -ErrorAct...
+#33 (len=110) | files: \Setup-NewLaptop.ps1 | Unblock-File .\*.ps1; Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force; ....
+#37 (len=78) | files: \Check-GpuWakeups.ps1 | cd C:\Users\lords\Downloads\AcerNitro-BatteryOptimizer; .\Check-GpuWakeups.ps1
+#38 (len=99) | files: \Check-GpuWakeups.ps1 | Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned -Force; .\Check-GpuWa...
+#39 (len=63) | files: \Check-GpuWakeups.ps1 | powershell -ExecutionPolicy Bypass -File .\Check-GpuWakeups.ps1
+#40 (len=113) | files: \Users\lords\Downloads\AcerNitro-BatteryOptimizer\Check-GpuWakeups.ps1 | powershell -ExecutionPolicy Bypass -File C:\Users\lords\Downloads\AcerNitro-BatteryOptimiz...
+#42 (len=38) | files: \Setup-NewLaptop.ps1 | cd C:\optimizer; .\Setup-NewLaptop.ps1
+#43 (len=173) | files: Setup-NewLaptop.ps1, \Setup-NewLaptop.ps1 | cd (Get-ChildItem -Path "$HOME\Downloads" -Filter "Setup-NewLaptop.ps1" -Recurse -ErrorAct...
+#70 (len=300) | files: Cargo.toml, build.rs, rust-toolchain.toml | Get-ChildItem "." -Recurse -Include "Cargo.toml","build.rs","rust-toolchain.toml" |
+#86 (len=300) | files: Cargo.toml, build.rs, rust-toolchain.toml | Get-ChildItem "." -Recurse -Include "Cargo.toml","build.rs","rust-toolchain.toml" |
+#101 (len=282) | files: \crates\litewall-core\build.rs | Patch ".\crates\litewall-core\build.rs" { param($t)
+#103 (len=524) | files: \crates\litewall-win\src\updates.rs | Patch ".\crates\litewall-win\src\updates.rs" { param($t)
+#104 (len=180) | files: \crates\litewall-runtime\src\controller.rs | Patch ".\crates\litewall-runtime\src\controller.rs" { param($t)
+#105 (len=156) | files: \crates\litewall-ui\src\app.rs | Patch ".\crates\litewall-ui\src\app.rs" { param($t)
+#107 (len=543) | files: \crates\litewall-ui\src\social_links.rs | Patch ".\crates\litewall-ui\src\social_links.rs" { param($t)
+#120 (len=295) | files: repo\crates\litewall-core\build.rs | Patch-File "$repo\crates\litewall-core\build.rs" {
+#121 (len=550) | files: repo\crates\litewall-win\src\updates.rs | Patch-File "$repo\crates\litewall-win\src\updates.rs" {
+#122 (len=193) | files: repo\crates\litewall-runtime\src\controller.rs | Patch-File "$repo\crates\litewall-runtime\src\controller.rs" {
+#123 (len=169) | files: repo\crates\litewall-ui\src\app.rs | Patch-File "$repo\crates\litewall-ui\src\app.rs" {
+#124 (len=556) | files: repo\crates\litewall-ui\src\social_links.rs | Patch-File "$repo\crates\litewall-ui\src\social_links.rs" {
+#126 (len=104) | files: repo\Cargo.toml | Patch-File "$repo\Cargo.toml" {
+#152 (len=280) | files: crates\litewall-core\build.rs | Patch "crates\litewall-core\build.rs" { param($t)
+#154 (len=633) | files: crates\litewall-win\src\updates.rs | Patch "crates\litewall-win\src\updates.rs" { param($t)
+#155 (len=43) | files: \dev\wallpaper-engine-1\step2.ps1 | notepad C:\dev\wallpaper-engine-1\step2.ps1
+#156 (len=76) | files: \dev\wallpaper-engine-1\step2.ps1 | powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\step2.ps1
+#157 (len=43) | files: \dev\wallpaper-engine-1\step3.ps1 | notepad C:\dev\wallpaper-engine-1\step3.ps1
+#158 (len=76) | files: \dev\wallpaper-engine-1\step3.ps1 | powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\step3.ps1
+#166 (len=583) | files: r\crates\litewall-ui\src\social_links.rs | $r="C:\dev\wallpaper-engine-1"; $o="$r\cleanup_scan.txt"; & { "=== CREATOR / SUPPORT ===";...
+#167 (len=945) | files: r\crates\litewall-core\src\radial.rs, r\crates\litewall-win\src\radial.rs, r\crates\litewall-ui\src\app.rs, r\crates\litewall-ui\src\layout.rs, r\crates\litewall-win\src\widget_providers.rs | $r="C:\dev\wallpaper-engine-1"; $o="$r\code_inspect.txt"; & { "=== RADIAL ACTIONS (core) =...
+#168 (len=44) | files: \dev\wallpaper-engine-1\build1.ps1 | notepad C:\dev\wallpaper-engine-1\build1.ps1
+#169 (len=77) | files: \dev\wallpaper-engine-1\build1.ps1 | powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\build1.ps1
+#170 (len=48) | files: \dev\wallpaper-engine-1\fix_build1.ps1 | notepad C:\dev\wallpaper-engine-1\fix_build1.ps1
+#208 (len=360) | files: \dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs | $a = "C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs"; $t = [IO.File]::ReadAllTex...
+#209 (len=289) | files: \dev\wallpaper-engine-1\crates\litewall-win\src\shell_icons.rs | $s = "C:\dev\wallpaper-engine-1\crates\litewall-win\src\shell_icons.rs"; $t = [IO.File]::R...
+#212 (len=49) | files: \dev\wallpaper-engine-1\prep_build2.ps1 | notepad C:\dev\wallpaper-engine-1\prep_build2.ps1
+#213 (len=82) | files: \dev\wallpaper-engine-1\prep_build2.ps1 | powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\prep_build2.ps1
+#214 (len=44) | files: \dev\wallpaper-engine-1\build2.ps1 | notepad C:\dev\wallpaper-engine-1\build2.ps1
+#215 (len=77) | files: \dev\wallpaper-engine-1\build2.ps1 | powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\build2.ps1
+#218 (len=308) | files: \dev\wallpaper-engine-1\crates\litewall-win\src\desktop_icons.rs | $d = "C:\dev\wallpaper-engine-1\crates\litewall-win\src\desktop_icons.rs"; [IO.File]::Writ...
+#221 (len=48) | files: \dev\wallpaper-engine-1\fix_build2.ps1 | notepad C:\dev\wallpaper-engine-1\fix_build2.ps1
+#222 (len=81) | files: \dev\wallpaper-engine-1\fix_build2.ps1 | powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\fix_build2.ps1
+#223 (len=905) | files: r\crates\litewall-win\Cargo.toml, r\crates\litewall-win\src\taskbar_hud.rs, r\crates\litewall-win\src\shell_icons.rs | $r="C:\dev\wallpaper-engine-1"; $o="$r\build3_scan.txt"; & { "=== WIN CARGO.TOML ==="; Get...
+#224 (len=44) | files: \dev\wallpaper-engine-1\build3.ps1 | notepad C:\dev\wallpaper-engine-1\build3.ps1
+#225 (len=77) | files: \dev\wallpaper-engine-1\build3.ps1 | powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\build3.ps1
+#228 (len=276) | files: \dev\wallpaper-engine-1\crates\litewall-win\src\mac_dock.rs | $m = "C:\dev\wallpaper-engine-1\crates\litewall-win\src\mac_dock.rs"; $t = [IO.File]::Read...
+#239 (len=44) | files: \dev\wallpaper-engine-1\build4.ps1 | notepad C:\dev\wallpaper-engine-1\build4.ps1
+#240 (len=45) | files: \dev\wallpaper-engine-1\build4a.ps1 | notepad C:\dev\wallpaper-engine-1\build4a.ps1
+#241 (len=78) | files: \dev\wallpaper-engine-1\build4a.ps1 | powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\build4a.ps1
+#242 (len=44) | files: \dev\wallpaper-engine-1\build5.ps1 | notepad C:\dev\wallpaper-engine-1\build5.ps1
+#243 (len=77) | files: \dev\wallpaper-engine-1\build5.ps1 | powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\build5.ps1
+#246 (len=215) | files: \dev\wallpaper-engine-1\crates\litewall-win\src\mac_dock.rs | $m = "C:\dev\wallpaper-engine-1\crates\litewall-win\src\mac_dock.rs"; [IO.File]::WriteAllT...
+#247 (len=289) | files: \dev\wallpaper-engine-1\crates\litewall-win\src\search_hub.rs | $s = "C:\dev\wallpaper-engine-1\crates\litewall-win\src\search_hub.rs"; [IO.File]::WriteAl...
+#250 (len=50) | files: \dev\wallpaper-engine-1\repair_step1.ps1 | notepad C:\dev\wallpaper-engine-1\repair_step1.ps1
+#251 (len=83) | files: \dev\wallpaper-engine-1\repair_step1.ps1 | powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\repair_step1.ps1
+#252 (len=51) | files: \dev\wallpaper-engine-1\repair_step2a.ps1 | notepad C:\dev\wallpaper-engine-1\repair_step2a.ps1
+#253 (len=84) | files: \dev\wallpaper-engine-1\repair_step2a.ps1 | powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\repair_step2a.ps1
+#256 (len=281) | files: \dev\wallpaper-engine-1\crates\litewall-win\src\smart_hud.rs | $f = "C:\dev\wallpaper-engine-1\crates\litewall-win\src\smart_hud.rs"; $t = [IO.File]::Rea...
+#259 (len=58) | files: \dev\wallpaper-engine-1\fix_fullscreen_blend.ps1 | notepad C:\dev\wallpaper-engine-1\fix_fullscreen_blend.ps1
+#260 (len=91) | files: \dev\wallpaper-engine-1\fix_fullscreen_blend.ps1 | powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\fix_fullscreen_blend.ps...
+#261 (len=52) | files: \dev\wallpaper-engine-1\fix_search_now.ps1 | notepad C:\dev\wallpaper-engine-1\fix_search_now.ps1
+#262 (len=171) | files: \dev\wallpaper-engine-1\fix_search_now.ps1 | powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\fix_search_now.ps1
+#263 (len=56) | files: \dev\wallpaper-engine-1\fix_search_replace.ps1 | notepad C:\dev\wallpaper-engine-1\fix_search_replace.ps1
+#264 (len=89) | files: \dev\wallpaper-engine-1\fix_search_replace.ps1 | powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\fix_search_replace.ps1
+#265 (len=988) | files: r\crates\litewall-ui\src\render.rs, r\crates\litewall-taskbar-tap\src\start_menu.rs, r\crates\litewall-win\src\start_menu.rs, r\crates\litewall-win\src\icon.rs | $r="C:\dev\wallpaper-engine-1"; $o="$r\step2b_scan.txt"; & { "=== RENDER.RS TOP 130 ==="; ...
+#266 (len=44) | files: \dev\wallpaper-engine-1\step2b.ps1 | notepad C:\dev\wallpaper-engine-1\step2b.ps1
+#267 (len=77) | files: \dev\wallpaper-engine-1\step2b.ps1 | powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\step2b.ps1
+#268 (len=55) | files: \dev\wallpaper-engine-1\fix_theme_taskbar.ps1 | notepad C:\dev\wallpaper-engine-1\fix_theme_taskbar.ps1
+#269 (len=88) | files: \dev\wallpaper-engine-1\fix_theme_taskbar.ps1 | powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\fix_theme_taskbar.ps1
+#270 (len=55) | files: \dev\wallpaper-engine-1\theme_and_layouts.ps1 | notepad C:\dev\wallpaper-engine-1\theme_and_layouts.ps1
+#271 (len=88) | files: \dev\wallpaper-engine-1\theme_and_layouts.ps1 | powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\theme_and_layouts.ps1
+#272 (len=59) | files: \dev\wallpaper-engine-1\refine_prism_overglow.ps1 | notepad C:\dev\wallpaper-engine-1\refine_prism_overglow.ps1
+#273 (len=92) | files: \dev\wallpaper-engine-1\refine_prism_overglow.ps1 | powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\refine_prism_overglow.p...
+#274 (len=50) | files: \dev\wallpaper-engine-1\finish_build.ps1 | notepad C:\dev\wallpaper-engine-1\finish_build.ps1
+#275 (len=83) | files: \dev\wallpaper-engine-1\finish_build.ps1 | powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\finish_build.ps1
+#450 (len=874) | files: crates\litewall-ui\src\app.rs, crates\litewall-win\src\widgets.rs, crates\litewall-taskbar-tap\src\start_menu.rs | & {
+#477 (len=628) | files: crates\litewall-win\src\widgets.rs, crates\litewall-win\src\desktop.rs, crates\litewall-ui\src\app.rs | & {
+#497 (len=1250) | files: r\crates\litewall-ui\src\app.rs, app.rs, r\crates\litewall-runtime\src\controller.rs, r\crates\litewall-win\src\widgets.rs | & {
+#542 (len=1598) | files: repo\crates\litewall-win\src\widgets.rs, repo\crates\litewall-ui\src\app.rs, repo\crates\litewall-runtime\src\controller.rs | & {
+#619 (len=1152) | files: r\crates\litewall-win\src\widgets.rs, r\crates\litewall-runtime\src\controller.rs | & {
+#628 (len=1152) | files: r\crates\litewall-win\src\widgets.rs, r\crates\litewall-runtime\src\controller.rs | & {
+#817 (len=1545) | files: r\crates\litewall-ui\src\app.rs, r\crates\litewall-runtime\src\controller.rs | & {
+#821 (len=1492) | files: r\crates\litewall-ui\src\app.rs, r\crates\litewall-runtime\src\controller.rs, r\crates\litewall-win\src\desktop.rs | & {
+#826 (len=1714) | files: r\crates\litewall-runtime\src\controller.rs, r\crates\litewall-win\src\ipc.rs, r\crates\litewall-win\src\desktop.rs | & {
+#831 (len=1693) | files: r\crates\litewall-runtime\src\controller.rs, r\crates\litewall-win\src\desktop.rs, r\crates\litewall-win\src\ipc.rs | & {
+#836 (len=1220) | files: r\crates\litewall-ui\src\app.rs | & {
+#838 (len=3086) | files: controller.rs, crates\litewall-runtime\src\controller.rs, widgets.rs, crates\litewall-win\src\widgets.rs | & {
+#876 (len=1876) | files: r\crates\litewall-ui\src\app.rs, app.rs | & {
+#883 (len=1255) | files: r\crates\litewall-runtime\src\controller.rs, r\crates\litewall-win\src\widgets.rs, widgets.rs, r\crates\litewall-core\src\updates.rs, updates.rs | & {
+#887 (len=1394) | files: r\crates\litewall-runtime\src\controller.rs, r\crates\litewall-win\src\widgets.rs, widgets.rs, controller.rs, r\crates\litewall-core\src\updates.rs | & {
+#891 (len=350) | files: r\crates\litewall-runtime\src\controller.rs, r\crates\litewall-win\src\ipc.rs | & {
+#893 (len=4532) | files: ipc.rs, crates\litewall-win\src\ipc.rs, app.rs, crates\litewall-ui\src\app.rs, updates.rs, crates\litewall-core\src\updates.rs | & {
+#894 (len=3570) | files: ipc.rs, crates\litewall-win\src\ipc.rs, app.rs, crates\litewall-ui\src\app.rs | & {
+#898 (len=1439) | files: r\crates\litewall-win\src\ipc.rs, r\crates\litewall-ui\src\app.rs | & {
+#900 (len=3218) | files: app.rs, crates\litewall-ui\src\app.rs | & {
+#901 (len=3240) | files: app.rs, crates\litewall-ui\src\app.rs | & {
+#1004 (len=1188) | files: app.rs, ipc.rs, app\.rs, ipc\.rs | & {
+#1012 (len=1538) | files: \.ps1, \.rs, ipc\.rs, app\.rs | & {

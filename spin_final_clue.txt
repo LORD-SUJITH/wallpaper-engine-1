@@ -1,0 +1,161 @@
+﻿=== 1. CONTROLLER.RS: PEEKMESSAGE HEADER (lines 4675-4715) ===
+            .set("media_eco_qos", self.adaptive_profile.media_eco_qos);
+        value.set("adaptive", adaptive);
+        if self.state == "video" && startup_trace().presented() {
+            if let Some(startup) = value.get_mut("startup") {
+                if let Some(object) = startup.as_object_mut() {
+                    object.insert("phase".into(), Json::String("Playing".into()));
+                }
+            }
+        }
+        value
+    }
+
+    pub fn run(&mut self, pipe: &mut PipeServer) -> Result<i32> {
+        while !self.shutdown || pipe.writing() {
+            let mut message = MSG::default();
+            let mut count = 0;
+            while count < 64
+                && unsafe {
+                    PeekMessageW(
+                        &mut message,
+                        None,
+                        0,
+                        0,
+                        windows::Win32::UI::WindowsAndMessaging::PM_REMOVE,
+                    )
+                }
+                .as_bool()
+            {
+                unsafe {
+                    let _ = TranslateMessage(&message);
+                    DispatchMessageW(&message);
+                }
+                count += 1;
+            }
+            self.drain_inbox();
+            if self.radial.service() {
+                let _ = self.open_ui();
+            }
+            if self.taskbar_dirty
+                || self.taskbar_dirty_at.is_some_and(|at| Instant::now() >= at)
+
+=== 2. CONTROLLER.RS: fn sync_widgets ===
+
+    fn sync_widgets(&mut self, force_redraw: bool) {
+        self.widgets_dirty = false;
+        if self.shutdown {
+            return;
+        }
+        let session_blocked = self.policy.has(SUSPENDING | LOCKED | policy::DISPLAY_OFF);
+        let light_theme = system_uses_light_theme();
+        let fps = self.current_wallpaper_fps();
+        let fg_desk = self.foreground_is_desktop();
+        let poster = self.active_poster_path();
+        self.widgets.sync(
+            &self.widgets_settings,
+            &mut self.telemetry,
+            session_blocked,
+            light_theme,
+            fps,
+            &self.state,
+            fg_desk,
+            &poster,
+            force_redraw,
+        );
+        if self.widgets.take_updates(&mut self.widgets_settings) {
+            let _ = fileio::write_json(
+                &self.directory.join("widgets.json"),
+                &self.widgets_settings.json(),
+            );
+            self.notify_ui();
+            self.persist_status_throttled();
+        }
+    }
+
+    fn sync_taskbar(&mut self) {
+        self.taskbar_dirty = false;
+        if self.shutdown {
+            return;
+        }
+        self.taskbar.apply(&self.taskbar_settings); self.mac_dock.notify_reload(); self.smart_hud.notify_reload();
+        self.taskbar_last_eval = Some(Instant::now());
+        let sig = self.taskbar.status_signature();
+        if sig.2 > 0 || !self.taskbar_settings.enabled {
+            self.taskbar_recheck_until = None;
+        }
+        if sig != self.taskbar_status_sig {
+            self.taskbar_status_sig = sig;
+            self.notify_ui();
+            self.persist_status_throttled();
+        }
+        if self.taskbar_hud_settings.enabled {
+            self.sync_taskbar_hud(false);
+        }
+    }
+
+    fn sync_start_menu(&mut self) {
+        self.start_menu_dirty = false;
+        if self.shutdown {
+            return;
+        }
+        self.start_menu.apply(&self.start_menu_settings);
+        self.start_menu_last_eval = Some(Instant::now());
+        let sig = self.start_menu.status_signature();
+        if sig.2 > 0 || !self.start_menu_settings.enabled {
+            self.start_menu_recheck_until = None;
+        }
+        if sig != self.start_menu_status_sig {
+            self.start_menu_status_sig = sig;
+
+=== 3. ALL 'while ' AND 'loop ' IN WIDGETS.RS ===
+widgets.rs:1523: while wait_start.elapsed() < Duration::from_millis(1400) {
+widgets.rs:2232: /// so desktop widgets always render above wallpaper & below normal application windows, while
+widgets.rs:2263: while let Some(hwnd) = cur {
+widgets.rs:2301: while let Some(prev) = scan {
+
+=== 4. ALL 'while ' AND 'loop ' IN CONTROLLER.RS ===
+controller.rs:1597: /// Checks whether the foreground window is maximized/covering all desktop outputs while hibernated.
+controller.rs:4688: while !self.shutdown || pipe.writing() {
+controller.rs:4691: while count < 64
+controller.rs:5191: while self
+controller.rs:5800: while len < 64 && *ptr.add(len) != 0 {
+controller.rs:6220: "bounded loop seek HRESULT=3221225477"
+
+=== 5. UPDATES.RS: fn is_version_only_heading ===
+
+fn is_version_only_heading(cleaned: &str) -> bool {
+    let lower = cleaned.trim().to_ascii_lowercase();
+    let rest = lower
+        .strip_prefix("lite wallpaper")
+        .unwrap_or(lower.as_str())
+        .trim_start_matches([' ', '-', 'â€”', ':', 'v']);
+    !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit() || c == '.')
+}
+
+fn clean_notes(raw: &str) -> String {
+    let clean_raw = raw.trim_start_matches('\u{feff}');
+    let mut candidates = clean_raw.lines().filter_map(|line| {
+        let stripped = line
+            .trim()
+            .trim_start_matches(['#', '*', '-', '>', ' '])
+            .trim();
+        let cleaned = strip_inline_markdown(stripped);
+        if cleaned.is_empty()
+            || cleaned.starts_with('|')
+            || cleaned.chars().all(|c| c == '-' || c == 'â€”' || c == '=')
+        {
+            None
+        } else {
+            Some(cleaned)
+        }
+    });
+    let first = candidates.next().unwrap_or_default();
+    let chosen = if is_version_only_heading(&first) {
+        candidates.next().unwrap_or(first)
+    } else {
+        first
+    };
+    truncate_clean(&chosen, 150)
+}
+

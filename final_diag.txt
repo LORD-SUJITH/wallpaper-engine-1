@@ -1,0 +1,620 @@
+﻿=== WIDGETS.JSON ===
+MISSING
+=== START_MENU.RS LINES 1875-2040 ===
+                        cfg.corner_radius,
+                    );
+                    target.bg_modified = true;
+                } else if target.bg_modified {
+                    target.orig_bg.restore(target.do_iface, props.border_bg, false);
+                    target
+                        .orig_opacity
+                        .restore(target.do_iface, props.ui_opacity, false);
+                    target
+                        .orig_hit_test
+                        .restore(target.do_iface, props.ui_hit_test, false);
+                    target.orig_corner_radius.restore(
+                        target.do_iface,
+                        props.border_corner_radius,
+                        false,
+                    );
+                    target.bg_modified = false;
+                }
+            }
+            StartTargetKind::DropShadow => {
+                if active {
+                    let is_prism = cfg.style == STYLE_PRISM;
+                    let (is_classic, host_avail) = inspect_host_frame_context(
+                        props.vth_statics,
+                        target.insp,
+                        target.do_iface,
+                    );
+                    let dims = compute_safe_start_dims(
+                        cfg.style,
+                        cfg.size,
+                        cfg.hide_search,
+                        cfg.hide_footer,
+                        host_avail,
+                    );
+                    if is_classic {
+                        target
+                            .orig_max_width
+                            .restore(target.do_iface, props.fe_max_width, false);
+                        target
+                            .orig_horiz_align
+                            .restore(target.do_iface, props.fe_horiz_align, false);
+                        target
+                            .orig_vert_align
+                            .restore(target.do_iface, props.fe_vert_align, false);
+                    } else {
+                        let mw_box = boxed_double(dims.menu_w);
+                        if !mw_box.is_null() {
+                            let _ = do_set_value(target.do_iface, props.fe_max_width, mw_box);
+                            com_release(mw_box);
+                        }
+                        if !props.fe_horiz_align.is_null() && !props.horiz_center_box.is_null() {
+                            let _ = do_set_value(
+                                target.do_iface,
+                                props.fe_horiz_align,
+                                props.horiz_center_box,
+                            );
+                        }
+                        if !props.fe_vert_align.is_null() && !props.vert_bottom_box.is_null() {
+                            let _ = do_set_value(
+                                target.do_iface,
+                                props.fe_vert_align,
+                                props.vert_bottom_box,
+                            );
+                        }
+                    }
+                    if is_prism {
+                        set_boxed_thickness_dp(
+                            target.do_iface,
+                            props.fe_margin,
+                            props.border_thickness,
+                            0,
+                            0,
+                            0,
+                            22,
+                        );
+                    } else {
+                        target
+                            .orig_margin
+                            .restore(target.do_iface, props.fe_margin, false);
+                    }
+                    set_corner_radius_dp(
+                        target.do_iface,
+                        props.border_corner_radius,
+                        props.border_corner_radius,
+                        cfg.corner_radius,
+                    );
+                    if cfg.style == STYLE_CLEAR && cfg.opacity <= 15 {
+                        let zero = boxed_double(0.0);
+                        if !zero.is_null() {
+                            let _ = do_set_value(target.do_iface, props.ui_opacity, zero);
+                            com_release(zero);
+                        }
+                    } else {
+                        target
+                            .orig_opacity
+                            .restore(target.do_iface, props.ui_opacity, false);
+                    }
+                    target.bg_modified = true;
+                } else if target.bg_modified {
+                    target
+                        .orig_max_width
+                        .restore(target.do_iface, props.fe_max_width, false);
+                    target
+                        .orig_horiz_align
+                        .restore(target.do_iface, props.fe_horiz_align, false);
+                    target
+                        .orig_vert_align
+                        .restore(target.do_iface, props.fe_vert_align, false);
+                    target
+                        .orig_margin
+                        .restore(target.do_iface, props.fe_margin, false);
+                    target.orig_corner_radius.restore(
+                        target.do_iface,
+                        props.border_corner_radius,
+                        false,
+                    );
+                    target
+                        .orig_opacity
+                        .restore(target.do_iface, props.ui_opacity, false);
+                    target.bg_modified = false;
+                }
+            }
+            StartTargetKind::SizingFrame => {
+                if active {
+                    let is_prism = cfg.style == STYLE_PRISM;
+                    let (is_classic, host_avail) = inspect_host_frame_context(
+                        props.vth_statics,
+                        target.insp,
+                        target.do_iface,
+                    );
+                    let dims = compute_safe_start_dims(
+                        cfg.style,
+                        cfg.size,
+                        cfg.hide_search,
+                        cfg.hide_footer,
+                        host_avail,
+                    );
+                    let obj_type = insp_get_class_name(target.insp);
+                    let obj_name = fe_get_name(target.insp);
+                    let compact_h = cfg.hide_recommended && cfg.hide_all_apps;
+                    if is_classic {
+                        target
+                            .orig_width
+                            .restore(target.do_iface, props.fe_width, false);
+                        target
+                            .orig_min_width
+                            .restore(target.do_iface, props.fe_min_width, false);
+                        target
+                            .orig_max_width
+                            .restore(target.do_iface, props.fe_max_width, false);
+                        target
+                            .orig_horiz_align
+                            .restore(target.do_iface, props.fe_horiz_align, false);
+                        target
+                            .orig_vert_align
+                            .restore(target.do_iface, props.fe_vert_align, false);
+                        if obj_name == "MainMenu" || obj_type.ends_with("StartSizingFrame") {
+                            if compact_h {
+                                let zh = boxed_double(0.0);
+                                if !zh.is_null() {
+                                    let _ = do_set_value(target.do_iface, props.fe_min_height, zh);
+                                    com_release(zh);
+                                }
+                                let mhb = boxed_double(dims.menu_h);
+                                if !mhb.is_null() {
+=== WIDGETS.RS SYNC & SHOW ===
+
+  crates\litewall-win\src\widgets.rs:5://! - Smooth drag-to-move when unlocked + monitor work-area clamping + 
+coordinate persistence
+> crates\litewall-win\src\widgets.rs:6://! - Desktop Z-order (`above Progman/SHELLDLL_DefView, below normal app 
+windows`, visible on `Win+D`)
+  crates\litewall-win\src\widgets.rs:7://! - Adaptive per-widget refresh deadlines (`0%` CPU on 
+silence/hidden/fullscreen/idle)
+  crates\litewall-win\src\widgets.rs:8://! - Built-in `capture_all_widgets` offscreen live renderer + contact sheet 
+exporter
+  crates\litewall-win\src\widgets.rs:9:
+  crates\litewall-win\src\widgets.rs:10:use crate::dpi::dpi_for_window;
+  crates\litewall-win\src\widgets.rs:11:use crate::imaging::save_png_from_bgra;
+  crates\litewall-win\src\widgets.rs:53:use windows::Win32::UI::WindowsAndMessaging::{
+> crates\litewall-win\src\widgets.rs:54:    CreateWindowExW, DefWindowProcW, DestroyWindow, FindWindowExW, 
+GetClassNameW, GetCursorPos,
+> crates\litewall-win\src\widgets.rs:55:    GetTopWindow, GetWindow, GetWindowLongPtrW, GetWindowRect, IsWindow, 
+IsWindowVisible,
+  crates\litewall-win\src\widgets.rs:56:    LoadCursorW, PostMessageW, RegisterClassExW, SetForegroundWindow, 
+SetWindowLongPtrW,
+> crates\litewall-win\src\widgets.rs:57:    SetWindowPos, ShowWindow, UpdateLayeredWindow, CS_DBLCLKS, GWLP_USERDATA, 
+GWL_EXSTYLE,
+  crates\litewall-win\src\widgets.rs:58:    GW_HWNDNEXT, GW_HWNDPREV, HWND_TOP, IDC_ARROW, MA_NOACTIVATE, 
+SWP_NOACTIVATE, SWP_NOSIZE,
+> crates\litewall-win\src\widgets.rs:59:    SWP_NOZORDER, SWP_SHOWWINDOW, SW_HIDE, ULW_ALPHA, WA_INACTIVE, 
+WM_ACTIVATE, WM_CAPTURECHANGED,
+  crates\litewall-win\src\widgets.rs:60:    WM_CHAR, WM_ERASEBKGND, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, 
+WM_MOUSEACTIVATE,
+  crates\litewall-win\src\widgets.rs:61:    WM_MOUSEMOVE, WM_NCCREATE, WM_NCDESTROY, WM_SETCURSOR, WNDCLASSEXW, 
+WS_EX_LAYERED,
+  crates\litewall-win\src\widgets.rs:62:    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, 
+WS_POPUP,
+  crates\litewall-win\src\widgets.rs:63:};
+  crates\litewall-win\src\widgets.rs:64:
+  crates\litewall-win\src\widgets.rs:103:    last_render_at: Option<Instant>,
+> crates\litewall-win\src\widgets.rs:104:    visible: bool,
+  crates\litewall-win\src\widgets.rs:105:    last_px_rect: (i32, i32, i32, i32),
+  crates\litewall-win\src\widgets.rs:106:    last_spotlight_z: bool,
+  crates\litewall-win\src\widgets.rs:107:    current_dpi: u32,
+  crates\litewall-win\src\widgets.rs:108:    current_scale_pct: u16,
+  crates\litewall-win\src\widgets.rs:109:
+  crates\litewall-win\src\widgets.rs:158:        self.dib = None;
+> crates\litewall-win\src\widgets.rs:159:        self.visible = false;
+  crates\litewall-win\src\widgets.rs:160:    }
+  crates\litewall-win\src\widgets.rs:161:}
+  crates\litewall-win\src\widgets.rs:162:
+  crates\litewall-win\src\widgets.rs:163:impl Drop for WidgetWindow {
+  crates\litewall-win\src\widgets.rs:164:    fn drop(&mut self) {
+  crates\litewall-win\src\widgets.rs:199:    last_enabled: bool,
+> crates\litewall-win\src\widgets.rs:200:    visible_count: u32,
+  crates\litewall-win\src\widgets.rs:201:    redraw_count: u64,
+  crates\litewall-win\src\widgets.rs:202:    last_fg_desktop: bool,
+  crates\litewall-win\src\widgets.rs:203:    last_sync_at: Option<Instant>,
+  crates\litewall-win\src\widgets.rs:204:    last_sync_hm: Option<(u16, u16)>,
+  crates\litewall-win\src\widgets.rs:205:}
+  crates\litewall-win\src\widgets.rs:213:impl DesktopWidgetsController {
+> crates\litewall-win\src\widgets.rs:214:    pub fn new() -> Self {
+  crates\litewall-win\src\widgets.rs:215:        Self {
+  crates\litewall-win\src\widgets.rs:216:            windows: HashMap::new(),
+  crates\litewall-win\src\widgets.rs:217:            sink: Arc::new(Mutex::new(SharedEventSink {
+  crates\litewall-win\src\widgets.rs:218:                notify_hwnd: 0,
+  crates\litewall-win\src\widgets.rs:219:                notify_msg: 0,
+  crates\litewall-win\src\widgets.rs:246:            last_enabled: false,
+> crates\litewall-win\src\widgets.rs:247:            visible_count: 0,
+  crates\litewall-win\src\widgets.rs:248:            redraw_count: 0,
+  crates\litewall-win\src\widgets.rs:249:            last_fg_desktop: false,
+  crates\litewall-win\src\widgets.rs:250:            last_sync_at: None,
+  crates\litewall-win\src\widgets.rs:251:            last_sync_hm: None,
+  crates\litewall-win\src\widgets.rs:252:        }
+  crates\litewall-win\src\widgets.rs:254:
+> crates\litewall-win\src\widgets.rs:255:    pub fn set_notify_target(&self, hwnd: HWND, msg: u32) {
+  crates\litewall-win\src\widgets.rs:256:        let mut s = self.sink.lock().unwrap();
+  crates\litewall-win\src\widgets.rs:257:        s.notify_hwnd = hwnd.0 as isize;
+  crates\litewall-win\src\widgets.rs:258:        s.notify_msg = msg;
+  crates\litewall-win\src\widgets.rs:259:    }
+  crates\litewall-win\src\widgets.rs:260:
+> crates\litewall-win\src\widgets.rs:261:    pub fn invalidate_hardware_caches(&mut self) {
+  crates\litewall-win\src\widgets.rs:262:        self.power_at = None;
+  crates\litewall-win\src\widgets.rs:263:        self.drives_at = None;
+  crates\litewall-win\src\widgets.rs:264:        self.display_at = None;
+  crates\litewall-win\src\widgets.rs:265:        self.audio_at = None;
+  crates\litewall-win\src\widgets.rs:266:    }
+  crates\litewall-win\src\widgets.rs:267:
+> crates\litewall-win\src\widgets.rs:268:    pub fn take_updates(&mut self, settings: &mut WidgetsSettings) -> bool {
+  crates\litewall-win\src\widgets.rs:269:        if self.pending_positions.is_empty() && 
+self.pending_params.is_empty() {
+  crates\litewall-win\src\widgets.rs:270:            return false;
+  crates\litewall-win\src\widgets.rs:271:        }
+  crates\litewall-win\src\widgets.rs:272:        let mut changed = false;
+  crates\litewall-win\src\widgets.rs:273:        for w in &mut settings.widgets {
+  crates\litewall-win\src\widgets.rs:292:
+> crates\litewall-win\src\widgets.rs:293:    pub fn restore(&mut self) {
+  crates\litewall-win\src\widgets.rs:294:        self.windows.clear();
+  crates\litewall-win\src\widgets.rs:295:        self.canvas.release_surface_caches();
+  crates\litewall-win\src\widgets.rs:296:        self.photo_cache = PhotoFrameCache::default();
+  crates\litewall-win\src\widgets.rs:297:        self.dock_icons = IconCache::new();
+  crates\litewall-win\src\widgets.rs:298:        self.drives_cache.clear();
+  crates\litewall-win\src\widgets.rs:304:        self.net_feed.configure(false, "auto", false, "BTC,NVDA");
+> crates\litewall-win\src\widgets.rs:305:        self.visible_count = 0;
+  crates\litewall-win\src\widgets.rs:306:        self.last_enabled = false;
+  crates\litewall-win\src\widgets.rs:307:        self.last_sync_at = None;
+  crates\litewall-win\src\widgets.rs:308:        self.last_sync_hm = None;
+  crates\litewall-win\src\widgets.rs:309:    }
+  crates\litewall-win\src\widgets.rs:310:
+> crates\litewall-win\src\widgets.rs:311:    pub fn status_json(&self) -> Json {
+  crates\litewall-win\src\widgets.rs:312:        let mut obj = Json::object();
+  crates\litewall-win\src\widgets.rs:313:        obj.set("enabled", self.last_enabled)
+> crates\litewall-win\src\widgets.rs:314:            .set("visible_count", f64::from(self.visible_count))
+  crates\litewall-win\src\widgets.rs:315:            .set("redraw_count", self.redraw_count as f64)
+  crates\litewall-win\src\widgets.rs:316:            .set("audio_reactive_active", self.spectrum_worker.is_active())
+  crates\litewall-win\src\widgets.rs:317:            .set("media_active", self.media_worker.info().active);
+  crates\litewall-win\src\widgets.rs:318:        obj
+  crates\litewall-win\src\widgets.rs:319:    }
+  crates\litewall-win\src\widgets.rs:321:    #[allow(clippy::too_many_arguments)]
+> crates\litewall-win\src\widgets.rs:322:    pub fn sync(
+  crates\litewall-win\src\widgets.rs:323:        &mut self,
+  crates\litewall-win\src\widgets.rs:324:        settings: &WidgetsSettings,
+  crates\litewall-win\src\widgets.rs:325:        telemetry: &mut SystemTelemetry,
+  crates\litewall-win\src\widgets.rs:326:        session_blocked: bool,
+  crates\litewall-win\src\widgets.rs:327:        light_theme: bool,
+  crates\litewall-win\src\widgets.rs:359:            for win in self.windows.values_mut() {
+> crates\litewall-win\src\widgets.rs:360:                if win.visible && !win.hwnd.0.is_null() {
+  crates\litewall-win\src\widgets.rs:361:                    unsafe {
+> crates\litewall-win\src\widgets.rs:362:                        let _ = ShowWindow(win.hwnd, SW_HIDE);
+  crates\litewall-win\src\widgets.rs:363:                    }
+> crates\litewall-win\src\widgets.rs:364:                    win.visible = false;
+  crates\litewall-win\src\widgets.rs:365:                }
+  crates\litewall-win\src\widgets.rs:366:            }
+> crates\litewall-win\src\widgets.rs:367:            self.visible_count = 0;
+  crates\litewall-win\src\widgets.rs:368:            self.last_sync_at = Some(Instant::now());
+  crates\litewall-win\src\widgets.rs:369:            return;
+  crates\litewall-win\src\widgets.rs:370:        }
+  crates\litewall-win\src\widgets.rs:371:
+  crates\litewall-win\src\widgets.rs:372:        // Configure lazy background workers strictly for currently enabled 
+widgets
+  crates\litewall-win\src\widgets.rs:501:        let insert_after = desktop_insert_after(&existing_hwnds);
+> crates\litewall-win\src\widgets.rs:502:        let mut visible_now = 0u32;
+  crates\litewall-win\src\widgets.rs:503:
+  crates\litewall-win\src\widgets.rs:504:        for inst in &settings.widgets {
+  crates\litewall-win\src\widgets.rs:505:            if !inst.enabled {
+  crates\litewall-win\src\widgets.rs:506:                continue;
+  crates\litewall-win\src\widgets.rs:507:            }
+  crates\litewall-win\src\widgets.rs:716:                .is_none_or(|d| d.width != w_px || d.height != h_px);
+> crates\litewall-win\src\widgets.rs:717:            let need_redraw = force_redraw || size_changed || !win.visible || 
+sig != win.last_sig;
+  crates\litewall-win\src\widgets.rs:718:
+  crates\litewall-win\src\widgets.rs:719:            if need_redraw {
+  crates\litewall-win\src\widgets.rs:720:                if size_changed {
+  crates\litewall-win\src\widgets.rs:721:                    win.dib = WidgetDib::new(w_px, h_px);
+  crates\litewall-win\src\widgets.rs:722:                }
+  crates\litewall-win\src\widgets.rs:740:                        let _ = unsafe {
+> crates\litewall-win\src\widgets.rs:741:                            UpdateLayeredWindow(
+  crates\litewall-win\src\widgets.rs:742:                                win.hwnd,
+  crates\litewall-win\src\widgets.rs:743:                                None,
+  crates\litewall-win\src\widgets.rs:744:                                Some(&dst_pt),
+  crates\litewall-win\src\widgets.rs:745:                                Some(&sz),
+  crates\litewall-win\src\widgets.rs:746:                                Some(dib.dc),
+  crates\litewall-win\src\widgets.rs:760:            let px_rect = (x_px, y_px, w_px, h_px);
+> crates\litewall-win\src\widgets.rs:761:            let need_z_or_pos = !win.visible
+  crates\litewall-win\src\widgets.rs:762:                || z_order_refresh
+  crates\litewall-win\src\widgets.rs:763:                || win.last_px_rect != px_rect
+  crates\litewall-win\src\widgets.rs:764:                || win.last_spotlight_z != win.spotlight_active;
+  crates\litewall-win\src\widgets.rs:765:            if need_z_or_pos {
+  crates\litewall-win\src\widgets.rs:766:                let target_z = if win.spotlight_active {
+  crates\litewall-win\src\widgets.rs:778:                        h_px,
+> crates\litewall-win\src\widgets.rs:779:                        SWP_NOACTIVATE | if !win.visible { SWP_SHOWWINDOW } 
+else { Default::default() },
+  crates\litewall-win\src\widgets.rs:780:                    );
+  crates\litewall-win\src\widgets.rs:781:                }
+> crates\litewall-win\src\widgets.rs:782:                win.visible = true;
+  crates\litewall-win\src\widgets.rs:783:                win.last_px_rect = px_rect;
+  crates\litewall-win\src\widgets.rs:784:                win.last_spotlight_z = win.spotlight_active;
+  crates\litewall-win\src\widgets.rs:785:            }
+> crates\litewall-win\src\widgets.rs:786:            visible_now += 1;
+  crates\litewall-win\src\widgets.rs:787:        }
+  crates\litewall-win\src\widgets.rs:788:
+> crates\litewall-win\src\widgets.rs:789:        self.visible_count = visible_now;
+  crates\litewall-win\src\widgets.rs:790:        self.last_sync_at = Some(Instant::now());
+  crates\litewall-win\src\widgets.rs:791:        self.last_sync_hm = Some((lt.wHour, lt.wMinute));
+  crates\litewall-win\src\widgets.rs:792:    }
+  crates\litewall-win\src\widgets.rs:793:
+> crates\litewall-win\src\widgets.rs:794:    pub fn next_deadline(&self, settings: &WidgetsSettings, session_blocked: 
+bool) -> Option<Instant> {
+  crates\litewall-win\src\widgets.rs:795:        if !settings.any_active() || session_blocked {
+  crates\litewall-win\src\widgets.rs:796:            return None;
+  crates\litewall-win\src\widgets.rs:797:        }
+  crates\litewall-win\src\widgets.rs:798:        let Some(base) = self.last_sync_at else {
+  crates\litewall-win\src\widgets.rs:799:            return Some(Instant::now());
+  crates\litewall-win\src\widgets.rs:800:        };
+> crates\litewall-win\src\widgets.rs:801:        if self.visible_count == 0 {
+  crates\litewall-win\src\widgets.rs:802:            return Some(base + Duration::from_millis(1000));
+  crates\litewall-win\src\widgets.rs:803:        }
+  crates\litewall-win\src\widgets.rs:804:
+  crates\litewall-win\src\widgets.rs:805:        let mut min_periodic_ms: Option<u64> = None;
+  crates\litewall-win\src\widgets.rs:806:        let mut push_ms = |ms: u64| {
+  crates\litewall-win\src\widgets.rs:1146:                if toggle_desktop_icons() {
+> crates\litewall-win\src\widgets.rs:1147:                    self.audio_cache.desktop_icons_visible = 
+!self.audio_cache.desktop_icons_visible;
+  crates\litewall-win\src\widgets.rs:1148:                }
+  crates\litewall-win\src\widgets.rs:1149:            }
+  crates\litewall-win\src\widgets.rs:1150:            WidgetAction::ToggleEcoPower => {
+  crates\litewall-win\src\widgets.rs:1151:                if toggle_power_saver_scheme() {
+  crates\litewall-win\src\widgets.rs:1152:                    self.power_cache.power_saver = 
+!self.power_cache.power_saver;
+  crates\litewall-win\src\widgets.rs:1346:    /// individual PNGs + a combined `all_31_contact_sheet.png` for visual 
+verification.
+> crates\litewall-win\src\widgets.rs:1347:    pub fn capture_all_widgets(
+  crates\litewall-win\src\widgets.rs:1348:        &mut self,
+  crates\litewall-win\src\widgets.rs:1349:        dir: &Path,
+  crates\litewall-win\src\widgets.rs:1350:        telemetry: &mut SystemTelemetry,
+  crates\litewall-win\src\widgets.rs:1351:        wallpaper_fps: f32,
+  crates\litewall-win\src\widgets.rs:1352:        wallpaper_state: &str,
+  crates\litewall-win\src\widgets.rs:1588:/// catalog entry or active widget customization state.
+> crates\litewall-win\src\widgets.rs:1589:pub fn render_widget_preview_still(
+  crates\litewall-win\src\widgets.rs:1590:    entry: &litewall_core::widgets::WidgetCatalogEntry,
+  crates\litewall-win\src\widgets.rs:1591:    override_instance: Option<&WidgetInstance>,
+  crates\litewall-win\src\widgets.rs:1592:) -> Option<crate::imaging::Still> {
+  crates\litewall-win\src\widgets.rs:1593:    use crate::telemetry::NetAdapterInfo;
+  crates\litewall-win\src\widgets.rs:1594:    use crate::widget_providers::{
+  crates\litewall-win\src\widgets.rs:1690:        brightness_pct: 82,
+> crates\litewall-win\src\widgets.rs:1691:        desktop_icons_visible: true,
+  crates\litewall-win\src\widgets.rs:1692:    };
+  crates\litewall-win\src\widgets.rs:1693:    let weather = WeatherData {
+  crates\litewall-win\src\widgets.rs:1694:        city: "San Francisco".into(),
+  crates\litewall-win\src\widgets.rs:1695:        temp_c: 22.0,
+  crates\litewall-win\src\widgets.rs:1696:        condition: "PARTLY CLOUDY".into(),
+  crates\litewall-win\src\widgets.rs:1841:/// shared D2D software render target on the current thread.
+> crates\litewall-win\src\widgets.rs:1842:pub fn release_widget_preview_canvas() {
+  crates\litewall-win\src\widgets.rs:1843:    PREVIEW_CANVAS.with(|cell| {
+  crates\litewall-win\src\widgets.rs:1844:        *cell.borrow_mut() = None;
+  crates\litewall-win\src\widgets.rs:1845:    });
+  crates\litewall-win\src\widgets.rs:1846:    crate::d2d_shared::release_target();
+  crates\litewall-win\src\widgets.rs:1847:}
+  crates\litewall-win\src\widgets.rs:1967:            data.audio.brightness_pct.hash(&mut h);
+> crates\litewall-win\src\widgets.rs:1968:            data.audio.desktop_icons_visible.hash(&mut h);
+  crates\litewall-win\src\widgets.rs:1969:            data.audio.output_name.hash(&mut h);
+  crates\litewall-win\src\widgets.rs:1970:            data.power.power_saver.hash(&mut h);
+  crates\litewall-win\src\widgets.rs:1971:        }
+  crates\litewall-win\src\widgets.rs:1972:        "battery_ring" => {
+  crates\litewall-win\src\widgets.rs:1973:            data.power.ac_online.hash(&mut h);
+  crates\litewall-win\src\widgets.rs:2088:/// so desktop widgets always render above wallpaper & below normal 
+application windows, while
+> crates\litewall-win\src\widgets.rs:2089:/// automatically staying visible on `Win+D`.
+  crates\litewall-win\src\widgets.rs:2090:fn desktop_insert_after(own_hwnds: &HashSet<isize>) -> HWND {
+  crates\litewall-win\src\widgets.rs:2091:    let mut desktop_top: Option<HWND> = None;
+  crates\litewall-win\src\widgets.rs:2092:    let mut cur = unsafe { GetTopWindow(None) }.ok();
+  crates\litewall-win\src\widgets.rs:2093:    while let Some(hwnd) = cur {
+> crates\litewall-win\src\widgets.rs:2094:        if !hwnd.0.is_null() && unsafe { IsWindowVisible(hwnd) }.as_bool() {
+  crates\litewall-win\src\widgets.rs:2095:            let cls = window_class_name(hwnd);
+  crates\litewall-win\src\widgets.rs:2096:            if cls == "Progman" {
+  crates\litewall-win\src\widgets.rs:2097:                desktop_top = Some(hwnd);
+  crates\litewall-win\src\widgets.rs:2098:                break;
+  crates\litewall-win\src\widgets.rs:2099:            }
+=== CONTROLLER SYNC_WIDGETS ===
+  crates\litewall-runtime\src\controller.rs:290:    widgets: DesktopWidgetsController,
+> crates\litewall-runtime\src\controller.rs:291:    widgets_dirty: bool,
+  crates\litewall-runtime\src\controller.rs:292:    wallpaper_fps_sample: Option<(u64, Instant)>,
+  crates\litewall-runtime\src\controller.rs:293:    last_wallpaper_fps: f32,
+  crates\litewall-runtime\src\controller.rs:294:    start_menu_settings: StartMenuSettings,
+  crates\litewall-runtime\src\controller.rs:295:    start_menu: StartMenuController,
+  crates\litewall-runtime\src\controller.rs:296:    radial_settings: RadialSettings,
+  crates\litewall-runtime\src\controller.rs:297:    radial: RadialOverlay,
+  crates\litewall-runtime\src\controller.rs:298:    search_hub: SearchHubOverlay,
+  crates\litewall-runtime\src\controller.rs:299:    mac_dock: MacDockOverlay,
+  crates\litewall-runtime\src\controller.rs:438:            widgets: DesktopWidgetsController::new(),
+> crates\litewall-runtime\src\controller.rs:439:            widgets_dirty: false,
+  crates\litewall-runtime\src\controller.rs:440:            wallpaper_fps_sample: None,
+  crates\litewall-runtime\src\controller.rs:441:            last_wallpaper_fps: 0.0,
+  crates\litewall-runtime\src\controller.rs:442:            start_menu_settings: StartMenuSettings::default(),
+  crates\litewall-runtime\src\controller.rs:443:            start_menu: StartMenuController::new(),
+  crates\litewall-runtime\src\controller.rs:444:            radial_settings: RadialSettings::default(),
+  crates\litewall-runtime\src\controller.rs:445:            radial: RadialOverlay::new(),
+  crates\litewall-runtime\src\controller.rs:446:            search_hub: SearchHubOverlay::new(),
+  crates\litewall-runtime\src\controller.rs:447:            mac_dock: MacDockOverlay::new(),
+  crates\litewall-runtime\src\controller.rs:651:        if self.widgets_settings.any_active() {
+> crates\litewall-runtime\src\controller.rs:652:            self.widgets_dirty = true;
+  crates\litewall-runtime\src\controller.rs:653:        }
+  crates\litewall-runtime\src\controller.rs:654:        if self.start_menu_settings.enabled {
+  crates\litewall-runtime\src\controller.rs:655:            self.start_menu.apply(&self.start_menu_settings);
+  crates\litewall-runtime\src\controller.rs:656:            self.start_menu_last_eval = Some(Instant::now());
+  crates\litewall-runtime\src\controller.rs:657:            self.start_menu_status_sig = 
+self.start_menu.status_signature();
+  crates\litewall-runtime\src\controller.rs:658:            self.start_menu_recheck_until = if 
+self.start_menu_status_sig.2 == 0 {
+  crates\litewall-runtime\src\controller.rs:659:                Some(Instant::now() + Duration::from_secs(15))
+  crates\litewall-runtime\src\controller.rs:660:            } else {
+  crates\litewall-runtime\src\controller.rs:898:
+> crates\litewall-runtime\src\controller.rs:899:    fn sync_widgets(&mut self, force_redraw: bool) {
+> crates\litewall-runtime\src\controller.rs:900:        self.widgets_dirty = false;
+  crates\litewall-runtime\src\controller.rs:901:        if self.shutdown {
+  crates\litewall-runtime\src\controller.rs:902:            return;
+  crates\litewall-runtime\src\controller.rs:903:        }
+  crates\litewall-runtime\src\controller.rs:904:        let session_blocked = self.policy.has(SUSPENDING | LOCKED | 
+policy::DISPLAY_OFF);
+  crates\litewall-runtime\src\controller.rs:905:        let light_theme = system_uses_light_theme();
+  crates\litewall-runtime\src\controller.rs:906:        let fps = self.current_wallpaper_fps();
+  crates\litewall-runtime\src\controller.rs:907:        let fg_desk = self.foreground_is_desktop();
+  crates\litewall-runtime\src\controller.rs:908:        let poster = self.active_poster_path();
+> crates\litewall-runtime\src\controller.rs:909:        self.widgets.sync(
+  crates\litewall-runtime\src\controller.rs:910:            &self.widgets_settings,
+  crates\litewall-runtime\src\controller.rs:911:            &mut self.telemetry,
+  crates\litewall-runtime\src\controller.rs:912:            session_blocked,
+  crates\litewall-runtime\src\controller.rs:913:            light_theme,
+  crates\litewall-runtime\src\controller.rs:914:            fps,
+  crates\litewall-runtime\src\controller.rs:915:            &self.state,
+  crates\litewall-runtime\src\controller.rs:916:            fg_desk,
+  crates\litewall-runtime\src\controller.rs:917:            &poster,
+  crates\litewall-runtime\src\controller.rs:3869:                self.widgets.restore();
+> crates\litewall-runtime\src\controller.rs:3870:                self.widgets_dirty = false;
+  crates\litewall-runtime\src\controller.rs:3871:                self.persist_status();
+  crates\litewall-runtime\src\controller.rs:3872:                Ok(self.snapshot(false))
+  crates\litewall-runtime\src\controller.rs:3873:            }
+  crates\litewall-runtime\src\controller.rs:3874:            "widgets-capture" => {
+  crates\litewall-runtime\src\controller.rs:3875:                let dir = command
+  crates\litewall-runtime\src\controller.rs:3876:                    .payload
+  crates\litewall-runtime\src\controller.rs:3877:                    .str_field("dir")
+  crates\litewall-runtime\src\controller.rs:3878:                    .filter(|s| !s.trim().is_empty())
+  crates\litewall-runtime\src\controller.rs:4743:                .is_some_and(|at| Instant::now() >= at);
+> crates\litewall-runtime\src\controller.rs:4744:            if widgets_due || self.widgets_dirty {
+  crates\litewall-runtime\src\controller.rs:4745:                self.sync_widgets(false);
+  crates\litewall-runtime\src\controller.rs:4746:            }
+  crates\litewall-runtime\src\controller.rs:4747:            self.reconcile_transient();
+  crates\litewall-runtime\src\controller.rs:4748:            self.check_terminate_gates();
+  crates\litewall-runtime\src\controller.rs:4749:            if self.needs_rebuild && self.rebuild_at.is_some_and(|at| 
+Instant::now() >= at) {
+  crates\litewall-runtime\src\controller.rs:4750:                self.qos.set(QosMode::Deadline);
+  crates\litewall-runtime\src\controller.rs:4751:                self.needs_rebuild = false;
+  crates\litewall-runtime\src\controller.rs:4752:                self.rebuild_at = None;
+  crates\litewall-runtime\src\controller.rs:5029:                    if self.widgets_settings.any_active() {
+> crates\litewall-runtime\src\controller.rs:5030:                        self.widgets_dirty = true;
+  crates\litewall-runtime\src\controller.rs:5031:                    }
+  crates\litewall-runtime\src\controller.rs:5032:                    litewall_win::process::trim_working_set();
+  crates\litewall-runtime\src\controller.rs:5033:                    self.recompute_adaptive_profile(true);
+  crates\litewall-runtime\src\controller.rs:5034:                    false
+  crates\litewall-runtime\src\controller.rs:5035:                } else {
+  crates\litewall-runtime\src\controller.rs:5036:                    true
+  crates\litewall-runtime\src\controller.rs:5037:                }
+  crates\litewall-runtime\src\controller.rs:5038:            } else {
+  crates\litewall-runtime\src\controller.rs:5187:                if self.widgets_settings.any_active() {
+> crates\litewall-runtime\src\controller.rs:5188:                    self.widgets_dirty = true;
+  crates\litewall-runtime\src\controller.rs:5189:                }
+  crates\litewall-runtime\src\controller.rs:5190:                self.invalidate_all_coverage();
+  crates\litewall-runtime\src\controller.rs:5191:                self.request_rebuild("Deskband/Taskbar recreated");
+  crates\litewall-runtime\src\controller.rs:5192:            }
+  crates\litewall-runtime\src\controller.rs:5193:            QueuedMsg::HostDestroyed { host } => {
+  crates\litewall-runtime\src\controller.rs:5194:                if self
+  crates\litewall-runtime\src\controller.rs:5195:                    .targets
+  crates\litewall-runtime\src\controller.rs:5196:                    .iter()
+  crates\litewall-runtime\src\controller.rs:5340:                if self.widgets_settings.any_active() {
+> crates\litewall-runtime\src\controller.rs:5341:                    self.widgets_dirty = true;
+  crates\litewall-runtime\src\controller.rs:5342:                }
+  crates\litewall-runtime\src\controller.rs:5343:                
+self.service_auto_switch(AutoSwitchTrigger::SystemEvent);
+  crates\litewall-runtime\src\controller.rs:5344:            }
+  crates\litewall-runtime\src\controller.rs:5345:            QueuedMsg::Power(pwr) => match pwr {
+  crates\litewall-runtime\src\controller.rs:5346:                QueuedPower::Suspend => {
+  crates\litewall-runtime\src\controller.rs:5347:                    let active = self.media.is_some();
+  crates\litewall-runtime\src\controller.rs:5348:                    let is_media = 
+matches!(self.config.kind.as_str(), "video" | "gif" | "image");
+  crates\litewall-runtime\src\controller.rs:5349:                    self.suspended_restore |= active && 
+self.config.active && is_media;
+  crates\litewall-runtime\src\controller.rs:5369:                        self.widgets.invalidate_hardware_caches();
+> crates\litewall-runtime\src\controller.rs:5370:                        self.widgets_dirty = true;
+  crates\litewall-runtime\src\controller.rs:5371:                    }
+  crates\litewall-runtime\src\controller.rs:5372:                    self.session_snapshot(true);
+  crates\litewall-runtime\src\controller.rs:5373:                    self.publish_policy(false);
+  crates\litewall-runtime\src\controller.rs:5374:                    if let Some(media) = &self.media {
+  crates\litewall-runtime\src\controller.rs:5375:                        media.presentation_changed();
+  crates\litewall-runtime\src\controller.rs:5376:                    }
+  crates\litewall-runtime\src\controller.rs:5377:                    self.ensure_hosts_attached();
+  crates\litewall-runtime\src\controller.rs:5378:                    
+self.service_auto_switch(AutoSwitchTrigger::SystemEvent);
+  crates\litewall-runtime\src\controller.rs:5392:                            if self.widgets_settings.any_active() {
+> crates\litewall-runtime\src\controller.rs:5393:                                self.widgets_dirty = true;
+  crates\litewall-runtime\src\controller.rs:5394:                            }
+  crates\litewall-runtime\src\controller.rs:5395:                        }
+  crates\litewall-runtime\src\controller.rs:5396:                    } else if guid == GUID_POWER_SAVING_STATUS {
+  crates\litewall-runtime\src\controller.rs:5397:                        self.saver_active = value != 0;
+  crates\litewall-runtime\src\controller.rs:5398:                        self.energy_saver_active = self.saver_active;
+  crates\litewall-runtime\src\controller.rs:5399:                        if self.widgets_settings.any_active() {
+  crates\litewall-runtime\src\controller.rs:5400:                            self.widgets.invalidate_hardware_caches();
+> crates\litewall-runtime\src\controller.rs:5401:                            self.widgets_dirty = true;
+  crates\litewall-runtime\src\controller.rs:5402:                        }
+  crates\litewall-runtime\src\controller.rs:5403:                    } else if guid == GUID_ACDC_POWER_SOURCE {
+  crates\litewall-runtime\src\controller.rs:5404:                        self.ac_dc = value as u8;
+  crates\litewall-runtime\src\controller.rs:5405:                        if self.widgets_settings.any_active() {
+  crates\litewall-runtime\src\controller.rs:5406:                            self.widgets.invalidate_hardware_caches();
+> crates\litewall-runtime\src\controller.rs:5407:                            self.widgets_dirty = true;
+  crates\litewall-runtime\src\controller.rs:5408:                        }
+  crates\litewall-runtime\src\controller.rs:5409:                    }
+  crates\litewall-runtime\src\controller.rs:5410:                    self.resource_snapshot(true);
+  crates\litewall-runtime\src\controller.rs:5411:                    self.power_policy();
+  crates\litewall-runtime\src\controller.rs:5412:                    self.invalidate_all_coverage();
+  crates\litewall-runtime\src\controller.rs:5413:                    self.publish_policy(false);
+  crates\litewall-runtime\src\controller.rs:5414:                    if display_restored {
+  crates\litewall-runtime\src\controller.rs:5415:                        if let Some(media) = &self.media {
+  crates\litewall-runtime\src\controller.rs:5449:                    self.widgets.invalidate_hardware_caches();
+> crates\litewall-runtime\src\controller.rs:5450:                    self.widgets_dirty = true;
+  crates\litewall-runtime\src\controller.rs:5451:                }
+  crates\litewall-runtime\src\controller.rs:5452:                if self.radial_settings.enabled {
+  crates\litewall-runtime\src\controller.rs:5453:                    self.radial_vis_dirty = true;
+  crates\litewall-runtime\src\controller.rs:5454:                }
+  crates\litewall-runtime\src\controller.rs:5455:                self.publish_policy(false);
+  crates\litewall-runtime\src\controller.rs:5456:                if let Some(media) = &self.media {
+  crates\litewall-runtime\src\controller.rs:5457:                    media.presentation_changed();
+  crates\litewall-runtime\src\controller.rs:5458:                }
+  crates\litewall-runtime\src\controller.rs:5484:                    self.widgets.invalidate_hardware_caches();
+> crates\litewall-runtime\src\controller.rs:5485:                    self.widgets_dirty = true;
+  crates\litewall-runtime\src\controller.rs:5486:                }
+  crates\litewall-runtime\src\controller.rs:5487:                self.request_rebuild("display topology changed");
+  crates\litewall-runtime\src\controller.rs:5488:            }
+  crates\litewall-runtime\src\controller.rs:5489:            QueuedMsg::DeviceChange { event_type } => {
+  crates\litewall-runtime\src\controller.rs:5490:                // Filter out non-display USB/storage device storms 
+(0x0007 = DBT_DEVNODES_CHANGED).
+  crates\litewall-runtime\src\controller.rs:5491:                if event_type == 0x0007 && 
+self.widgets_settings.any_active() {
+  crates\litewall-runtime\src\controller.rs:5492:                    self.widgets.invalidate_hardware_caches();
+> crates\litewall-runtime\src\controller.rs:5493:                    self.widgets_dirty = true;
+  crates\litewall-runtime\src\controller.rs:5494:                }
+  crates\litewall-runtime\src\controller.rs:5495:                if event_type == 0x0007 && 
+self.display_topology_changed() {
+  crates\litewall-runtime\src\controller.rs:5496:                    if self.taskbar_settings.enabled {
+  crates\litewall-runtime\src\controller.rs:5497:                        self.taskbar.mark_force_reapply();
+  crates\litewall-runtime\src\controller.rs:5498:                        self.taskbar_dirty = true;
+  crates\litewall-runtime\src\controller.rs:5499:                    }
+  crates\litewall-runtime\src\controller.rs:5500:                    if self.taskbar_hud_settings.enabled {
+  crates\litewall-runtime\src\controller.rs:5501:                        self.taskbar_hud_dirty = true;
+  crates\litewall-runtime\src\controller.rs:5507:                if self.widgets_settings.any_active() {
+> crates\litewall-runtime\src\controller.rs:5508:                    self.widgets_dirty = true;
+  crates\litewall-runtime\src\controller.rs:5509:                }
+  crates\litewall-runtime\src\controller.rs:5510:            }
+  crates\litewall-runtime\src\controller.rs:5511:            QueuedMsg::UpdateCheckDone { info } => {
+  crates\litewall-runtime\src\controller.rs:5512:                self.update_check_in_flight = false;
+  crates\litewall-runtime\src\controller.rs:5513:                self.available_update = info.clone();
+  crates\litewall-runtime\src\controller.rs:5514:                if let Some(ref update) = info {
+  crates\litewall-runtime\src\controller.rs:5515:                    let mut st = litewall_win::updates::load_state();
+  crates\litewall-runtime\src\controller.rs:5516:                    if st.last_notified_version != update.version && 
+self.tray.registered() {
+  crates\litewall-runtime\src\controller.rs:5928:        {
+> crates\litewall-runtime\src\controller.rs:5929:            self.widgets_dirty = true;
+  crates\litewall-runtime\src\controller.rs:5930:        }
+  crates\litewall-runtime\src\controller.rs:5931:        if event == 
+litewall_win::event_hooks::EVENT_SYSTEM_FOREGROUND {
+  crates\litewall-runtime\src\controller.rs:5932:            self.visibility_dirty = true;
+  crates\litewall-runtime\src\controller.rs:5933:            self.visibility_dirty_at = None;
+  crates\litewall-runtime\src\controller.rs:5934:        } else if !own_ui_hwnd
+  crates\litewall-runtime\src\controller.rs:5935:            && object == 0
+  crates\litewall-runtime\src\controller.rs:5936:            && (hwnd == self.foreground || hwnd == unsafe { 
+GetForegroundWindow() })
+  crates\litewall-runtime\src\controller.rs:5937:        {
+
+

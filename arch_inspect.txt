@@ -1,0 +1,399 @@
+﻿=== DRIVE_D EXEC ===
+
+  crates\litewall-win\src\shell_icons.rs:129:        let action = 
+item.target.strip_prefix("action:").unwrap_or(&item.target);
+  crates\litewall-win\src\shell_icons.rs:130:        return match action {
+> crates\litewall-win\src\shell_icons.rs:131:            "thispc" | "explorer" => Some(format!(r"{sys}\explorer.exe")),
+> crates\litewall-win\src\shell_icons.rs:132:            "drive_d" => {
+  crates\litewall-win\src\shell_icons.rs:133:                if std::path::Path::new(r"D:\").exists() {
+  crates\litewall-win\src\shell_icons.rs:134:                    Some(r"D:\".to_string())
+  crates\litewall-win\src\shell_icons.rs:135:                } else {
+  crates\litewall-win\src\shell_icons.rs:136:                    Some(r"C:\".to_string())
+  crates\litewall-win\src\shell_icons.rs:137:                }
+  crates\litewall-win\src\shell_icons.rs:138:            }
+  crates\litewall-win\src\shell_icons.rs:139:            "browser" => default_browser_exe().or_else(|| {
+  crates\litewall-win\src\shell_icons.rs:140:                for p in [
+  crates\litewall-win\src\shell_icons.rs:446:    if item.kind == "action" {
+  crates\litewall-win\src\shell_icons.rs:447:        let action = 
+item.target.strip_prefix("action:").unwrap_or(&item.target);
+> crates\litewall-win\src\shell_icons.rs:448:        if action == "thispc" {
+  crates\litewall-win\src\shell_icons.rs:449:            return extract_computer_icon();
+  crates\litewall-win\src\shell_icons.rs:450:        }
+  crates\litewall-win\src\shell_icons.rs:451:    }
+  crates\litewall-win\src\shell_icons.rs:452:    resolve_icon_source(item).and_then(|path| extract_shell_icon(&path))
+  crates\litewall-win\src\shell_icons.rs:453:}
+  crates\litewall-win\src\shell_icons.rs:454:
+  crates\litewall-win\src\shell_icons.rs:455:pub struct IconCache {
+  crates\litewall-win\src\shell_icons.rs:456:    entries: HashMap<String, Option<Arc<Still>>>,
+  crates\litewall-win\src\shell_icons.rs:526:            let action = 
+item.target.strip_prefix("action:").unwrap_or(&item.target);
+  crates\litewall-win\src\shell_icons.rs:527:            match action {
+> crates\litewall-win\src\shell_icons.rs:528:                "thispc" => {
+  crates\litewall-win\src\shell_icons.rs:529:                    shell_open(
+  crates\litewall-win\src\shell_icons.rs:530:                        owner_hwnd,
+  crates\litewall-win\src\shell_icons.rs:531:                        "open",
+  crates\litewall-win\src\shell_icons.rs:532:                        &format!(r"{sys}\explorer.exe"),
+  crates\litewall-win\src\shell_icons.rs:533:                        "shell:MyComputerFolder",
+  crates\litewall-win\src\shell_icons.rs:534:                    )?;
+  crates\litewall-win\src\shell_icons.rs:535:                    Ok(RadialLaunchOutcome::Launched)
+  crates\litewall-win\src\shell_icons.rs:536:                }
+> crates\litewall-win\src\shell_icons.rs:537:                "drive_d" => {
+  crates\litewall-win\src\shell_icons.rs:538:                    if std::path::Path::new(r"D:\").exists() {
+  crates\litewall-win\src\shell_icons.rs:539:                        shell_open(owner_hwnd, "open", r"D:\", "")?;
+  crates\litewall-win\src\shell_icons.rs:540:                    } else {
+  crates\litewall-win\src\shell_icons.rs:541:                        shell_open(
+  crates\litewall-win\src\shell_icons.rs:542:                            owner_hwnd,
+  crates\litewall-win\src\shell_icons.rs:543:                            "open",
+  crates\litewall-win\src\shell_icons.rs:544:                            &format!(r"{sys}\explorer.exe"),
+  crates\litewall-win\src\shell_icons.rs:545:                            "shell:MyComputerFolder",
+=== RENDER TOP ===
+use crate::canvas::Canvas;
+use crate::layout::{
+    Rect, Scene, DESKTOP_TAB_START_MENU, DESKTOP_TAB_STATS, INSPECTOR_TAB_ADJUST,
+    LIBRARY_ROW_HEIGHT, PAGE_DESKTOP, PAGE_WALLPAPER, PAGE_WIDGETS,
+};
+use litewall_core::speed::speed_fraction;
+use litewall_core::widgets::WIDGET_ACCENT_PRESETS;
+use litewall_win::imaging::Still;
+use std::sync::Arc;
+
+use crate::social_links::{SocialLink, SocialPlatform, WallpaperSource};
+
+pub struct View {
+    pub page: i32,
+    pub inspector_tab: i32,
+    pub library_count: i32,
+    pub library_total: i32,
+    pub running: bool,
+    pub playing: bool,
+    pub paused: bool,
+    pub busy: bool,
+    pub playlist_count: i32,
+    pub playlist_items: i32,
+    pub playlist_open: bool,
+    pub playlist_title: String,
+    pub playlist_seconds: u32,
+    pub fit: String,
+    pub error: String,
+    pub brand: Option<Arc<Still>>,
+    pub preview: Option<Arc<Still>>,
+    pub filename: String,
+    pub resolution: String,
+    pub rate: String,
+    pub duration: String,
+    pub size: String,
+    pub codec: String,
+    pub compatibility: String,
+    pub has_meta: bool,
+    pub telemetry: String,
+    pub automation_summary: String,
+    pub update_version: String,
+    pub update_glow: f32,
+    pub taskbar_style: String,
+    pub taskbar_status: String,
+    pub radial_status: String,
+    pub widget_preview: Option<Arc<Still>>,
+    pub widget_preview_summary: String,
+}
+
+impl Default for View {
+    fn default() -> Self {
+        Self {
+            page: 0,
+            inspector_tab: 0,
+            library_count: 0,
+            library_total: 0,
+            running: false,
+            playing: false,
+            paused: false,
+            busy: false,
+            playlist_count: 0,
+            playlist_items: 0,
+            playlist_open: false,
+            playlist_title: String::new(),
+            playlist_seconds: 0,
+            fit: "fill".into(),
+            error: String::new(),
+            brand: None,
+            preview: None,
+            filename: String::new(),
+            resolution: String::new(),
+            rate: String::new(),
+            duration: String::new(),
+            size: String::new(),
+            codec: String::new(),
+            compatibility: String::new(),
+            has_meta: false,
+            telemetry: String::new(),
+            automation_summary: String::new(),
+            update_version: String::new(),
+            update_glow: 0.85,
+            taskbar_style: "shelf".into(),
+            taskbar_status: String::new(),
+            radial_status: String::new(),
+            widget_preview: None,
+=== LAYOUT SOCIAL ===
+        put(284, Pane::Center, night_x, 404.0, slot_btn_w, 28.0);
+        put(
+            291,
+            Pane::Center,
+            night_x + slot_btn_w + 6.0,
+            404.0,
+            28.0,
+            28.0,
+        );
+        scene.center_height = 514.0;
+
+        let rpad = 18.0;
+        let riw = (rw - 2.0) - 2.0 * rpad;
+        put(190, Pane::Right, rpad, 56.0, riw, 30.0);
+        put(168, Pane::Right, rpad, 92.0, riw, 36.0);
+        let third = (riw - 16.0) / 3.0;
+        for (idx, id) in [165, 166, 170].into_iter().enumerate() {
+            put(
+                id,
+                Pane::Right,
+                rpad + idx as f32 * (third + 8.0),
+                136.0,
+                third,
+                30.0,
+            );
+        }
+        let quarter = (riw - 18.0) / 4.0;
+        for (idx, id) in [171, 172, 173, 174].into_iter().enumerate() {
+            put(
+                id,
+                Pane::Right,
+                rpad + idx as f32 * (quarter + 6.0),
+                174.0,
+                quarter,
+                30.0,
+            );
+        }
+
+        let item_w = (riw - 10.0) / 2.0;
+        for (index, _) in SocialLinks::all.iter().enumerate() {
+            let col = (index % 2) as f32;
+            let row = (index / 2) as f32;
+            put(
+                SOCIAL_BUTTON_BASE + index as i32,
+                Pane::Right,
+                rpad + col * (item_w + 10.0),
+                274.0 + row * 44.0,
+                item_w,
+                38.0,
+            );
+        }
+        for (index, _) in WallpaperSources::all.iter().enumerate() {
+            let col = (index % 2) as f32;
+            put(
+                WALLPAPER_SOURCE_BASE + index as i32,
+                Pane::Right,
+                rpad + col * (item_w + 10.0),
+                460.0,
+                item_w,
+                40.0,
+            );
+        }
+        scene.right_height = 510.0;
+    }
+
+    // Footer transport bar (aligned cleanly right-to-left)
+    let foot_btn_y = footer_y + 17.0;
+    let refresh_x = width - 20.0 - 38.0;
+    let stop_x = refresh_x - 8.0 - 96.0;
+    let pause_x = stop_x - 8.0 - 92.0;
+    let apply_x = pause_x - 8.0 - 118.0;
+    let status_w = (apply_x - 16.0 - 100.0).max(120.0);
+
+    put(108, Pane::Shell, 100.0, footer_y + 15.0, status_w, 20.0);
+    put(109, Pane::Shell, 100.0, footer_y + 37.0, status_w, 20.0);
+=== HOTKEYS ===
+//! System-wide desktop wallpaper hotkeys registered via Win32 RegisterHotKey.
+//! Uses zero background threads or keyboard hooks (WH_KEYBOARD_LL); the OS
+//! delivers WM_HOTKEY directly to the controller window only on key press.
+
+use litewall_core::radial::{key_name_to_vk, parse_trigger_binding, TriggerBinding, TriggerKind};
+use litewall_core::settings::{parse_hotkey_binding, HotkeyBinding};
+use litewall_core::Json;
+use windows::Win32::Foundation::HWND;
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT,
+    MOD_SHIFT, MOD_WIN,
+};
+
+pub const WM_HOTKEY_MSG: u32 = 0x0312;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(i32)]
+pub enum HotkeyAction {
+    PauseResume = 1,
+    MuteToggle = 2,
+    NextWallpaper = 3,
+    PrevWallpaper = 4,
+    RadialMenu = 5,
+}
+
+impl HotkeyAction {
+    pub fn from_id(id: usize) -> Option<Self> {
+        match id {
+            1 => Some(Self::PauseResume),
+            2 => Some(Self::MuteToggle),
+            3 => Some(Self::NextWallpaper),
+            4 => Some(Self::PrevWallpaper),
+            5 => Some(Self::RadialMenu),
+            _ => None,
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name.trim().to_ascii_lowercase().as_str() {
+            "pause" | "pause-resume" | "toggle-pause" => Some(Self::PauseResume),
+            "mute" | "mute-toggle" | "toggle-mute" => Some(Self::MuteToggle),
+            "next" => Some(Self::NextWallpaper),
+            "previous" | "prev" => Some(Self::PrevWallpaper),
+            "radial" | "wheel" | "radial-menu" | "launcher" => Some(Self::RadialMenu),
+            _ => None,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::PauseResume => "Ctrl+Alt+P",
+            Self::MuteToggle => "Ctrl+Alt+M",
+            Self::NextWallpaper => "Ctrl+Alt+Right",
+            Self::PrevWallpaper => "Ctrl+Alt+Left",
+            Self::RadialMenu => "Ctrl+Alt+Space",
+        }
+    }
+}
+
+pub fn vk_from_key_name(key: &str) -> Option<u32> {
+    key_name_to_vk(key)
+}
+
+pub fn mods_from_trigger(b: &TriggerBinding) -> HOT_KEY_MODIFIERS {
+    let mut flags = MOD_NOREPEAT.0;
+    if b.ctrl {
+        flags |= MOD_CONTROL.0;
+    }
+    if b.alt {
+        flags |= MOD_ALT.0;
+    }
+    if b.shift {
+        flags |= MOD_SHIFT.0;
+    }
+    if b.win {
+        flags |= MOD_WIN.0;
+    }
+    HOT_KEY_MODIFIERS(flags)
+}
+
+pub fn mods_from_binding(b: &HotkeyBinding) -> HOT_KEY_MODIFIERS {
+    let mut flags = MOD_NOREPEAT.0;
+    if b.ctrl {
+        flags |= MOD_CONTROL.0;
+    }
+    if b.alt {
+        flags |= MOD_ALT.0;
+    }
+    if b.shift {
+        flags |= MOD_SHIFT.0;
+    }
+    if b.win {
+        flags |= MOD_WIN.0;
+    }
+    HOT_KEY_MODIFIERS(flags)
+=== D2D_SHARED ===
+//! Shared per-thread Direct2D and DirectWrite software rendering resources.
+//!
+//! Sharing a single software `ID2D1DCRenderTarget`, `ID2D1Factory`, and
+//! `IDWriteFactory` across UI overlays (`taskbar_hud`, `radial`, `widget_render`,
+//! and widget still previews) avoids allocating duplicate WARP/D2D/DWrite
+//! contexts and lets hibernation/minimize drop the render target from one place.
+
+use std::cell::RefCell;
+
+use windows::Win32::Graphics::Direct2D::Common::{
+    D2D1_ALPHA_MODE_PREMULTIPLIED, D2D1_COLOR_F, D2D1_PIXEL_FORMAT,
+};
+use windows::Win32::Graphics::Direct2D::{
+    D2D1CreateFactory, ID2D1DCRenderTarget, ID2D1Factory, ID2D1SolidColorBrush,
+    D2D1_FACTORY_TYPE_SINGLE_THREADED, D2D1_FEATURE_LEVEL_DEFAULT, D2D1_RENDER_TARGET_PROPERTIES,
+    D2D1_RENDER_TARGET_TYPE_SOFTWARE, D2D1_RENDER_TARGET_USAGE_NONE,
+};
+use windows::Win32::Graphics::DirectWrite::{
+    DWriteCreateFactory, IDWriteFactory, DWRITE_FACTORY_TYPE_SHARED,
+};
+use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM;
+
+#[derive(Default)]
+struct SharedD2d {
+    factory: Option<ID2D1Factory>,
+    dwrite: Option<IDWriteFactory>,
+    target: Option<ID2D1DCRenderTarget>,
+    brush: Option<ID2D1SolidColorBrush>,
+    generation: u64,
+}
+
+thread_local! {
+    static SHARED_D2D: RefCell<SharedD2d> = RefCell::new(SharedD2d::default());
+}
+
+impl SharedD2d {
+    fn ensure_factory(&mut self) -> Option<&ID2D1Factory> {
+        if self.factory.is_none() {
+            self.factory =
+                unsafe { D2D1CreateFactory::<ID2D1Factory>(D2D1_FACTORY_TYPE_SINGLE_THREADED, None) }
+                    .ok();
+        }
+        self.factory.as_ref()
+    }
+
+    fn ensure_dwrite(&mut self) -> Option<&IDWriteFactory> {
+        if self.dwrite.is_none() {
+            self.dwrite =
+                unsafe { DWriteCreateFactory::<IDWriteFactory>(DWRITE_FACTORY_TYPE_SHARED) }.ok();
+        }
+        self.dwrite.as_ref()
+    }
+
+    fn ensure_target_and_brush(&mut self) -> bool {
+        if self.target.is_some() && self.brush.is_some() {
+            return true;
+        }
+        // Always recreate target and brush together so generation tracks target lifetime.
+        self.brush = None;
+        self.target = None;
+
+        let Some(factory) = self.ensure_factory().cloned() else {
+            return false;
+        };
+        let props = D2D1_RENDER_TARGET_PROPERTIES {
+            r#type: D2D1_RENDER_TARGET_TYPE_SOFTWARE,
+            pixelFormat: D2D1_PIXEL_FORMAT {
+                format: DXGI_FORMAT_B8G8R8A8_UNORM,
+                alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED,
+            },
+            dpiX: 96.0,
+            dpiY: 96.0,
+            usage: D2D1_RENDER_TARGET_USAGE_NONE,
+            minLevel: D2D1_FEATURE_LEVEL_DEFAULT,
+        };
+        let Ok(target) = (unsafe { factory.CreateDCRenderTarget(&props) }) else {
+            return false;
+        };
+        let Ok(brush) = (unsafe {
+            target.CreateSolidColorBrush(
+=== PINNED APPS ===
+Blender 5.2 | {6D809377-6AF0-444B-8957-A3773F02200E}\Blender Foundation\Blender 5.2\blender-launcher.exe
+Blender 5.3 | {6D809377-6AF0-444B-8957-A3773F02200E}\Blender Foundation\Blender 5.3\blender-launcher.exe
+Discord | com.squirrel.Discord.Discord
+Gemini | com.google.gemini.windows
+Google Chrome | Chrome
+NitroSense | ULICTekInc.NitroSenseforNotebook_nt9dgb7efx6bt!NitroSense
+Steam | {7C5A40EF-A0FB-4BFC-874A-C0F2E0B9FA8E}\Steam\Steam.exe
+Steam Support Center | http://support.steampowered.com/
+WhatsApp | 5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App
+
+

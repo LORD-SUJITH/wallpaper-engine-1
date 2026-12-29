@@ -1,0 +1,38 @@
+﻿=== 1. EXISTING EXE/DLL COPIES IN TARGET ===
+
+FullName                                                              Length LastWriteTime      
+--------                                                              ------ -------------      
+C:\dev\wallpaper-engine-1\target\release\LiteWallpaper.exe           1762304 21-12-2026 23:51:22
+C:\dev\wallpaper-engine-1\target\release\LiteWallpaperRuntime.exe    2274304 21-12-2026 23:51:20
+C:\dev\wallpaper-engine-1\target\release\litewall_taskbar_tap.dll     470528 21-12-2026 23:51:07
+C:\dev\wallpaper-engine-1\target\release\WallpaperEngine1Runtime.exe 2514944 21-12-2026 23:42:00
+C:\dev\wallpaper-engine-1\target\release\WallpaperEngine1.exe        1768960 21-12-2026 23:42:00
+
+
+
+=== 2. GIT REFLOG & STASH ===
+5d27927 HEAD@{0}: reset: moving to HEAD~1
+d544430 HEAD@{1}: clone: from https://github.com/HM-dev3/lite-wallpaper.git
+
+=== 3. PS1 SCRIPTS (chronological + files touched) ===
+20-12 00:16:41 | step2.ps1                  | build.rs, crates\litewall-core\build.rs, crates\litewall-win\src\updates.rs, crates\litewall-runtime\src\controller.rs, crates\litewall-ui\src\app.rs, crates\litewall-ui\src\social_links.rs
+20-12 00:18:28 | step3.ps1                  | Cargo.toml
+20-12 01:11:21 | build1.ps1                 | crates\litewall-ui\src\social_links.rs, crates\litewall-ui\src\render.rs, crates\litewall-ui\src\app.rs, crates\litewall-core\src\updates.rs, crates\litewall-core\src\radial.rs, crates\litewall-win\src\shell_icons.rs, repo\crates\litewall-ui\src\render.rs, repo\crates\litewall-ui\src\canvas.rs, repo\crates\litewall-runtime\src\controller.rs, repo\crates\litewall-win\src\widget_providers.rs
+20-12 01:13:32 | fix_build1.ps1             | crates\litewall-ui\src\social_links.rs, crates\litewall-ui\src\render.rs, crates\litewall-ui\src\app.rs, crates\litewall-core\src\updates.rs, crates\litewall-core\src\radial.rs, crates\litewall-win\src\shell_icons.rs, repo\crates\litewall-ui\src\render.rs, repo\crates\litewall-ui\src\canvas.rs, repo\crates\litewall-runtime\src\controller.rs, repo\crates\litewall-win\src\widget_providers.rs
+20-12 01:20:34 | prep_build2.ps1            | crates\litewall-ui\src\app.rs, crates\litewall-win\src\shell_icons.rs, repo\crates\litewall-win\src\hotkeys.rs, repo\crates\litewall-runtime\src\controller.rs, repo\crates\litewall-win\src\d2d_shared.rs, repo\crates\litewall-win\src\shell_icons.rs, repo\crates\litewall-ui\src\render.rs, repo\crates\litewall-ui\src\canvas.rs, repo\crates\litewall-win\src\lib.rs
+20-12 01:27:14 | build2.ps1                 | desktop_icons.rs, crates\litewall-win\src\desktop_icons.rs, search_hub.rs, crates\litewall-win\src\search_hub.rs, crates\litewall-win\src\lib.rs, crates\litewall-win\src\hotkeys.rs, crates\litewall-runtime\src\controller.rs, layout.rs, crates\litewall-ui\src\layout.rs, render.rs, crates\litewall-ui\src\render.rs, app.rs, crates\litewall-ui\src\app.rs
+20-12 01:33:00 | fix_build2.ps1             | crates\litewall-ui\src\app.rs
+20-12 01:53:28 | build3.ps1                 | app_icons.rs, crates\litewall-win\src\app_icons.rs, search_hub.rs, crates\litewall-win\src\search_hub.rs, mac_dock.rs, crates\litewall-win\src\mac_dock.rs, crates\litewall-win\src\lib.rs, crates\litewall-runtime\src\controller.rs, crates\litewall-ui\src\layout.rs, crates\litewall-ui\src\render.rs, crates\litewall-ui\src\app.rs
+20-12 02:19:45 | build4.ps1                 | app_icons.rs, crates\litewall-win\src\app_icons.rs, search_hub.rs, crates\litewall-win\src\search_hub.rs, mac_dock.rs, crates\litewall-win\src\mac_dock.rs, crates\litewall-win\src\lib.rs, crates\litewall-runtime\src\controller.rs, crates\litewall-ui\src\layout.rs, crates\litewall-ui\src\render.rs, crates\litewall-ui\src\app.rs
+20-12 13:16:34 | build4a.ps1                | app_icons.rs, crates\litewall-win\src\app_icons.rs, search_hub.rs, crates\litewall-win\src\search_hub.rs
+20-12 13:35:55 | build5.ps1                 | search_hub.rs, crates\litewall-win\src\search_hub.rs, mac_dock.rs, crates\litewall-win\src\mac_dock.rs, smart_hud.rs, crates\litewall-win\src\smart_hud.rs, crates\litewall-win\src\lib.rs, crates\litewall-runtime\src\controller.rs, crates\litewall-ui\src\layout.rs, crates\litewall-ui\src\app.rs, crates\litewall-ui\src\render.rs
+20-12 13:53:37 | repair_step1.ps1           | mac_dock.rs, crates\litewall-win\src\mac_dock.rs, crates\litewall-win\src\smart_hud.rs, repo\crates\litewall-taskbar-tap\src\start_menu.rs, repo\crates\litewall-ui\src\render.rs
+20-12 14:15:53 | repair_step2a.ps1          | search_hub.rs, crates\litewall-win\src\search_hub.rs, mac_dock.rs, crates\litewall-win\src\mac_dock.rs, smart_hud.rs, crates\litewall-win\src\smart_hud.rs, crates\litewall-win\src\drag_wheel.rs, crates\litewall-win\src\lib.rs, crates\litewall-runtime\src\controller.rs
+20-12 14:32:33 | fix_fullscreen_blend.ps1   | mac_dock.rs, crates\litewall-win\src\mac_dock.rs, smart_hud.rs, crates\litewall-win\src\smart_hud.rs
+20-12 15:23:00 | fix_search_now.ps1         | search_hub.rs, repo\crates\litewall-win\src\search_hub.rs, hotkeys.rs, repo\crates\litewall-win\src\hotkeys.rs
+20-12 15:35:01 | fix_search_replace.ps1     | app_icons.rs, repo\crates\litewall-win\src\app_icons.rs, hotkeys.rs, repo\crates\litewall-win\src\hotkeys.rs, search_hub.rs, crates\litewall-win\src\search_hub.rs, repo\crates\litewall-win\src\mac_dock.rs
+20-12 15:44:19 | step2b.ps1                 | crates\litewall-taskbar-tap\src\start_menu.rs, crates\litewall-win\src\mac_dock.rs, crates\litewall-win\src\smart_hud.rs, render.rs, crates\litewall-ui\src\render.rs, crates\litewall-runtime\src\controller.rs, crates\litewall-ui\src\app.rs, icon.rs, crates\litewall-win\src\icon.rs
+20-12 15:52:06 | fix_theme_taskbar.ps1      | search_hub.rs, repo\crates\litewall-win\src\search_hub.rs, controller.rs, repo\crates\litewall-runtime\src\controller.rs, mac_dock.rs, repo\crates\litewall-win\src\mac_dock.rs, repo\crates\litewall-win\src\smart_hud.rs
+20-12 16:02:39 | theme_and_layouts.ps1      | app_icons.rs, crates\litewall-win\src\app_icons.rs, search_hub.rs, repo\crates\litewall-win\src\search_hub.rs, mac_dock.rs, crates\litewall-win\src\mac_dock.rs, smart_hud.rs, repo\crates\litewall-win\src\smart_hud.rs, render.rs, repo\crates\litewall-ui\src\render.rs
+20-12 16:08:06 | refine_prism_overglow.ps1  | search_hub.rs, repo\crates\litewall-win\src\search_hub.rs, crates\litewall-win\src\search_hub.rs, mac_dock.rs, crates\litewall-win\src\mac_dock.rs, smart_hud.rs, crates\litewall-win\src\smart_hud.rs, render.rs, crates\litewall-ui\src\render.rs
+20-12 16:21:15 | finish_build.ps1           | search_hub.rs, repo\crates\litewall-win\src\search_hub.rs, drag_wheel.rs, crates\litewall-win\src\drag_wheel.rs, mac_dock.rs, repo\crates\litewall-win\src\mac_dock.rs, smart_hud.rs, repo\crates\litewall-win\src\smart_hud.rs, render.rs, repo\crates\litewall-ui\src\render.rs, repo\crates\litewall-win\src\widgets.rs, repo\crates\litewall-win\src\widgets\mod.rs, repo\crates\litewall-taskbar-tap\src\start_menu.rs, repo\crates\litewall-runtime\src\controller.rs

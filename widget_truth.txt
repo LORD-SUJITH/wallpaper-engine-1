@@ -1,0 +1,193 @@
+﻿=== 1. PROCESSES & DEPLOYED TIMESTAMPS ===
+PID=19400 WallpaperEngine1 | C:\Apps\WallpaperEngine1\WallpaperEngine1.exe
+PID=24228 WallpaperEngine1.Runtime | C:\Apps\WallpaperEngine1\WallpaperEngine1.Runtime.exe
+12/21/2026 20:09:05 | 1801216 | C:\Apps\WallpaperEngine1\WallpaperEngine1.exe
+12/21/2026 20:09:05 | 2510336 | C:\Apps\WallpaperEngine1\WallpaperEngine1.Runtime.exe
+12/21/2026 20:09:05 | 1801216 | C:\dev\wallpaper-engine-1\target\release\WallpaperEngine1.exe
+12/21/2026 20:09:05 | 2510336 | C:\dev\wallpaper-engine-1\target\release\WallpaperEngine1Runtime.exe
+
+=== 2. LIVE Z-ORDER (Z=0 is TOPMOST) ===
+Z= 19 HWND=0x2A0B40 owner=0x0 PID=24228 vis=True defview=False ex=0x08080088 rect=(248,752)-(1288,864) [1040x112] cls=WallpaperEngine1MacDock
+Z= 20 HWND=0x4F0C0E owner=0x0 PID=24228 vis=True defview=False ex=0x08080088 rect=(12,618)-(164,864) [152x246] cls=WallpaperEngine1SmartHud
+Z= 26 HWND=0x200588 owner=0x0 PID=24228 vis=False defview=False ex=0x08080088 rect=(1486,414)-(1522,450) [36x36] cls=WallpaperEngine1RadialTrigger
+Z= 27 HWND=0xA00B2A owner=0x0 PID=24228 vis=False defview=False ex=0x00080088 rect=(1116,218)-(1536,638) [420x420] cls=WallpaperEngine1RadialWheel
+Z= 28 HWND=0xB0694 owner=0x0 PID=24228 vis=False defview=False ex=0x08080098 rect=(0,30)-(230,260) [230x230] cls=WallpaperEngine1DragWheel
+Z= 29 HWND=0x100AD0 owner=0x0 PID=13268 vis=False defview=False ex=0x00200008 rect=(503,300)-(1043,800) [540x500] cls=Chrome_WidgetWin_1
+Z= 37 HWND=0x1A05EE owner=0x0 PID=13268 vis=True defview=False ex=0x00200100 rect=(-7,-7)-(1543,871) [1550x878] cls=Chrome_WidgetWin_1
+Z= 38 HWND=0x2F0224 owner=0x0 PID=24228 vis=True defview=False ex=0x08080080 rect=(612,225)-(952,341) [340x116] cls=LiteWallDesktopWidget
+Z= 39 HWND=0x290B74 owner=0x0 PID=24228 vis=True defview=False ex=0x08080080 rect=(632,743)-(952,811) [320x68] cls=LiteWallDesktopWidget
+Z= 40 HWND=0x9C08F6 owner=0x0 PID=24228 vis=True defview=False ex=0x08080080 rect=(1182,750)-(1466,864) [284x114] cls=LiteWallDesktopWidget
+Z= 41 HWND=0xD07F4 owner=0x0 PID=24228 vis=True defview=False ex=0x08080080 rect=(158,766)-(404,864) [246x98] cls=LiteWallDesktopWidget
+Z= 43 HWND=0x2B0722 owner=0x0 PID=24228 vis=False defview=False ex=0x08000080 rect=(0,0)-(0,0) [0x0] cls=QuietWallRuntimeController
+Z= 48 HWND=0x50648 owner=0x0 PID=6524 vis=False defview=False ex=0x00080100 rect=(-7,208)-(1543,878) [1550x670] cls=Chrome_WidgetWin_1
+Z= 56 HWND=0x90846 owner=0x0 PID=27032 vis=False defview=False ex=0x00000080 rect=(0,0)-(0,0) [0x0] cls=Chrome_WidgetWin_0
+Z= 59 HWND=0x90656 owner=0x0 PID=21108 vis=False defview=False ex=0x00000080 rect=(0,0)-(0,0) [0x0] cls=Chrome_WidgetWin_0
+Z= 61 HWND=0x310756 owner=0x0 PID=21108 vis=False defview=False ex=0x00000100 rect=(51,51)-(1203,679) [1152x628] cls=Chrome_WidgetWin_0
+Z= 63 HWND=0x20BE0 owner=0x0 PID=13268 vis=False defview=False ex=0x00000080 rect=(0,0)-(0,0) [0x0] cls=Chrome_WidgetWin_0
+Z= 66 HWND=0x72082A owner=0x0 PID=24372 vis=False defview=False ex=0x00000080 rect=(0,0)-(0,0) [0x0] cls=Chrome_WidgetWin_0
+Z= 67 HWND=0x2607E4 owner=0x0 PID=24372 vis=False defview=False ex=0x00000080 rect=(0,0)-(0,0) [0x0] cls=Chrome_WidgetWin_0
+Z= 68 HWND=0x410794 owner=0x0 PID=13268 vis=False defview=False ex=0x00000100 rect=(77,77)-(1229,705) [1152x628] cls=Chrome_WidgetWin_0
+Z= 80 HWND=0x106FE owner=0x0 PID=2792 vis=False defview=False ex=0x00000100 rect=(179,179)-(1331,807) [1152x628] cls=Chrome_WidgetWin_0
+Z= 89 HWND=0x605A0 owner=0x0 PID=6524 vis=False defview=False ex=0x00000100 rect=(154,154)-(1306,782) [1152x628] cls=Chrome_WidgetWin_0
+Z= 91 HWND=0x10628 owner=0x0 PID=12244 vis=False defview=False ex=0x00000100 rect=(128,128)-(1280,756) [1152x628] cls=Chrome_WidgetWin_0
+Z=112 HWND=0x10280 owner=0x0 PID=16160 vis=False defview=False ex=0x00000100 rect=(77,77)-(1229,705) [1152x628] cls=Chrome_WidgetWin_0
+Z=133 HWND=0x10678 owner=0x0 PID=12608 vis=False defview=False ex=0x00000080 rect=(0,0)-(0,0) [0x0] cls=Chrome_WidgetWin_0
+Z=164 HWND=0x704F2 owner=0x0 PID=21108 vis=True defview=False ex=0x00200100 rect=(-25600,-25600)-(-25441,-25573) [159x27] cls=Chrome_WidgetWin_1
+Z=167 HWND=0x310B10 owner=0x0 PID=19400 vis=True defview=False ex=0x00000110 rect=(-25600,-25600)-(-25441,-25573) [159x27] cls=WallpaperEngine1Control
+Z=168 HWND=0x10166 owner=0x0 PID=13680 vis=True defview=True ex=0x00200080 rect=(0,0)-(1536,864) [1536x864] cls=Progman
+Z=177 HWND=0x730A8E owner=0x1609DE PID=24228 vis=False defview=False ex=0x00000008 rect=(0,0)-(0,0) [0x0] cls=MSCTFIME UI
+Z=178 HWND=0x1609DE owner=0x2A0B40 PID=24228 vis=False defview=False ex=0x00000008 rect=(0,0)-(0,0) [0x0] cls=IME
+
+
+=== 3. LAST-STATUS WIDGETS & WIDGETS.JSON ===
+state=desktop-tools | widgets={"audio_reactive_active":false,"enabled":true,"media_active":false,"redraw_count":4,"visible_count":4} | error=
+{"enabled":true,"global_locked":false,"schema":1,"widgets":[{"accent_rgb":14096673,"enabled":true,"kind":"nothing_weather","locked":false,"monitor":"","opacity_pct":85,"param":"auto","scale_pct":100,"surface":"nothing","text_mode":"auto","uid":"w_weather","x":158,"y":766},{"accent_rgb":16119287,"enabled":true,"kind":"orbital_telemetry","locked":false,"monitor":"","opacity_pct":85,"param":"","scale_pct":100,"surface":"glass","text_mode":"auto","uid":"w_orbital","x":1182,"y":750},{"accent_rgb":16119287,"enabled":true,"kind":"media_pill","locked":false,"monitor":"","opacity_pct":85,"param":"","scale_pct":100,"surface":"glass","text_mode":"auto","uid":"w_media","x":632,"y":743},{"accent_rgb":16119287,"enabled":true,"kind":"mond_clock","locked":false,"monitor":"","opacity_pct":0,"param":"24h","scale_pct":100,"surface":"clear","text_mode":"auto","uid":"mond_clock_1","x":612,"y":225},{"accent_rgb":16119287,"enabled":true,"kind":"valli_clock","locked":true,"monitor":"","opacity_pct":85,"param":"24h","scale_pct":100,"surface":"nothing","text_mode":"auto","uid":"valli_clock_1","x":646,"y":28}]}
+
+
+=== 4. WIDGETS.RS LINES 60-115 (BASE_EX_STYLE / CLASS) ===
+    WM_CHAR, WM_ERASEBKGND, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEACTIVATE,
+    WM_MOUSEMOVE, WM_NCCREATE, WM_NCDESTROY, WM_SETCURSOR, WNDCLASSEXW, WS_EX_LAYERED,
+    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
+};
+
+const WM_MOUSELEAVE: u32 = 0x02A3;
+const WIDGET_WINDOW_CLASS: &str = "LiteWallDesktopWidget";
+const BASE_EX_STYLE: u32 = WS_EX_LAYERED.0 | WS_EX_TOOLWINDOW.0 | WS_EX_NOACTIVATE.0;
+
+#[derive(Clone, Debug)]
+enum WidgetWinInput {
+    MouseMove { uid: String, x_px: i32, y_px: i32 },
+    MouseLeave { uid: String },
+    LeftDown { uid: String, x_px: i32, y_px: i32 },
+    LeftUp { uid: String, x_px: i32, y_px: i32 },
+    CaptureChanged { uid: String },
+    KeyDown { uid: String, vk: u32 },
+    Char { uid: String, ch: u16 },
+    Deactivated { uid: String },
+}
+
+struct SharedEventSink {
+    notify_hwnd: isize,
+    notify_msg: u32,
+    events: VecDeque<WidgetWinInput>,
+}
+
+struct WindowAtomPayload {
+    uid: String,
+    locked: AtomicBool,
+    interactive: AtomicBool,
+    spotlight_active: AtomicBool,
+    dragging_now: AtomicBool,
+    last_move_packed: AtomicU64,
+    sink: Arc<Mutex<SharedEventSink>>,
+}
+
+struct WidgetWindow {
+    hwnd: HWND,
+    payload: *mut WindowAtomPayload,
+    dib: Option<WidgetDib>,
+    hits: Vec<HitZone>,
+    last_sig: u64,
+    last_render_at: Option<Instant>,
+    visible: bool,
+    last_px_rect: (i32, i32, i32, i32),
+    last_spotlight_z: bool,
+    current_dpi: u32,
+    current_scale_pct: u16,
+
+    hover_pt: Option<(f32, f32)>,
+    hovered: bool,
+    drag_start: Option<DragState>,
+    slider_drag: Option<WidgetAction>,
+
+
+=== 5. APP.RS LINES 7265-7315 (ADD / STARTER) & FAST_CONFIG_PUSH ===
+            self.wgt_inspect_catalog = true;
+            if let Some(w) = self.control_mut(LST_WGT_CATALOG) {
+                w.selected = 0;
+                w.top = 0;
+            }
+            self.set_controls();
+            self.enabled();
+            self.repaint();
+            return true;
+        }
+        if (BTN_WGT_CAT_BASE..BTN_WGT_CAT_BASE + WGT_CATEGORIES.len() as i32).contains(&id) {
+            let idx = id - BTN_WGT_CAT_BASE;
+            self.wgt_category_filter = if self.wgt_category_filter == idx { -1 } else { idx };
+            self.wgt_inspect_catalog = true;
+            if let Some(w) = self.control_mut(LST_WGT_CATALOG) {
+                w.selected = 0;
+                w.top = 0;
+            }
+            self.set_controls();
+            self.enabled();
+            return true;
+        }
+        if id == BTN_WGT_ADD {
+            self.add_selected_catalog_widget();
+            return true;
+        }
+        if id == BTN_WGT_STARTER {
+            let (wl, wt, ww, wh) = self.primary_work_area_dip();
+            let mut pack = WidgetsSettings::starter_pack(ww, wh);
+            for w in &mut pack.widgets {
+                w.x += wl;
+                w.y += wt;
+            }
+            self.widgets = pack;
+            self.wgt_loaded_uid.clear();
+            self.wgt_inspect_catalog = false;
+            if let Some(w) = self.control_mut(LST_WGT_ACTIVE) {
+                w.selected = 0;
+                w.top = 0;
+            }
+            self.save_widgets();
+            self.set_controls();
+            self.enabled();
+            self.job("widgets-config", false);
+            return true;
+        }
+        if id == BTN_WGT_TOGGLE_VIS {
+            if let Some(idx) = self.selected_widget_index() {
+                self.wgt_inspect_catalog = false;
+                self.widgets.widgets[idx].enabled = !self.widgets.widgets[idx].enabled;
+                self.save_widgets();
+                self.set_controls();
+                self.enabled();
+                self.job(
+                    if self.widgets.any_active() {
+
+C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8149:        // FAST_CONFIG_BYPASS: repaint UI immediately 
+(0ms) and push live desktop edits off the busy queue
+C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9277:fn fast_config_push(
+
+
+
+
+=== 6. CONTROLLER.RS LINES 3850-3872 ===
+            }
+            "widgets-config" => {
+                let next = WidgetsSettings::parse(&command.payload)?;
+                let _ = fileio::write_json(&self.directory.join("widgets.json"), &next.json());
+                self.widgets_settings = next;
+                self.sync_widgets(false);
+                self.attach_tray();
+                if self.state == "starting" {
+                    self.state = "desktop-tools".into();
+                }
+                self.persist_status_throttled();
+                Ok(self.snapshot(false))
+            }
+            "widgets-restore" => {
+                self.widgets_settings.enabled = false;
+                let _ = fileio::write_json(
+                    &self.directory.join("widgets.json"),
+                    &self.widgets_settings.json(),
+                );
+                self.widgets.restore();
+                self.widgets_dirty = false;
+                self.persist_status();
+                Ok(self.snapshot(false))
+            }
+            "widgets-capture" => {

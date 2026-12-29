@@ -1,0 +1,376 @@
+﻿=== 1. CONTROLLER.RS: PEEKMESSAGE LOOP (lines 4700-4800) ===
+                }
+                .as_bool()
+            {
+                unsafe {
+                    let _ = TranslateMessage(&message);
+                    DispatchMessageW(&message);
+                }
+                count += 1;
+            }
+            self.drain_inbox();
+            if self.radial.service() {
+                let _ = self.open_ui();
+            }
+            if self.taskbar_dirty
+                || self.taskbar_dirty_at.is_some_and(|at| Instant::now() >= at)
+            {
+                self.taskbar_dirty_at = None;
+                self.sync_taskbar();
+            }
+            if self.start_menu_dirty {
+                self.sync_start_menu();
+            }
+            if self.radial_vis_dirty
+                || self
+                    .radial_vis_dirty_at
+                    .is_some_and(|at| Instant::now() >= at)
+            {
+                self.sync_radial_visibility();
+            }
+            let session_blocked = self.policy.has(SUSPENDING | LOCKED | policy::DISPLAY_OFF);
+            let effective_hud = self.effective_hud_settings();
+            let hud_due = self
+                .taskbar_hud
+                .next_deadline(&effective_hud, session_blocked)
+                .is_some_and(|at| Instant::now() >= at);
+            if hud_due {
+                self.sync_taskbar_hud(true);
+            } else if self.taskbar_hud_dirty {
+                self.sync_taskbar_hud(false);
+            }
+            {
+                static LAST_WGT_CHECK_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+                static LAST_WGT_FILE_SIG: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+                let now_ms = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_millis() as u64)
+                    .unwrap_or(0);
+                let prev_ms = LAST_WGT_CHECK_MS.load(std::sync::atomic::Ordering::Relaxed);
+                if now_ms.saturating_sub(prev_ms) >= 150 {
+                    LAST_WGT_CHECK_MS.store(now_ms, std::sync::atomic::Ordering::Relaxed);
+                    let wp = self.directory.join("widgets.json");
+                    if let Ok(meta) = std::fs::metadata(&wp) {
+                        let mtime_ns = meta
+                            .modified()
+                            .ok()
+                            .and_then(|m| m.duration_since(std::time::UNIX_EPOCH).ok())
+                            .map(|d| d.as_nanos() as u64)
+                            .unwrap_or(0);
+                        let sig = ((meta.len().wrapping_mul(0x9E37_79B9_7F4A_7C15)) ^ mtime_ns).max(1);
+                        let prev_sig = LAST_WGT_FILE_SIG.swap(sig, std::sync::atomic::Ordering::Relaxed);
+                        if prev_sig != 0 && prev_sig != sig {
+                            if let Ok(v) = fileio::read_json(&wp, 512 * 1024) {
+                                if let Ok(next) = WidgetsSettings::parse(&v) {
+                                    self.widgets_settings = next;
+                                    if self.widgets_settings.any_active() {
+                                        self.sync_widgets(true);
+                                    } else {
+                                        self.widgets.restore();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            let widgets_due = self
+                .widgets
+                .next_deadline(&self.widgets_settings, session_blocked)
+                .is_some_and(|at| Instant::now() >= at);
+            if widgets_due || self.widgets_dirty {
+                self.sync_widgets(false);
+            } else if self.widgets_settings.any_active() && !session_blocked {
+                static LAST_WGT_Z_GUARD_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+                let now_ms = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_millis() as u64)
+                    .unwrap_or(0);
+                let prev_ms = LAST_WGT_Z_GUARD_MS.load(std::sync::atomic::Ordering::Relaxed);
+                if now_ms.saturating_sub(prev_ms) >= 150 {
+                    LAST_WGT_Z_GUARD_MS.store(now_ms, std::sync::atomic::Ordering::Relaxed);
+                    self.widgets.ensure_z_order(&self.widgets_settings, session_blocked);
+                }
+            }
+            self.reconcile_transient();
+            self.check_terminate_gates();
+            if self.needs_rebuild && self.rebuild_at.is_some_and(|at| Instant::now() >= at) {
+                self.qos.set(QosMode::Deadline);
+                self.needs_rebuild = false;
+                self.rebuild_at = None;
+                if let Err(error) = self.start_domain() {
+                    let reason = capability_message(&error);
+                    if Self::is_resource_pressure_reason(&reason) {
+                        self.enter_resource_fallback(&reason);
+                    } else {
+                        self.fallback_internal(&reason);
+
+=== 2. CONTROLLER.RS: TIMEOUT & WAIT SETUP (lines 5030-5105) ===
+            if session_due != i64::MAX {
+                let due = Instant::now()
+                    + Duration::from_micros(session_due.saturating_sub(now_us()).max(0) as u64);
+                deadline = Some(deadline.map_or(due, |value| value.min(due)));
+            }
+            let resource_due = self.resource_gate.next_check_us();
+            if resource_due != i64::MAX {
+                let due = Instant::now()
+                    + Duration::from_micros(resource_due.saturating_sub(now_us()).max(0) as u64);
+                deadline = Some(deadline.map_or(due, |value| value.min(due)));
+            }
+            if self.governor_sampling_active() {
+                let gov_due = self
+                    .last_gov_sample_at
+                    .map_or_else(Instant::now, |at| at + Duration::from_secs(4));
+                deadline = Some(deadline.map_or(gov_due, |value| value.min(gov_due)));
+            }
+            let timeout = deadline
+                .map(|deadline| {
+                    let remaining = deadline.saturating_duration_since(Instant::now());
+                    u32::try_from(remaining.as_millis().max(1)).unwrap_or(u32::MAX)
+                })
+                .unwrap_or(u32::MAX);
+            // Controller stays on EcoQoS when settled, boosting temporarily only during active
+            // rebuilds or early boot/startup initialization until taskbar + wallpaper are live.
+            let taskbar_settled = !self.taskbar_settings.enabled
+                || self.taskbar_status_sig.2 > 0
+                || self.taskbar_recheck_until.is_none();
+            let start_menu_settled = !self.start_menu_settings.enabled
+                || self.start_menu_status_sig.1 != TapStatus::Pending
+                || self.start_menu_recheck_until.is_none();
+            let wallpaper_settled = !self.config.active
+                || !matches!(self.config.kind.as_str(), "video" | "gif" | "image")
+                || (!self.targets.is_empty()
+                    && self
+                        .targets
+                        .iter()
+                        .all(|t| !t.dynamic || t.ready || t.released));
+            let boot_boost_active = if let Some(until) = self.boot_boost_until {
+                if (taskbar_settled && start_menu_settled && wallpaper_settled)
+                    || Instant::now() >= until
+                {
+                    self.boot_boost_until = None;
+                    unsafe {
+                        let _ = SetPriorityClass(GetCurrentProcess(), NORMAL_PRIORITY_CLASS);
+                    }
+                    if self.taskbar_hud_settings.enabled {
+                        self.taskbar_hud_dirty = true;
+                    }
+                    if self.widgets_settings.any_active() {
+                        self.widgets_dirty = true;
+                    }
+                    litewall_win::process::trim_working_set();
+                    self.recompute_adaptive_profile(true);
+                    false
+                } else {
+                    true
+                }
+            } else {
+                false
+            };
+            self.qos.set(if self.needs_rebuild || boot_boost_active {
+                QosMode::Deadline
+            } else {
+                QosMode::Eco
+            });
+            let result = unsafe {
+                MsgWaitForMultipleObjectsEx(
+                    Some(&waits[..wait_count]),
+                    timeout,
+                    QS_ALLINPUT,
+                    windows::Win32::UI::WindowsAndMessaging::MWMO_INPUTAVAILABLE,
+                )
+            };
+            let index = result.0 as usize;
+
+=== 3. WIDGETS.RS: widget_wnd_proc ===
+
+--- widgets.rs:2535 ---
+
+unsafe extern "system" fn widget_wndproc(
+    hwnd: HWND,
+    msg: u32,
+    w: WPARAM,
+    l: LPARAM,
+) -> LRESULT {
+    if msg == WM_NCCREATE {
+        let cs = &*(l.0 as *const windows::Win32::UI::WindowsAndMessaging::CREATESTRUCTW);
+        SetWindowLongPtrW(hwnd, GWLP_USERDATA, cs.lpCreateParams as isize);
+        return DefWindowProcW(hwnd, msg, w, l);
+    }
+    let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *const WindowAtomPayload;
+    if ptr.is_null() {
+        return DefWindowProcW(hwnd, msg, w, l);
+    }
+    let payload = &*ptr;
+
+    match msg {
+        WM_ERASEBKGND => LRESULT(1),
+        0x0018 => { if w.0 == 0 && l.0 != 0 { return LRESULT(0); } DefWindowProcW(hwnd, msg, w, l) },
+        0x0112 => { if (w.0 & 0xFFF0) == 0xF020 { return LRESULT(0); } DefWindowProcW(hwnd, msg, w, l) },
+        WM_MOUSEACTIVATE => {
+            if payload.spotlight_active.load(Ordering::Acquire) {
+                DefWindowProcW(hwnd, msg, w, l)
+            } else {
+                LRESULT(MA_NOACTIVATE as isize)
+            }
+        }
+        WM_SETCURSOR => {
+            let cursor = LoadCursorW(None, IDC_ARROW).unwrap_or_default();
+            windows::Win32::UI::WindowsAndMessaging::SetCursor(Some(cursor));
+            LRESULT(1)
+        }
+        WM_MOUSEMOVE => {
+            let x_px = (l.0 & 0xFFFF) as i16 as i32;
+            let y_px = ((l.0 >> 16) & 0xFFFF) as i16 as i32;
+            let is_down = payload.dragging_now.load(Ordering::Acquire);
+            let packed = ((u64::from(x_px as i16 as u16)) << 16) | u64::from(y_px as i16 as u16);
+            if !is_down && payload.last_move_packed.swap(packed, Ordering::AcqRel) == packed {
+                return LRESULT(0);
+            }
+            if !is_down && !payload.interactive.load(Ordering::Acquire) {
+                return LRESULT(0);
+            }
+            let mut tme = TRACKMOUSEEVENT {
+                cbSize: std::mem::size_of::<TRACKMOUSEEVENT>() as u32,
+                dwFlags: TME_LEAVE,
+                hwndTrack: hwnd,
+                dwHoverTime: 0,
+            };
+            let _ = TrackMouseEvent(&mut tme);
+            push_widget_event(
+                payload,
+                WidgetWinInput::MouseMove {
+                    uid: payload.uid.clone(),
+                    x_px,
+                    y_px,
+                },
+            );
+            LRESULT(0)
+        }
+        WM_MOUSELEAVE => {
+            payload.last_move_packed.store(u64::MAX, Ordering::Release);
+            if !payload.interactive.load(Ordering::Acquire) {
+                return LRESULT(0);
+            }
+            push_widget_event(
+                payload,
+                WidgetWinInput::MouseLeave {
+                    uid: payload.uid.clone(),
+                },
+            );
+            LRESULT(0)
+        }
+        WM_LBUTTONDOWN => {
+            if !payload.locked.load(Ordering::Acquire) || payload.interactive.load(Ordering::Acquire)
+            {
+                payload.dragging_now.store(true, Ordering::Release);
+            }
+            let x_px = (l.0 & 0xFFFF) as i16 as i32;
+
+=== 4. UPDATES.RS: parse_release_manifest ===
+
+--- updates.rs:156 ---
+}
+
+fn clean_notes(raw: &str) -> String {
+    let clean_raw = raw.trim_start_matches('\u{feff}');
+    let mut candidates = clean_raw.lines().filter_map(|line| {
+        let stripped = line
+            .trim()
+            .trim_start_matches(['#', '*', '-', '>', ' '])
+            .trim();
+        let cleaned = strip_inline_markdown(stripped);
+        if cleaned.is_empty()
+            || cleaned.starts_with('|')
+            || cleaned.chars().all(|c| c == '-' || c == 'â€”' || c == '=')
+        {
+            None
+        } else {
+            Some(cleaned)
+        }
+    });
+    let first = candidates.next().unwrap_or_default();
+    let chosen = if is_version_only_heading(&first) {
+        candidates.next().unwrap_or(first)
+    } else {
+        first
+    };
+    truncate_clean(&chosen, 150)
+}
+
+pub fn extract_highlights(raw: &str) -> Vec<String> {
+    let clean_raw = raw.trim_start_matches('\u{feff}');
+    let headline = clean_notes(clean_raw);
+    let mut in_code = false;
+    let mut out = Vec::new();
+    for line in clean_raw.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with("```") {
+            in_code = !in_code;
+            continue;
+        }
+        if in_code || trimmed.is_empty() || trimmed.starts_with('|') || trimmed.starts_with('>') {
+            continue;
+        }
+        let Some(rest) = trimmed
+            .strip_prefix("- ")
+            .or_else(|| trimmed.strip_prefix("* "))
+            .or_else(|| trimmed.strip_prefix("+ "))
+            .or_else(|| trimmed.strip_prefix("â€¢ "))
+        else {
+            continue;
+        };
+        let lower = rest.to_ascii_lowercase();
+
+--- updates.rs:233 ---
+/// Supports both the compact Cloudflare Worker JSON (`version`, `url`, `notes`)
+/// and raw GitHub Releases API JSON (`tag_name`, `html_url`, `body`).
+pub fn parse_release_manifest(body: &str) -> Option<UpdateInfo> {
+    let doc = Json::parse(body).ok()?;
+    if !doc.is_object() {
+        return None;
+    }
+    if doc.bool_field("draft") == Some(true) || doc.bool_field("prerelease") == Some(true) {
+        return None;
+    }
+    let version_raw = doc
+        .str_field("version")
+        .or_else(|| doc.str_field("tag_name"))?;
+    let version = normalize_version(version_raw)?;
+    let url = doc
+        .str_field("url")
+        .or_else(|| doc.str_field("html_url"))?
+        .trim()
+        .to_string();
+    if !safe_link(&url) {
+        return None;
+    }
+    let notes_raw = doc
+        .str_field("notes")
+        .or_else(|| doc.str_field("body"))
+        .unwrap_or("");
+    let notes = clean_notes(notes_raw);
+    let details = extract_highlights(notes_raw);
+    Some(UpdateInfo {
+        version,
+        url,
+        notes,
+        details,
+    })
+}
+
+pub fn should_check(state: &UpdateState, now_unix: u64, forced: bool) -> bool {
+    if forced {
+        return true;
+    }
+    now_unix.saturating_sub(state.last_checked_unix) >= CHECK_INTERVAL_SECS
+}
+
+impl UpdateState {
+    pub fn to_json(&self) -> Json {
+        let mut root = Json::object();
+        root.set("last_checked_unix", self.last_checked_unix as f64)
+            .set("last_notified_version", self.last_notified_version.as_str());
+        if let Some(info) = &self.available {
+            let mut av = Json::object();
+            av.set("version", info.version.as_str())

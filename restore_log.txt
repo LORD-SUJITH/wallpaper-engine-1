@@ -1,0 +1,74 @@
+﻿cargo :    Compiling litewall-win v1.0.0 (C:\dev\wallpaper-engine-1\crates\litewall-win)
+At line:1 char:13
++ $buildOut = cargo build --release --workspace 2>&1
++             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (   Compiling li...s\litewall-win):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+warning: linker stdout: symbols.o : warning LNK4104: export of symbol 'DllCanUnloadNow' should be PRIVATEΓÉì
+         symbols.o : warning LNK4104: export of symbol 'DllGetClassObject' should be PRIVATE
+  |
+  = note: `#[warn(linker_messages)]` on by default
+
+warning: `litewall-taskbar-tap` (lib) generated 1 warning
+warning: function `draw_optical_prism_effects` is never used
+   --> crates\litewall-win\src\search_hub.rs:389:15
+    |
+389 | pub(crate) fn draw_optical_prism_effects(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `fmt_rate` is never used
+   --> crates\litewall-win\src\smart_hud.rs:141:4
+    |
+141 | fn fmt_rate(bps: u64) -> String {
+    |    ^^^^^^^^
+
+   Compiling litewall-media v1.0.0 (C:\dev\wallpaper-engine-1\crates\litewall-media)
+warning: `litewall-win` (lib) generated 2 warnings
+   Compiling litewall-ui v1.0.0 (C:\dev\wallpaper-engine-1\crates\litewall-ui)
+   Compiling litewall-runtime v1.0.0 (C:\dev\wallpaper-engine-1\crates\litewall-runtime)
+warning: unused import: `SocialLinks`
+ --> crates\litewall-ui\src\layout.rs:3:27
+  |
+3 | use crate::social_links::{SocialLinks, WallpaperSources};
+  |                           ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `UiPalette` is never constructed
+  --> crates\litewall-ui\src\render.rs:30:8
+   |
+30 | struct UiPalette {
+   |        ^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `mix_rgb` is never used
+  --> crates\litewall-ui\src\render.rs:48:4
+   |
+48 | fn mix_rgb(base: u32, tint: u32, k: f32) -> u32 {
+   |    ^^^^^^^
+
+warning: function `ui_pal` is never used
+  --> crates\litewall-ui\src\render.rs:57:4
+   |
+57 | fn ui_pal() -> UiPalette {
+   |    ^^^^^^
+
+warning: function `coffee_icon` is never used
+   --> crates\litewall-ui\src\render.rs:997:4
+    |
+997 | fn coffee_icon(c: &mut Canvas, x: f32, y: f32, color: u32) {
+    |    ^^^^^^^^^^^
+
+warning: function `support_pill` is never used
+    --> crates\litewall-ui\src\render.rs:1005:8
+     |
+1005 | pub fn support_pill(c: &mut Canvas, r: Rect, v: &Component) {
+     |        ^^^^^^^^^^^^
+
+warning: `litewall-ui` (bin "WallpaperEngine1") generated 6 warnings (run `cargo fix --bin "WallpaperEngine1" -p 
+litewall-ui` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 44.91s

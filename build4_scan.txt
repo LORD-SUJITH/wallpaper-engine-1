@@ -1,0 +1,304 @@
+﻿=== LIVE HOTKEYS ===
+{
+    "active":  1,
+    "bindings":  {
+                     "mute_toggle":  "Ctrl+Alt+M",
+                     "next":  "Ctrl+Alt+Right",
+                     "pause_resume":  "Ctrl+Alt+P",
+                     "previous":  "Ctrl+Alt+Left",
+                     "radial_menu":  "Ctrl+Alt+Space"
+                 },
+    "mute_toggle":  false,
+    "next":  false,
+    "pause_resume":  false,
+    "previous":  false,
+    "radial_menu":  true
+}
+=== CONTROLLER ===
+
+  crates\litewall-runtime\src\controller.rs:44:use litewall_win::desktop::{
+  crates\litewall-runtime\src\controller.rs:45:    exclusive_d3d_fullscreen_active, foreground_process_name, 
+inspect_topology,
+> crates\litewall-runtime\src\controller.rs:46:    is_desktop_shell_overlay, observe_foreground, DesktopHost, 
+Topology, CONTROLLER_CLASS,
+  crates\litewall-runtime\src\controller.rs:47:    CONTROL_CLASS, HOST_DESTROYED_MESSAGE,
+  crates\litewall-runtime\src\controller.rs:48:};
+  crates\litewall-runtime\src\controller.rs:49:use litewall_win::error::{hr, require};
+  crates\litewall-runtime\src\controller.rs:50:use litewall_win::handles::OwnedHandle;
+  crates\litewall-runtime\src\controller.rs:51:use litewall_win::hotkeys::{GlobalHotkeys, HotkeyAction, WM_HOTKEY_MSG};
+  crates\litewall-runtime\src\controller.rs:52:use litewall_win::ipc::PipeServer;
+  crates\litewall-runtime\src\controller.rs:54:use litewall_win::radial::RadialOverlay;
+  crates\litewall-runtime\src\controller.rs:55:use litewall_win::mac_dock::MacDockOverlay;
+> crates\litewall-runtime\src\controller.rs:56:use litewall_win::search_hub::SearchHubOverlay;
+  crates\litewall-runtime\src\controller.rs:57:use litewall_win::session::{
+  crates\litewall-runtime\src\controller.rs:58:    is_remote_session, local_hour_minute, power_snapshot, read_session, 
+system_uses_light_theme,
+  crates\litewall-runtime\src\controller.rs:59:};
+  crates\litewall-runtime\src\controller.rs:60:use litewall_win::start_menu::StartMenuController;
+  crates\litewall-runtime\src\controller.rs:61:use litewall_win::strings::to_wide;
+  crates\litewall-runtime\src\controller.rs:62:use litewall_win::taskbar::{TapStatus, TaskbarController};
+  crates\litewall-runtime\src\controller.rs:93:use windows::Win32::UI::Shell::ShellExecuteW;
+  crates\litewall-runtime\src\controller.rs:94:use windows::Win32::UI::WindowsAndMessaging::{
+> crates\litewall-runtime\src\controller.rs:95:    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, 
+FindWindowW,
+  crates\litewall-runtime\src\controller.rs:96:    GetClassNameW, GetForegroundWindow, GetWindowLongPtrW, 
+GetWindowRect,
+  crates\litewall-runtime\src\controller.rs:97:    GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, 
+IsZoomed,
+  crates\litewall-runtime\src\controller.rs:98:    MsgWaitForMultipleObjectsEx, PeekMessageW, PostMessageW, 
+RegisterClassExW,
+  crates\litewall-runtime\src\controller.rs:99:    RegisterWindowMessageW, ShowWindow, TranslateMessage, 
+DEVICE_NOTIFY_WINDOW_HANDLE,
+  crates\litewall-runtime\src\controller.rs:100:    GWL_EXSTYLE, MSG, PBT_APMRESUMEAUTOMATIC, PBT_APMRESUMESUSPEND, 
+PBT_APMSUSPEND,
+  crates\litewall-runtime\src\controller.rs:101:    PBT_POWERSETTINGCHANGE, QS_ALLINPUT, SW_SHOWNOACTIVATE, 
+WINEVENT_OUTOFCONTEXT,
+  crates\litewall-runtime\src\controller.rs:294:    radial_settings: RadialSettings,
+  crates\litewall-runtime\src\controller.rs:295:    radial: RadialOverlay,
+> crates\litewall-runtime\src\controller.rs:296:    search_hub: SearchHubOverlay,
+  crates\litewall-runtime\src\controller.rs:297:    mac_dock: MacDockOverlay,
+  crates\litewall-runtime\src\controller.rs:298:    radial_vis_dirty: bool,
+  crates\litewall-runtime\src\controller.rs:299:    radial_vis_dirty_at: Option<Instant>,
+  crates\litewall-runtime\src\controller.rs:300:    radial_last_vis_eval: Option<Instant>,
+  crates\litewall-runtime\src\controller.rs:301:    taskbar_dirty: bool,
+  crates\litewall-runtime\src\controller.rs:302:    taskbar_dirty_at: Option<Instant>,
+  crates\litewall-runtime\src\controller.rs:440:            radial_settings: RadialSettings::default(),
+  crates\litewall-runtime\src\controller.rs:441:            radial: RadialOverlay::new(),
+> crates\litewall-runtime\src\controller.rs:442:            search_hub: SearchHubOverlay::new(),
+  crates\litewall-runtime\src\controller.rs:443:            mac_dock: MacDockOverlay::new(),
+  crates\litewall-runtime\src\controller.rs:444:            radial_vis_dirty: false,
+  crates\litewall-runtime\src\controller.rs:445:            radial_vis_dirty_at: None,
+  crates\litewall-runtime\src\controller.rs:446:            radial_last_vis_eval: None,
+  crates\litewall-runtime\src\controller.rs:447:            taskbar_dirty: false,
+  crates\litewall-runtime\src\controller.rs:448:            taskbar_dirty_at: None,
+  crates\litewall-runtime\src\controller.rs:478:    fn initialize(&mut self) -> Result<()> {
+  crates\litewall-runtime\src\controller.rs:479:        self.qos.set(QosMode::Deadline);
+> crates\litewall-runtime\src\controller.rs:480:        let class = to_wide(CONTROLLER_CLASS);
+  crates\litewall-runtime\src\controller.rs:481:        let title = to_wide("Wallpaper Engine 1.0 controller");
+  crates\litewall-runtime\src\controller.rs:482:        let module =
+  crates\litewall-runtime\src\controller.rs:483:            unsafe { GetModuleHandleW(None) }.map_err(|_| 
+Error::new("controller class"))?;
+  crates\litewall-runtime\src\controller.rs:484:        let instance = windows::Win32::Foundation::HINSTANCE(module.0);
+  crates\litewall-runtime\src\controller.rs:485:        let (big_icon, small_icon) = 
+litewall_win::icon::load_app_icons(instance);
+  crates\litewall-runtime\src\controller.rs:486:        let window_class = WNDCLASSEXW {
+  crates\litewall-runtime\src\controller.rs:503:        self.taskbar_message = unsafe { 
+RegisterWindowMessageW(PCWSTR(taskbar.as_ptr())) };
+  crates\litewall-runtime\src\controller.rs:504:        self.window = unsafe {
+> crates\litewall-runtime\src\controller.rs:505:            CreateWindowExW(
+  crates\litewall-runtime\src\controller.rs:506:                WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
+  crates\litewall-runtime\src\controller.rs:507:                PCWSTR(class.as_ptr()),
+  crates\litewall-runtime\src\controller.rs:508:                PCWSTR(title.as_ptr()),
+  crates\litewall-runtime\src\controller.rs:509:                WS_POPUP,
+  crates\litewall-runtime\src\controller.rs:510:                0,
+  crates\litewall-runtime\src\controller.rs:511:                0,
+  crates\litewall-runtime\src\controller.rs:977:        let radial_spec = (!self.radial_capturing && 
+self.radial_settings.enabled)
+  crates\litewall-runtime\src\controller.rs:978:            .then_some(self.radial_settings.hotkey.as_str());
+> crates\litewall-runtime\src\controller.rs:979:        self.hotkeys.register_bindings_with_radial(
+  crates\litewall-runtime\src\controller.rs:980:            self.window,
+  crates\litewall-runtime\src\controller.rs:981:            wallpaper_hk,
+  crates\litewall-runtime\src\controller.rs:982:            [
+  crates\litewall-runtime\src\controller.rs:983:                b.hotkey_pause.as_str(),
+  crates\litewall-runtime\src\controller.rs:984:                b.hotkey_mute.as_str(),
+  crates\litewall-runtime\src\controller.rs:985:                b.hotkey_next.as_str(),
+  crates\litewall-runtime\src\controller.rs:1088:                    .toggle_at_cursor_checked(own_pid, 
+exclusive_d3d_fullscreen_active());
+  crates\litewall-runtime\src\controller.rs:1089:            }
+> crates\litewall-runtime\src\controller.rs:1090:            HotkeyAction::SearchHub => {
+  crates\litewall-runtime\src\controller.rs:1091:                self.search_hub.toggle();
+  crates\litewall-runtime\src\controller.rs:1092:            }
+  crates\litewall-runtime\src\controller.rs:1093:        }
+  crates\litewall-runtime\src\controller.rs:1094:    }
+  crates\litewall-runtime\src\controller.rs:1095:
+  crates\litewall-runtime\src\controller.rs:1096:    fn auto_switch_deadline(&self) -> Option<Instant> {
+=== TASKBAR_HUD ===
+  crates\litewall-win\src\taskbar_hud.rs:47:    CreateWindowExW, DefWindowProcW, DestroyWindow, FindWindowExW, 
+GetWindow, GetWindowRect,
+  crates\litewall-win\src\taskbar_hud.rs:48:    RegisterClassExW, SetWindowPos, ShowWindow, UpdateLayeredWindow, 
+GW_HWNDPREV, HWND_TOPMOST,
+> crates\litewall-win\src\taskbar_hud.rs:49:    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_HIDE, 
+ULW_ALPHA, WM_NCHITTEST,
+  crates\litewall-win\src\taskbar_hud.rs:50:    WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, 
+WS_EX_TOPMOST,
+> crates\litewall-win\src\taskbar_hud.rs:51:    WS_EX_TRANSPARENT, WS_POPUP,
+  crates\litewall-win\src\taskbar_hud.rs:52:};
+  crates\litewall-win\src\taskbar_hud.rs:53:use windows_numerics::{Matrix3x2, Vector2};
+  crates\litewall-win\src\taskbar_hud.rs:54:
+  crates\litewall-win\src\taskbar_hud.rs:55:const HTTRANSPARENT: isize = -1;
+  crates\litewall-win\src\taskbar_hud.rs:56:const HUD_WINDOW_CLASS: &str = "LiteWallTaskbarHud";
+  crates\litewall-win\src\taskbar_hud.rs:57:
+  crates\litewall-win\src\taskbar_hud.rs:58:#[derive(Clone, Debug, PartialEq, Eq)]
+  crates\litewall-win\src\taskbar_hud.rs:59:pub struct HudTaskbarContext {
+  crates\litewall-win\src\taskbar_hud.rs:901:                active_style,
+  crates\litewall-win\src\taskbar_hud.rs:902:                ctx,
+> crates\litewall-win\src\taskbar_hud.rs:903:                settings.avoid_widgets,
+  crates\litewall-win\src\taskbar_hud.rs:904:                left_aligned,
+  crates\litewall-win\src\taskbar_hud.rs:905:            );
+  crates\litewall-win\src\taskbar_hud.rs:906:            let hud_y_px = bar.rect.top + (pad_top_dip * scale).round() 
+as i32;
+  crates\litewall-win\src\taskbar_hud.rs:907:            let hud_h_px = (hud_h_dip * scale).round().max(24.0) as i32;
+  crates\litewall-win\src\taskbar_hud.rs:908:            let target_rect = RECT {
+  crates\litewall-win\src\taskbar_hud.rs:909:                left: hud_x_px,
+  crates\litewall-win\src\taskbar_hud.rs:910:                top: hud_y_px,
+  crates\litewall-win\src\taskbar_hud.rs:911:                right: hud_x_px + hud_w_px,
+  crates\litewall-win\src\taskbar_hud.rs:1110:    style: &str,
+  crates\litewall-win\src\taskbar_hud.rs:1111:    ctx: &HudTaskbarContext,
+> crates\litewall-win\src\taskbar_hud.rs:1112:    avoid_widgets: bool,
+  crates\litewall-win\src\taskbar_hud.rs:1113:    left_aligned: bool,
+  crates\litewall-win\src\taskbar_hud.rs:1114:) -> (i32, i32) {
+  crates\litewall-win\src\taskbar_hud.rs:1115:    if !left_aligned {
+  crates\litewall-win\src\taskbar_hud.rs:1116:        let base_left_dip = match style {
+  crates\litewall-win\src\taskbar_hud.rs:1117:            "islands" | "shelf" => 12.0,
+  crates\litewall-win\src\taskbar_hud.rs:1118:            "pill" => f32::from(ctx.margin_x.clamp(12, 120)) + 16.0,
+  crates\litewall-win\src\taskbar_hud.rs:1119:            "prism" => {
+  crates\litewall-win\src\taskbar_hud.rs:1120:                if ctx.corner_radius > 0 {
+  crates\litewall-win\src\taskbar_hud.rs:1127:            _ => 14.0,
+  crates\litewall-win\src\taskbar_hud.rs:1128:        };
+> crates\litewall-win\src\taskbar_hud.rs:1129:        let widgets_shift = if avoid_widgets { 158.0 } else { 0.0 };
+  crates\litewall-win\src\taskbar_hud.rs:1130:        let left_dip = base_left_dip + widgets_shift;
+  crates\litewall-win\src\taskbar_hud.rs:1131:        // Never intrude into the centered Start/Search cluster.
+  crates\litewall-win\src\taskbar_hud.rs:1132:        let max_hud_dip = (bar_w_dip * 0.40 - left_dip).max(120.0);
+  crates\litewall-win\src\taskbar_hud.rs:1133:        let clamped_w_dip = hud_w_dip.min(max_hud_dip);
+  crates\litewall-win\src\taskbar_hud.rs:1134:        let x_px = bar_rect.left + (left_dip * scale).round() as i32;
+  crates\litewall-win\src\taskbar_hud.rs:1135:        let w_px = (clamped_w_dip * scale).round() as i32;
+  crates\litewall-win\src\taskbar_hud.rs:1136:        return (x_px, w_px);
+  crates\litewall-win\src\taskbar_hud.rs:1137:    }
+  crates\litewall-win\src\taskbar_hud.rs:1428:            WS_EX_LAYERED
+  crates\litewall-win\src\taskbar_hud.rs:1429:                | WS_EX_TOPMOST
+> crates\litewall-win\src\taskbar_hud.rs:1430:                | WS_EX_TRANSPARENT
+  crates\litewall-win\src\taskbar_hud.rs:1431:                | WS_EX_TOOLWINDOW
+  crates\litewall-win\src\taskbar_hud.rs:1432:                | WS_EX_NOACTIVATE,
+  crates\litewall-win\src\taskbar_hud.rs:1433:            PCWSTR(cls.as_ptr()),
+  crates\litewall-win\src\taskbar_hud.rs:1434:            PCWSTR(title.as_ptr()),
+  crates\litewall-win\src\taskbar_hud.rs:1435:            WS_POPUP,
+  crates\litewall-win\src\taskbar_hud.rs:1436:            0,
+  crates\litewall-win\src\taskbar_hud.rs:1437:            0,
+  crates\litewall-win\src\taskbar_hud.rs:1438:            100,
+  crates\litewall-win\src\taskbar_hud.rs:1454:    lparam: LPARAM,
+  crates\litewall-win\src\taskbar_hud.rs:1455:) -> LRESULT {
+> crates\litewall-win\src\taskbar_hud.rs:1456:    if msg == WM_NCHITTEST {
+  crates\litewall-win\src\taskbar_hud.rs:1457:        return LRESULT(HTTRANSPARENT);
+  crates\litewall-win\src\taskbar_hud.rs:1458:    }
+  crates\litewall-win\src\taskbar_hud.rs:1459:    DefWindowProcW(hwnd, msg, wparam, lparam)
+  crates\litewall-win\src\taskbar_hud.rs:1460:}
+  crates\litewall-win\src\taskbar_hud.rs:1461:
+  crates\litewall-win\src\taskbar_hud.rs:1462:#[cfg(test)]
+  crates\litewall-win\src\taskbar_hud.rs:1463:mod tests {
+  crates\litewall-win\src\taskbar_hud.rs:1464:    use super::*;
+=== TAP TASKLIST ===
+  crates\litewall-taskbar-tap\src\lib.rs:2://!
+> crates\litewall-taskbar-tap\src\lib.rs:3://! Styles the native `Taskbar.TaskbarFrame` visual tree directly on 
+`explorer.exe`'s XAML UI
+  crates\litewall-taskbar-tap\src\lib.rs:4://! thread with zero polling timers and near-zero idle CPU/RAM:
+  crates\litewall-taskbar-tap\src\lib.rs:5://! - Clear (0): transparent or user-tinted full-width/floating bar
+  crates\litewall-taskbar-tap\src\lib.rs:6://! - Pill (1): full-width floating rounded obsidian capsule
+  crates\litewall-taskbar-tap\src\lib.rs:7://! - Islands (2): GPU-animated split floating center taskbar capsule + 
+right system tray island
+  crates\litewall-taskbar-tap\src\lib.rs:733:    BgStroke,
+> crates\litewall-taskbar-tap\src\lib.rs:734:    TaskbarFrame,
+  crates\litewall-taskbar-tap\src\lib.rs:735:    RootGrid,
+  crates\litewall-taskbar-tap\src\lib.rs:736:    SystemTrayGrid,
+  crates\litewall-taskbar-tap\src\lib.rs:737:    TrayInnerBg,
+  crates\litewall-taskbar-tap\src\lib.rs:738:    TaskButtonBg,
+  crates\litewall-taskbar-tap\src\lib.rs:773:    let n_low = elem_name.to_ascii_lowercase();
+> crates\litewall-taskbar-tap\src\lib.rs:774:    n_low == "taskbarframerepeater"
+  crates\litewall-taskbar-tap\src\lib.rs:775:        || t_low.contains("itemsrepeater")
+> crates\litewall-taskbar-tap\src\lib.rs:776:        || t_low.contains("tasklistbutton")
+  crates\litewall-taskbar-tap\src\lib.rs:777:        || t_low.contains("experiencetogglebutton")
+  crates\litewall-taskbar-tap\src\lib.rs:778:        || t_low.contains("systemtray.")
+  crates\litewall-taskbar-tap\src\lib.rs:779:}
+  crates\litewall-taskbar-tap\src\lib.rs:780:
+  crates\litewall-taskbar-tap\src\lib.rs:781:fn is_taskbar_frame_node(elem_type: &str, elem_name: &str) -> bool {
+> crates\litewall-taskbar-tap\src\lib.rs:782:    elem_type.eq_ignore_ascii_case("Taskbar.TaskbarFrame")
+> crates\litewall-taskbar-tap\src\lib.rs:783:        || elem_name.eq_ignore_ascii_case("TaskbarFrame")
+  crates\litewall-taskbar-tap\src\lib.rs:784:}
+  crates\litewall-taskbar-tap\src\lib.rs:785:
+  crates\litewall-taskbar-tap\src\lib.rs:786:fn is_system_tray_frame_node(elem_type: &str, _elem_name: &str) -> bool {
+  crates\litewall-taskbar-tap\src\lib.rs:787:    elem_type.eq_ignore_ascii_case("SystemTray.SystemTrayFrame")
+  crates\litewall-taskbar-tap\src\lib.rs:790:fn is_task_button_owner(elem_type: &str, elem_name: &str) -> bool {
+> crates\litewall-taskbar-tap\src\lib.rs:791:    elem_type.eq_ignore_ascii_case("Taskbar.TaskListButton")
+  crates\litewall-taskbar-tap\src\lib.rs:792:        || 
+elem_type.eq_ignore_ascii_case("Taskbar.ExperienceToggleButton")
+> crates\litewall-taskbar-tap\src\lib.rs:793:        || elem_name.eq_ignore_ascii_case("TaskListButton")
+  crates\litewall-taskbar-tap\src\lib.rs:794:        || elem_name.eq_ignore_ascii_case("LaunchListButton")
+  crates\litewall-taskbar-tap\src\lib.rs:795:}
+  crates\litewall-taskbar-tap\src\lib.rs:796:
+  crates\litewall-taskbar-tap\src\lib.rs:797:fn classify_target(elem_type: &str, elem_name: &str) -> 
+Option<TargetKind> {
+  crates\litewall-taskbar-tap\src\lib.rs:798:    if is_taskbar_frame_node(elem_type, elem_name) {
+> crates\litewall-taskbar-tap\src\lib.rs:799:        return Some(TargetKind::TaskbarFrame);
+  crates\litewall-taskbar-tap\src\lib.rs:800:    }
+  crates\litewall-taskbar-tap\src\lib.rs:801:    match elem_name {
+  crates\litewall-taskbar-tap\src\lib.rs:802:        "BackgroundFill"
+  crates\litewall-taskbar-tap\src\lib.rs:803:            if elem_type.ends_with("Rectangle")
+  crates\litewall-taskbar-tap\src\lib.rs:836:        match kind {
+> crates\litewall-taskbar-tap\src\lib.rs:837:            TargetKind::BgFill | TargetKind::BgStroke | 
+TargetKind::TaskbarFrame | TargetKind::RootGrid => {
+  crates\litewall-taskbar-tap\src\lib.rs:838:                if is_chrome_rejected_ancestor(p_type, p_name) {
+  crates\litewall-taskbar-tap\src\lib.rs:839:                    self.rejected = true;
+  crates\litewall-taskbar-tap\src\lib.rs:840:                    return false;
+  crates\litewall-taskbar-tap\src\lib.rs:841:                }
+  crates\litewall-taskbar-tap\src\lib.rs:898:            }
+> crates\litewall-taskbar-tap\src\lib.rs:899:            TargetKind::TaskbarFrame => true,
+  crates\litewall-taskbar-tap\src\lib.rs:900:            TargetKind::RootGrid => self.direct_is_taskbar_frame,
+  crates\litewall-taskbar-tap\src\lib.rs:901:            TargetKind::SystemTrayGrid | TargetKind::TrayInnerBg => 
+self.saw_tray_frame,
+  crates\litewall-taskbar-tap\src\lib.rs:902:            TargetKind::TaskButtonBg => self.saw_task_button && 
+self.saw_taskbar_frame,
+  crates\litewall-taskbar-tap\src\lib.rs:903:        }
+  crates\litewall-taskbar-tap\src\lib.rs:941:            if let Some((_, elem_name)) = self.descriptors.get(&cursor) {
+> crates\litewall-taskbar-tap\src\lib.rs:942:                if elem_name.eq_ignore_ascii_case("TaskbarFrameRepeater") 
+{
+  crates\litewall-taskbar-tap\src\lib.rs:943:                    return true;
+  crates\litewall-taskbar-tap\src\lib.rs:944:                }
+  crates\litewall-taskbar-tap\src\lib.rs:945:            }
+  crates\litewall-taskbar-tap\src\lib.rs:946:            let Some(&parent) = self.parents.get(&cursor) else {
+  crates\litewall-taskbar-tap\src\lib.rs:1242:
+> crates\litewall-taskbar-tap\src\lib.rs:1243:unsafe fn ui_get_opacity(obj: *mut c_void) -> f64 {
+  crates\litewall-taskbar-tap\src\lib.rs:1244:    let ui = com_qi(obj, &IID_IUI_ELEMENT);
+  crates\litewall-taskbar-tap\src\lib.rs:1245:    if ui.is_null() {
+  crates\litewall-taskbar-tap\src\lib.rs:1246:        return 1.0;
+  crates\litewall-taskbar-tap\src\lib.rs:1247:    }
+> crates\litewall-taskbar-tap\src\lib.rs:1248:    type GetOpacityFn = unsafe extern "system" fn(*mut c_void, *mut f64) 
+-> HRESULT;
+> crates\litewall-taskbar-tap\src\lib.rs:1249:    let get_op: GetOpacityFn = vtable_slot(ui, 9);
+  crates\litewall-taskbar-tap\src\lib.rs:1250:    let mut val = 1.0f64;
+  crates\litewall-taskbar-tap\src\lib.rs:1251:    let hr = get_op(ui, &mut val);
+  crates\litewall-taskbar-tap\src\lib.rs:1252:    com_release(ui);
+  crates\litewall-taskbar-tap\src\lib.rs:1253:    if hr.is_ok() && val.is_finite() {
+  crates\litewall-taskbar-tap\src\lib.rs:1326:    pub y1: f64,
+> crates\litewall-taskbar-tap\src\lib.rs:1327:    pub opacity: f64,
+  crates\litewall-taskbar-tap\src\lib.rs:1328:    pub is_start: bool,
+  crates\litewall-taskbar-tap\src\lib.rs:1329:    pub is_task_btn: bool,
+  crates\litewall-taskbar-tap\src\lib.rs:1330:}
+  crates\litewall-taskbar-tap\src\lib.rs:1331:
+  crates\litewall-taskbar-tap\src\lib.rs:1351:                || !s.y1.is_finite()
+> crates\litewall-taskbar-tap\src\lib.rs:1352:                || !s.opacity.is_finite()
+> crates\litewall-taskbar-tap\src\lib.rs:1353:                || s.opacity <= 0.05
+  crates\litewall-taskbar-tap\src\lib.rs:1354:            {
+  crates\litewall-taskbar-tap\src\lib.rs:1355:                return false;
+  crates\litewall-taskbar-tap\src\lib.rs:1356:            }
+  crates\litewall-taskbar-tap\src\lib.rs:1357:            let w = s.x1 - s.x0;
+  crates\litewall-taskbar-tap\src\lib.rs:1486:            let n = fe_get_name(node);
+> crates\litewall-taskbar-tap\src\lib.rs:1487:            if n.eq_ignore_ascii_case("TaskbarFrameRepeater")
+  crates\litewall-taskbar-tap\src\lib.rs:1488:                || (t.ends_with("ItemsRepeater") && 
+!t.to_ascii_lowercase().contains("systemtray"))
+  crates\litewall-taskbar-tap\src\lib.rs:1489:            {
+  crates\litewall-taskbar-tap\src\lib.rs:1490:                found = node;
+  crates\litewall-taskbar-tap\src\lib.rs:1491:                break;
+  crates\litewall-taskbar-tap\src\lib.rs:1599:            };
+> crates\litewall-taskbar-tap\src\lib.rs:1600:            let opacity = ui_get_opacity(child);
+  crates\litewall-taskbar-tap\src\lib.rs:1601:            if let Some((ox, oy)) = ui_origin_in_visual(child, 
+bg_parent) {
+  crates\litewall-taskbar-tap\src\lib.rs:1602:                let t = insp_get_class_name(child);
+  crates\litewall-taskbar-tap\src\lib.rs:1603:                let n = fe_get_name(child);
+  crates\litewall-taskbar-tap\src\lib.rs:1604:                let is_start = n.eq_ignore_ascii_case("LaunchListButton")
+=== ROBLOX & RIOT LNK ===
+Riot Client | Target=C:\Riot Games\Riot Client\RiotClientServices.exe | Icon=C:/Riot Games/Riot Client/RiotClientServices.exe,0 | Exists=False
+VALORANT | Target=C:\Riot Games\Riot Client\RiotClientServices.exe | Icon=C:/ProgramData/Riot Games/Metadata/valorant.live/valorant.live.ico,0 | Exists=False
+Roblox | Target=C:\Users\lords\AppData\Local\Roblox\Versions\version-ddf602d9cfe44005\RobloxPlayerBeta.exe | Icon=,0 | Exists=False
+Roblox Player | Target=C:\Users\lords\AppData\Local\Roblox\Versions\version-70bb79661b974de9\RobloxPlayerBeta.exe | Icon=,0 | Exists=True
+Roblox Studio | Target=C:\Users\lords\AppData\Local\Roblox\Versions\version-7f4fdf0456f844a4\RobloxStudioBeta.exe | Icon=,0 | Exists=True
+
+

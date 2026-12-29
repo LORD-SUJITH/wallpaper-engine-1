@@ -1,0 +1,108 @@
+﻿=== DEPLOY CHECK ===
+
+FullName                                                             LastWriteTime        Length
+--------                                                             -------------        ------
+C:\dev\wallpaper-engine-1\target\release\WallpaperEngine1Runtime.exe 20-12-2026 13:17:41 2424320
+C:\Apps\WallpaperEngine1\WallpaperEngine1.Runtime.exe                20-12-2026 13:17:41 2424320
+=== NVIDIA APP GAMES DB ===
+FOUND: C:\Users\lords\AppData\Local\NVIDIA Corporation\NVIDIA app\NvBackend\ApplicationStorage.json
+{"Applications":[{"LocalId":170357127,"Application":{"CmsId":101829811,"CmsVersion":1,"DisplayName":"VLC media player","ShortName":"vlc","Version":"generic","Distributor":"","InstallDirectory":"C:\\Program Files\\VideoLAN\\VLC\\","DetectedFiles":["C:\\Program Files\\VideoLAN\\VLC\\vlc.exe","C:\\Program Files\\VideoLAN\\VLC\\libvlc.dll"],"ImageFiles":["C:\\Program Files\\VideoLAN\\VLC\\vlc.exe"],"LaunchCmd":"vlc.exe","IsOpsSupported":true,"UseDesktopResolution":false,"UseLowResolutions":false,"HypersamplingQuality":-1,"HypersamplingFactors":[],"IsStreamingSupported":false,"StreamingCmdLine":"","StreamingCaption":"","StreamingClassName":"","StreamingAutomatedLaunch":false,"DriverProfile":"C:\\Program Files\\VideoLAN\\VLC\\vlc.exe","IsCreativeApplication":true,"SendTelemetryForGFESupportedApps":true,"UseDRSForTelemetry":false,"ChromaAppId":"c8de91fe-bb96-4627-a1a7-ac0afba12576","InitialTimeISO":"2026-10-04T12:06:43Z","LastLaunchTimeISO":"2026-12-13T08:55:37Z","IsManuallyAdded":false,"IsFingerprintDetected":true,"Disable_FG_Override":true,"Disable_RR_Override":true,"Disable_SR_Override":true,"Disable_RR_Model_Override":true,"Disable_SR_Model_Override":true,"DLSS_Override_No_OPS":false,"IsMultiGPUInferenceAllowed":false}},{"LocalId":279563540,"Application":{"CmsId":102479411,"CmsVersion":1,"DisplayName":"CapCut","ShortName":"autoclaw","Version":"local_app_data","Distributor":"Standalone","InstallDirectory":"C:\\Users\\lords\\AppData\\Local\\","DetectedFiles":["C:\\Users\\lords\\AppData\\Local\\CapCut\\Apps\\CapCut.exe","C:\\Users\\lords\\AppData\\Local\\CapCut\\Apps\\ProductInfo.xml"],"ImageFiles":["C:\\Users\\lords\\AppData\\Local\\CapCut\\Apps\\CapCut.exe"],"LaunchCmd":"break","IsOpsSupported":false,"UseDesktopResolution":false,"UseLowResolutions":false,"HypersamplingQuality":-1,"HypersamplingFactors":[],"IsStreamingSupported":false,"StreamingCmdLine":"","StreamingCaption":"","StreamingClassName":"","StreamingAutomatedLaunch":false,"DriverProfile":"C:\\Users\\lords\\AppData\\Local\\CapCut\\Apps\\CapCut.exe","IsCreativeApplication":true,"SendTelemetryForGFESupportedApps":true,"UseDRSForTelemetry":false,"ChromaAppId":"bd9f235e-3929-42d2-80db-dbf7675d1789","InitialTimeISO":"2026-11-30T15:03:54Z","LastLaunchTimeISO":"2026-12-20T07:53:13Z","IsManuallyAdded":false,"IsFingerprintDetected":true,"Disable_FG_Override":true,"Disable_RR_Override":true,"Disable_SR_Override":true,"Disable_RR_Model_Override":true,"Disable_SR_Model_Override":true,"DLSS_Override_No_OPS":false,"IsMultiGPUInferenceAllowed":false}},{"LocalId":290966255,"Application":{"CmsId":101377511,"CmsVersion":1,"DisplayName":"Roblox","ShortName":"roblox","Version":"standalone","Distributor":"Standalone","InstallDirectory":"C:\\Users\\lords\\AppData\\Local\\Roblox\\Versions\\version-70bb79661b974de9\\","DetectedFiles":["C:\\Users\\lords\\AppData\\Local\\Roblox\\Versions\\version-70bb79661b974de9\\RobloxPlayerBeta.exe","C:\\Users\\lords\\AppData\\Local\\Roblox\\Versions\\version-70bb79661b974de9\\MicrosoftGame.config"],"ImageFiles":["C:\\Users\\lords\\AppData\\Local\\Roblox\\Versions\\version-70bb79661b974de9\\RobloxPlayerBeta.exe"],"LaunchCmd":"RobloxPlayerBeta.exe","IsOpsSupported":true,"UseDesktopResolution":false,"UseLowResolutions":false,"HypersamplingQuality":-1,"HypersamplingFactors":[],"IsStreamingSupported":false,"StreamingCmdLine":"","StreamingCaption":"","StreamingClassName":"","StreamingAutomatedLaunch":false,"DriverProfile":"C:\\Users\\lords\\AppData\\Local\\Roblox\\Versions\\
+=== CONTROLLER MSG LOOP ===
+                                                                                                
+                                                                                                
+                                                                                                
+                                                                                                
+                                                                                                
+                                                                                                
+                                                                                                
+                                                                                                
+                                                                                                
+=== HOTKEYS REGISTER ===
+        if hwnd.0.is_null() {
+            return;
+        }
+        let defaults = [
+            HotkeyAction::PauseResume,
+            HotkeyAction::MuteToggle,
+            HotkeyAction::NextWallpaper,
+            HotkeyAction::PrevWallpaper,
+        ];
+        let mut effective: [String; 5] = [
+            String::new(),
+            String::new(),
+            String::new(),
+            String::new(),
+            String::new(),
+        ];
+        let mut wants: [bool; 5] = [wallpaper_enabled; 5];
+        for i in 0..4 {
+            let trimmed = specs[i].trim();
+            effective[i] = if trimmed.is_empty() {
+                defaults[i].label().to_string()
+            } else if let Some(parsed) = parse_hotkey_binding(trimmed) {
+                parsed.canonical()
+            } else {
+                defaults[i].label().to_string()
+            };
+        }
+        match radial_spec {
+            Some(spec) if !spec.trim().is_empty() => {
+                if let Some(parsed) = parse_trigger_binding(spec) {
+                    effective[4] = parsed.canonical();
+                    wants[4] = matches!(parsed.kind, TriggerKind::Key(_));
+                } else {
+                    wants[4] = false;
+                    effective[4].clear();
+                }
+            }
+            Some(_) => {
+                wants[4] = false;
+                effective[4] = String::new();
+            }
+            None => {
+                wants[4] = false;
+                effective[4] = HotkeyAction::RadialMenu.label().to_string();
+            }
+        }
+        if self.hwnd == hwnd
+            && self.applied_specs == effective
+            && self.registered == wants
+            && self.search_registered
+        {
+            return;
+        }
+        self.unregister();
+        self.hwnd = hwnd;
+        let actions = [
+            HotkeyAction::PauseResume,
+            HotkeyAction::MuteToggle,
+            HotkeyAction::NextWallpaper,
+            HotkeyAction::PrevWallpaper,
+            HotkeyAction::RadialMenu,
+        ];
+        for (idx, action) in actions.into_iter().enumerate() {
+            if !wants[idx] {
+                self.registered[idx] = false;
+=== PRISM TAP CODE ===
+                                                                                                
+                                                                                                
+                                                                                                
+                                                                                                
+                                                                                                
+                                                                                                
+                                                                                                
+                                                                                                
+                                                                                                
+                                                                                                
+                                                                                                
+                                                                                                
+                                                                                                
+                                                                                                
+                                                                                                
+                                                                                                
+                                                                                                
+                                                                                                
+                                                                                                
+                                                                                                
+
+

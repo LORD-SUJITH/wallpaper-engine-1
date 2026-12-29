@@ -1,0 +1,416 @@
+﻿=== RADIAL ACTIONS (core) ===
+
+  crates\litewall-core\src\radial.rs:402:
+  crates\litewall-core\src\radial.rs:403:pub const SAFE_ACTIONS: &[&str] = &[
+> crates\litewall-core\src\radial.rs:404:    "thispc", "explorer", "browser", "terminal", "settings", "taskmgr", 
+"drive_d", "notepad",
+  crates\litewall-core\src\radial.rs:405:    "calc", "litewall",
+  crates\litewall-core\src\radial.rs:406:];
+  crates\litewall-core\src\radial.rs:407:
+  crates\litewall-core\src\radial.rs:408:#[derive(Debug, Clone, PartialEq, Eq)]
+  crates\litewall-core\src\radial.rs:476:    match kind {
+  crates\litewall-core\src\radial.rs:477:        "action" => {
+> crates\litewall-core\src\radial.rs:478:            let action = trimmed.strip_prefix("action:").unwrap_or(trimmed);
+  crates\litewall-core\src\radial.rs:479:            if !SAFE_ACTIONS.contains(&action) {
+  crates\litewall-core\src\radial.rs:480:                return Err(Error::new("unknown built-in radial action"));
+  crates\litewall-core\src\radial.rs:481:            }
+  crates\litewall-core\src\radial.rs:482:            Ok(())
+  crates\litewall-core\src\radial.rs:505:pub fn default_items() -> Vec<RadialItem> {
+  crates\litewall-core\src\radial.rs:506:    vec![
+> crates\litewall-core\src\radial.rs:507:        RadialItem::new("thispc", "This PC", "action:thispc", "", "action"),
+> crates\litewall-core\src\radial.rs:508:        RadialItem::new("browser", "Browser", "action:browser", "", "action"),
+> crates\litewall-core\src\radial.rs:509:        RadialItem::new("taskmgr", "Task Manager", "action:taskmgr", "", 
+"action"),
+> crates\litewall-core\src\radial.rs:510:        RadialItem::new("drive_d", "Drive D", "action:drive_d", "", "action"),
+> crates\litewall-core\src\radial.rs:511:        RadialItem::new("settings", "Settings", "action:settings", "", 
+"action"),
+  crates\litewall-core\src\radial.rs:512:    ]
+  crates\litewall-core\src\radial.rs:513:}
+  crates\litewall-core\src\radial.rs:514:
+  crates\litewall-core\src\radial.rs:515:#[derive(Debug, Clone, PartialEq, Eq)]
+  crates\litewall-core\src\radial.rs:812:                .collect::<Vec<_>>(),
+  crates\litewall-core\src\radial.rs:813:            vec![
+> crates\litewall-core\src\radial.rs:814:                ("thispc", "This PC", "action:thispc"),
+> crates\litewall-core\src\radial.rs:815:                ("browser", "Browser", "action:browser"),
+> crates\litewall-core\src\radial.rs:816:                ("taskmgr", "Task Manager", "action:taskmgr"),
+> crates\litewall-core\src\radial.rs:817:                ("drive_d", "Drive D", "action:drive_d"),
+> crates\litewall-core\src\radial.rs:818:                ("settings", "Settings", "action:settings"),
+  crates\litewall-core\src\radial.rs:819:            ]
+  crates\litewall-core\src\radial.rs:820:        );
+  crates\litewall-core\src\radial.rs:821:        assert!(s.hide_on_overlap);
+  crates\litewall-core\src\radial.rs:822:        assert!(s.hide_in_fullscreen);
+  crates\litewall-core\src\radial.rs:844:        assert!(RadialItem::parse(&bad_unc.json()).is_err());
+  crates\litewall-core\src\radial.rs:845:
+> crates\litewall-core\src\radial.rs:846:        let bad_action = RadialItem::new("act", "Unknown", 
+"action:format_disk", "", "action");
+  crates\litewall-core\src\radial.rs:847:        assert!(RadialItem::parse(&bad_action.json()).is_err());
+  crates\litewall-core\src\radial.rs:848:
+  crates\litewall-core\src\radial.rs:849:        let good_url = RadialItem::new("web", "MotionBGs", 
+"https://motionbgs.com/", "", "url");
+  crates\litewall-core\src\radial.rs:850:        assert!(RadialItem::parse(&good_url.json()).is_ok());
+=== RADIAL EXEC (win) ===
+=== APP HEADER & TIMERS (ui) ===
+  crates\litewall-ui\src\app.rs:3:    self, Pane, Rect, Scene, DESKTOP_TAB_START_MENU, DESKTOP_TAB_STATS, 
+DESKTOP_TAB_TASKBAR,
+  crates\litewall-ui\src\app.rs:4:    INSPECTOR_TAB_PLAYBACK, LIBRARY_ROW_HEIGHT, PAGE_DESKTOP, PLAYLIST_ROW_HEIGHT,
+> crates\litewall-ui\src\app.rs:5:    SOCIAL_BUTTON_BASE, SUPPORT_BUTTON, UPDATE_BUTTON, WALLPAPER_SOURCE_BASE, 
+WHEEL_BUTTON,
+  crates\litewall-ui\src\app.rs:6:    WGT_ACTIVE_ROW_HEIGHT, WGT_CATALOG_ROW_HEIGHT,
+  crates\litewall-ui\src\app.rs:7:};
+  crates\litewall-ui\src\app.rs:8:use crate::library::{Library, LIMIT};
+  crates\litewall-ui\src\app.rs:9:use crate::media_jobs;
+  crates\litewall-ui\src\app.rs:10:use crate::render::{self, Component, View};
+  crates\litewall-ui\src\app.rs:534:    library_filter: i32,
+  crates\litewall-ui\src\app.rs:535:    focused: i32,
+> crates\litewall-ui\src\app.rs:536:    hovered: i32,
+> crates\litewall-ui\src\app.rs:537:    hovered_item: i32,
+  crates\litewall-ui\src\app.rs:538:    pressed: i32,
+  crates\litewall-ui\src\app.rs:539:    popup: i32,
+  crates\litewall-ui\src\app.rs:540:    popup_top: i32,
+  crates\litewall-ui\src\app.rs:541:    popup_selected: i32,
+  crates\litewall-ui\src\app.rs:542:    popup_rect: Rect,
+  crates\litewall-ui\src\app.rs:563:    update_anim_epoch: Instant,
+  crates\litewall-ui\src\app.rs:564:    update_modal_open: bool,
+> crates\litewall-ui\src\app.rs:565:    update_modal_hover: i32,
+  crates\litewall-ui\src\app.rs:566:    update_modal_pressed: i32,
+  crates\litewall-ui\src\app.rs:567:    static_capture_glow: bool,
+  crates\litewall-ui\src\app.rs:568:    minimized: bool,
+  crates\litewall-ui\src\app.rs:569:    paint_retries: u8,
+  crates\litewall-ui\src\app.rs:570:    _com: UiCom,
+  crates\litewall-ui\src\app.rs:879:            library_filter: 0,
+  crates\litewall-ui\src\app.rs:880:            focused: 0,
+> crates\litewall-ui\src\app.rs:881:            hovered: 0,
+> crates\litewall-ui\src\app.rs:882:            hovered_item: -1,
+  crates\litewall-ui\src\app.rs:883:            pressed: 0,
+  crates\litewall-ui\src\app.rs:884:            popup: 0,
+  crates\litewall-ui\src\app.rs:885:            popup_top: 0,
+  crates\litewall-ui\src\app.rs:886:            popup_selected: 0,
+  crates\litewall-ui\src\app.rs:887:            popup_rect: Rect::default(),
+  crates\litewall-ui\src\app.rs:908:            update_anim_epoch: Instant::now(),
+  crates\litewall-ui\src\app.rs:909:            update_modal_open: false,
+> crates\litewall-ui\src\app.rs:910:            update_modal_hover: 0,
+  crates\litewall-ui\src\app.rs:911:            update_modal_pressed: 0,
+  crates\litewall-ui\src\app.rs:912:            static_capture_glow: false,
+  crates\litewall-ui\src\app.rs:913:            minimized: false,
+  crates\litewall-ui\src\app.rs:914:            paint_retries: 0,
+  crates\litewall-ui\src\app.rs:915:            _com: com,
+  crates\litewall-ui\src\app.rs:1202:        (Kind::Button, "×", CLEAR_NIGHT_WALLPAPER),
+  crates\litewall-ui\src\app.rs:1203:        (Kind::Button, "", UPDATE_BUTTON),
+> crates\litewall-ui\src\app.rs:1204:        (Kind::Button, SUPPORT_LINK.label, SUPPORT_BUTTON),
+  crates\litewall-ui\src\app.rs:1205:        (Kind::Button, "Wheel", WHEEL_BUTTON),
+  crates\litewall-ui\src\app.rs:1206:        (Kind::Button, "[x] Enable taskbar", CHK_TB_ENABLED),
+  crates\litewall-ui\src\app.rs:1207:        (Kind::Button, "Reset", BTN_TB_RESTORE),
+  crates\litewall-ui\src\app.rs:1208:        (Kind::Button, "Clear", BTN_TB_STYLE_BASE),
+  crates\litewall-ui\src\app.rs:1209:        (Kind::Button, "Pill", BTN_TB_STYLE_BASE + 1),
+  crates\litewall-ui\src\app.rs:1221:        (Kind::Button, "[x] Enable App Launcher", CHK_RADIAL_ENABLED),
+  crates\litewall-ui\src\app.rs:1222:        (Kind::Button, "Open", BTN_RADIAL_OPEN),
+> crates\litewall-ui\src\app.rs:1223:        (Kind::Button, "Hover", BTN_RADIAL_MODE_BASE),
+  crates\litewall-ui\src\app.rs:1224:        (Kind::Button, "Dwell", BTN_RADIAL_MODE_BASE + 1),
+  crates\litewall-ui\src\app.rs:1225:        (Kind::Button, "Click", BTN_RADIAL_MODE_BASE + 2),
+  crates\litewall-ui\src\app.rs:1226:        (Kind::Button, "[x] Outer flick launch", CHK_RADIAL_FLICK),
+  crates\litewall-ui\src\app.rs:1227:        (Kind::Button, "[x] Floating edge tab", CHK_RADIAL_FLOATING_BTN),
+  crates\litewall-ui\src\app.rs:1228:        (Kind::Button, "[x] Hide on overlap", CHK_RADIAL_HIDE_OVERLAP),
+  crates\litewall-ui\src\app.rs:1335:        }
+  crates\litewall-ui\src\app.rs:1336:        for (index, link) in SocialLinks::all.iter().enumerate() {
+> crates\litewall-ui\src\app.rs:1337:            let widget = self.add(Kind::Button, link.name, SOCIAL_BUTTON_BASE + 
+index as i32);
+  crates\litewall-ui\src\app.rs:1338:            widget.name = link.name.into();
+  crates\litewall-ui\src\app.rs:1339:            widget.hint = link.subtitle.into();
+  crates\litewall-ui\src\app.rs:1340:        }
+  crates\litewall-ui\src\app.rs:1341:        for (index, source) in WallpaperSources::all.iter().enumerate() {
+  crates\litewall-ui\src\app.rs:1342:            let widget = self.add(Kind::Button, source.name, 
+WALLPAPER_SOURCE_BASE + index as i32);
+  crates\litewall-ui\src\app.rs:1344:            widget.hint = source.subtitle.into();
+  crates\litewall-ui\src\app.rs:1345:        }
+> crates\litewall-ui\src\app.rs:1346:        if let Some(widget) = self.control_mut(SUPPORT_BUTTON) {
+  crates\litewall-ui\src\app.rs:1347:            widget.name = "Support Wallpaper Engine 1.0 (Buy Me a Coffee)".into();
+  crates\litewall-ui\src\app.rs:1348:            widget.hint = SUPPORT_LINK.subtitle.into();
+  crates\litewall-ui\src\app.rs:1349:        }
+  crates\litewall-ui\src\app.rs:1350:        if let Some(widget) = self.control_mut(FULLSCREEN_COMBO) {
+  crates\litewall-ui\src\app.rs:1351:            widget.items = vec![
+  crates\litewall-ui\src\app.rs:1840:                    placement.rect = rect;
+  crates\litewall-ui\src\app.rs:1841:                }
+> crates\litewall-ui\src\app.rs:1842:            } else if placement.id == SUPPORT_BUTTON {
+  crates\litewall-ui\src\app.rs:1843:                placement.visible = true;
+  crates\litewall-ui\src\app.rs:1844:                placement.rect = support_rect;
+  crates\litewall-ui\src\app.rs:1845:            } else if placement.id == WHEEL_BUTTON {
+  crates\litewall-ui\src\app.rs:1846:                placement.visible = true;
+  crates\litewall-ui\src\app.rs:1847:                placement.rect = wheel_rect;
+  crates\litewall-ui\src\app.rs:1856:            }
+  crates\litewall-ui\src\app.rs:1857:        }
+> crates\litewall-ui\src\app.rs:1858:        if let Some(widget) = self.controls.get_mut(&SUPPORT_BUTTON) {
+  crates\litewall-ui\src\app.rs:1859:            widget.visible = true;
+  crates\litewall-ui\src\app.rs:1860:            widget.rect = support_rect;
+  crates\litewall-ui\src\app.rs:1861:        }
+  crates\litewall-ui\src\app.rs:1862:        if let Some(widget) = self.controls.get_mut(&WHEEL_BUTTON) {
+  crates\litewall-ui\src\app.rs:1863:            widget.visible = true;
+  crates\litewall-ui\src\app.rs:2836:            .map(|w| w.selected)
+  crates\litewall-ui\src\app.rs:2837:            .unwrap_or(-1);
+> crates\litewall-ui\src\app.rs:2838:        let rw_dwell = self.radial.launch_mode == "hover-dwell";
+  crates\litewall-ui\src\app.rs:2839:        if let Some(widget) = self.control_mut(SLD_RADIAL_DWELL) {
+  crates\litewall-ui\src\app.rs:2840:            widget.enabled = available && rw_dwell;
+  crates\litewall-ui\src\app.rs:2841:        }
+  crates\litewall-ui\src\app.rs:2842:        for id in [BTN_RADIAL_ADD_APP, BTN_RADIAL_ADD_FOLDER, 
+BTN_RADIAL_ADD_PRESET] {
+  crates\litewall-ui\src\app.rs:2843:            if let Some(widget) = self.control_mut(id) {
+  crates\litewall-ui\src\app.rs:3491:        if !self.recording_radial_trigger {
+  crates\litewall-ui\src\app.rs:3492:            let tip = match rw.launch_mode.as_str() {
+> crates\litewall-ui\src\app.rs:3493:                "hover-dwell" => format!("Hold cursor on tile for {} ms to open", 
+rw.dwell_ms),
+  crates\litewall-ui\src\app.rs:3494:                "click" => "Move onto tile and click to open".into(),
+  crates\litewall-ui\src\app.rs:3495:                _ => "Move cursor onto icon to launch instantly".into(),
+  crates\litewall-ui\src\app.rs:3496:            };
+  crates\litewall-ui\src\app.rs:3497:            self.set(LBL_RADIAL_TIP, &tip);
+  crates\litewall-ui\src\app.rs:3498:        }
+  crates\litewall-ui\src\app.rs:4011:            enabled: widget.enabled,
+  crates\litewall-ui\src\app.rs:4012:            focus: self.focused == widget.id,
+> crates\litewall-ui\src\app.rs:4013:            hover: self.hovered == widget.id,
+  crates\litewall-ui\src\app.rs:4014:            pressed: self.pressed == widget.id,
+  crates\litewall-ui\src\app.rs:4015:            label: widget.text.clone(),
+  crates\litewall-ui\src\app.rs:4016:            value: widget.value,
+  crates\litewall-ui\src\app.rs:4017:            low: widget.low,
+  crates\litewall-ui\src\app.rs:4018:            high: widget.high,
+  crates\litewall-ui\src\app.rs:4020:        };
+  crates\litewall-ui\src\app.rs:4021:        let rect = widget.rect;
+> crates\litewall-ui\src\app.rs:4022:        let social_end = SOCIAL_BUTTON_BASE + SocialLinks::all.len() as i32;
+> crates\litewall-ui\src\app.rs:4023:        if (SOCIAL_BUTTON_BASE..social_end).contains(&widget.id) {
+> crates\litewall-ui\src\app.rs:4024:            if let Some(link) = SocialLinks::all.get((widget.id - 
+SOCIAL_BUTTON_BASE) as usize) {
+  crates\litewall-ui\src\app.rs:4025:                render::social_row(&mut self.canvas, rect, &component, link);
+  crates\litewall-ui\src\app.rs:4026:                return;
+  crates\litewall-ui\src\app.rs:4027:            }
+  crates\litewall-ui\src\app.rs:4028:        }
+  crates\litewall-ui\src\app.rs:4029:        let source_end = WALLPAPER_SOURCE_BASE + WallpaperSources::all.len() as 
+i32;
+  crates\litewall-ui\src\app.rs:4041:            return;
+  crates\litewall-ui\src\app.rs:4042:        }
+> crates\litewall-ui\src\app.rs:4043:        if widget.id == SUPPORT_BUTTON {
+  crates\litewall-ui\src\app.rs:4044:            render::support_pill(&mut self.canvas, rect, &component);
+  crates\litewall-ui\src\app.rs:4045:            return;
+  crates\litewall-ui\src\app.rs:4046:        }
+  crates\litewall-ui\src\app.rs:4047:        if widget.id == WHEEL_BUTTON {
+  crates\litewall-ui\src\app.rs:4048:            render::wheel_pill(&mut self.canvas, rect, &component);
+  crates\litewall-ui\src\app.rs:4071:                    } else if component.focus {
+  crates\litewall-ui\src\app.rs:4072:                        render::WHITE
+> crates\litewall-ui\src\app.rs:4073:                    } else if component.hover {
+  crates\litewall-ui\src\app.rs:4074:                        render::LINE_LIT
+  crates\litewall-ui\src\app.rs:4075:                    } else {
+  crates\litewall-ui\src\app.rs:4076:                        render::LINE
+  crates\litewall-ui\src\app.rs:4077:                    },
+  crates\litewall-ui\src\app.rs:4078:                    if component.focus { 1.5 } else { 1.0 },
+  crates\litewall-ui\src\app.rs:4158:                    component.selected = index == widget.selected;
+  crates\litewall-ui\src\app.rs:4159:                    component.focus = list_focused && component.selected;
+> crates\litewall-ui\src\app.rs:4160:                    component.hover = index == self.hovered_item;
+  crates\litewall-ui\src\app.rs:4161:                    component.label = widget.items[index as usize].clone();
+  crates\litewall-ui\src\app.rs:4162:                    if widget.id == LIBRARY_LIST {
+  crates\litewall-ui\src\app.rs:4163:                        if let Some(library_index) = self.library_view.get(index 
+as usize) {
+  crates\litewall-ui\src\app.rs:4164:                            let entry = &self.library.entries[*library_index];
+  crates\litewall-ui\src\app.rs:4165:                            let poster = text(entry, "poster", "");
+  crates\litewall-ui\src\app.rs:4217:                            if component.selected {
+  crates\litewall-ui\src\app.rs:4218:                                render::SURFACE_ACTIVE
+> crates\litewall-ui\src\app.rs:4219:                            } else if component.hover {
+  crates\litewall-ui\src\app.rs:4220:                                render::SURFACE_HI
+  crates\litewall-ui\src\app.rs:4221:                            } else {
+  crates\litewall-ui\src\app.rs:4222:                                render::SURFACE
+  crates\litewall-ui\src\app.rs:4223:                            },
+  crates\litewall-ui\src\app.rs:4224:                            9.0,
+  crates\litewall-ui\src\app.rs:4345:                            if component.selected {
+  crates\litewall-ui\src\app.rs:4346:                                render::SURFACE_ACTIVE
+> crates\litewall-ui\src\app.rs:4347:                            } else if component.hover {
+  crates\litewall-ui\src\app.rs:4348:                                render::SURFACE_HI
+  crates\litewall-ui\src\app.rs:4349:                            } else {
+  crates\litewall-ui\src\app.rs:4350:                                render::SURFACE
+  crates\litewall-ui\src\app.rs:4351:                            },
+  crates\litewall-ui\src\app.rs:4352:                            6.0,
+  crates\litewall-ui\src\app.rs:4444:                        && self.settings.behavior.transition_ms == 1000)
+  crates\litewall-ui\src\app.rs:4445:                    || (widget.id == BTN_RADIAL_TRIGGER && 
+self.recording_radial_trigger)
+> crates\litewall-ui\src\app.rs:4446:                    || (widget.id == BTN_RADIAL_MODE_BASE && 
+self.radial.launch_mode == "hover-instant")
+  crates\litewall-ui\src\app.rs:4447:                    || (widget.id == BTN_RADIAL_MODE_BASE + 1
+> crates\litewall-ui\src\app.rs:4448:                        && self.radial.launch_mode == "hover-dwell")
+  crates\litewall-ui\src\app.rs:4449:                    || (widget.id == BTN_RADIAL_MODE_BASE + 2 && 
+self.radial.launch_mode == "click")
+  crates\litewall-ui\src\app.rs:4450:                    || (widget.id == BTN_DESKTOP_TAB_TB && self.desktop_tab == 
+DESKTOP_TAB_TASKBAR)
+  crates\litewall-ui\src\app.rs:4451:                    || (widget.id == BTN_DESKTOP_TAB_STATS && self.desktop_tab == 
+DESKTOP_TAB_STATS)
+  crates\litewall-ui\src\app.rs:4452:                    || (widget.id == BTN_DESKTOP_TAB_SM && self.desktop_tab == 
+DESKTOP_TAB_START_MENU)
+  crates\litewall-ui\src\app.rs:4453:                    || REFRESH_RATES
+  crates\litewall-ui\src\app.rs:4629:                        self.scene.height,
+  crates\litewall-ui\src\app.rs:4630:                        info,
+> crates\litewall-ui\src\app.rs:4631:                        self.update_modal_hover,
+  crates\litewall-ui\src\app.rs:4632:                        self.update_modal_pressed,
+  crates\litewall-ui\src\app.rs:4633:                    );
+  crates\litewall-ui\src\app.rs:4634:                }
+  crates\litewall-ui\src\app.rs:4635:            }
+  crates\litewall-ui\src\app.rs:4636:            let ended = self.canvas.end();
+  crates\litewall-ui\src\app.rs:4955:                    dwFlags: TME_LEAVE,
+  crates\litewall-ui\src\app.rs:4956:                    hwndTrack: hwnd,
+> crates\litewall-ui\src\app.rs:4957:                    dwHoverTime: 0,
+  crates\litewall-ui\src\app.rs:4958:                };
+  crates\litewall-ui\src\app.rs:4959:                unsafe {
+  crates\litewall-ui\src\app.rs:4960:                    let _ = TrackMouseEvent(&mut track);
+  crates\litewall-ui\src\app.rs:4961:                }
+  crates\litewall-ui\src\app.rs:4962:                LRESULT(0)
+  crates\litewall-ui\src\app.rs:4963:            }
+  crates\litewall-ui\src\app.rs:4964:            WM_MOUSELEAVE => {
+> crates\litewall-ui\src\app.rs:4965:                self.hovered = 0;
+> crates\litewall-ui\src\app.rs:4966:                self.hovered_item = -1;
+> crates\litewall-ui\src\app.rs:4967:                self.update_modal_hover = 0;
+  crates\litewall-ui\src\app.rs:4968:                self.repaint();
+  crates\litewall-ui\src\app.rs:4969:                LRESULT(0)
+  crates\litewall-ui\src\app.rs:4970:            }
+  crates\litewall-ui\src\app.rs:4971:            WM_LBUTTONDOWN | WM_LBUTTONUP | WM_LBUTTONDBLCLK => {
+  crates\litewall-ui\src\app.rs:4972:                let x = lo_word(l) as f32 * 96.0 / self.dpi as f32;
+  crates\litewall-ui\src\app.rs:5085:                LRESULT(0)
+  crates\litewall-ui\src\app.rs:5086:            }
+> crates\litewall-ui\src\app.rs:5087:            WM_TIMER => {
+  crates\litewall-ui\src\app.rs:5088:                if w.0 == 3 {
+  crates\litewall-ui\src\app.rs:5089:                    unsafe {
+  crates\litewall-ui\src\app.rs:5090:                        let _ = KillTimer(Some(hwnd), 3);
+  crates\litewall-ui\src\app.rs:5091:                    }
+  crates\litewall-ui\src\app.rs:5092:                    self.job("status", false);
+  crates\litewall-ui\src\app.rs:5882:            let hit = render::update_modal_hit(x, y, self.scene.width, 
+self.scene.height);
+  crates\litewall-ui\src\app.rs:5883:            if message == WM_MOUSEMOVE {
+> crates\litewall-ui\src\app.rs:5884:                let hover = hit.max(0);
+> crates\litewall-ui\src\app.rs:5885:                if self.update_modal_hover != hover {
+> crates\litewall-ui\src\app.rs:5886:                    self.update_modal_hover = hover;
+  crates\litewall-ui\src\app.rs:5887:                    self.repaint();
+  crates\litewall-ui\src\app.rs:5888:                }
+  crates\litewall-ui\src\app.rs:5889:            } else if message == WM_LBUTTONDOWN {
+  crates\litewall-ui\src\app.rs:5890:                if hit == -1 {
+  crates\litewall-ui\src\app.rs:5891:                    self.update_modal_open = false;
+=== LAYOUT HEADER & SOCIAL (ui) ===
+  crates\litewall-ui\src\layout.rs:80:pub const DESKTOP_TAB_TASKBAR: i32 = 0;
+  crates\litewall-ui\src\layout.rs:81:pub const DESKTOP_TAB_START_MENU: i32 = 1;
+  crates\litewall-ui\src\layout.rs:82:pub const DESKTOP_TAB_STATS: i32 = 2;
+> crates\litewall-ui\src\layout.rs:83:pub const SOCIAL_BUTTON_BASE: i32 = 300;
+  crates\litewall-ui\src\layout.rs:84:pub const WALLPAPER_SOURCE_BASE: i32 = 320;
+  crates\litewall-ui\src\layout.rs:85:pub const UPDATE_BUTTON: i32 = 295;
+> crates\litewall-ui\src\layout.rs:86:pub const SUPPORT_BUTTON: i32 = 296;
+> crates\litewall-ui\src\layout.rs:87:pub const WHEEL_BUTTON: i32 = 297;
+  crates\litewall-ui\src\layout.rs:88:pub const LIBRARY_ROW_HEIGHT: f32 = 68.0;
+  crates\litewall-ui\src\layout.rs:89:pub const PLAYLIST_ROW_HEIGHT: f32 = 36.0;
+  crates\litewall-ui\src\layout.rs:90:pub const WGT_CATALOG_ROW_HEIGHT: f32 = 54.0;
+  crates\litewall-ui\src\layout.rs:91:pub const WGT_ACTIVE_ROW_HEIGHT: f32 = 46.0;
+  crates\litewall-ui\src\layout.rs:92:
+  crates\litewall-ui\src\layout.rs:93:pub fn layout(width: f32, height: f32, page: i32, inspector_tab: i32) -> Scene {
+  crates\litewall-ui\src\layout.rs:94:    let footer_h = 72.0;
+  crates\litewall-ui\src\layout.rs:95:    let margin = 20.0;
+  crates\litewall-ui\src\layout.rs:200:    put(100, Pane::Shell, 14.0, footer_y - 54.0, inner_side, 38.0);
+  crates\litewall-ui\src\layout.rs:201:    // Visible App Wheel button, Support (Buy Me a Coffee) button & optional 
+glowing update badge in top header
+  crates\litewall-ui\src\layout.rs:202:    put(
+> crates\litewall-ui\src\layout.rs:203:        WHEEL_BUTTON,
+  crates\litewall-ui\src\layout.rs:204:        Pane::Shell,
+  crates\litewall-ui\src\layout.rs:205:        main_x + main_w - 118.0 - 10.0 - 104.0 - 8.0 - 86.0,
+  crates\litewall-ui\src\layout.rs:206:        17.0,
+  crates\litewall-ui\src\layout.rs:207:        86.0,
+  crates\litewall-ui\src\layout.rs:208:        26.0,
+  crates\litewall-ui\src\layout.rs:209:    );
+  crates\litewall-ui\src\layout.rs:210:    put(
+> crates\litewall-ui\src\layout.rs:211:        SUPPORT_BUTTON,
+  crates\litewall-ui\src\layout.rs:212:        Pane::Shell,
+  crates\litewall-ui\src\layout.rs:213:        main_x + main_w - 118.0 - 10.0 - 104.0,
+  crates\litewall-ui\src\layout.rs:214:        17.0,
+  crates\litewall-ui\src\layout.rs:215:        104.0,
+  crates\litewall-ui\src\layout.rs:216:        26.0,
+  crates\litewall-ui\src\layout.rs:217:    );
+  crates\litewall-ui\src\layout.rs:218:    put(UPDATE_BUTTON, Pane::Shell, main_x + main_w - 118.0, 17.0, 118.0, 26.0);
+  crates\litewall-ui\src\layout.rs:219:
+  crates\litewall-ui\src\layout.rs:756:            let col = (index % 2) as f32;
+  crates\litewall-ui\src\layout.rs:757:            let row = (index / 2) as f32;
+  crates\litewall-ui\src\layout.rs:758:            put(
+> crates\litewall-ui\src\layout.rs:759:                SOCIAL_BUTTON_BASE + index as i32,
+  crates\litewall-ui\src\layout.rs:760:                Pane::Right,
+  crates\litewall-ui\src\layout.rs:761:                rpad + col * (item_w + 10.0),
+  crates\litewall-ui\src\layout.rs:762:                274.0 + row * 44.0,
+  crates\litewall-ui\src\layout.rs:763:                item_w,
+  crates\litewall-ui\src\layout.rs:764:                38.0,
+  crates\litewall-ui\src\layout.rs:765:            );
+  crates\litewall-ui\src\layout.rs:766:        }
+  crates\litewall-ui\src\layout.rs:767:        for (index, _) in WallpaperSources::all.iter().enumerate() {
+=== WIDGET SEARCH PROVIDER (win) ===
+  crates\litewall-win\src\widget_providers.rs:8://! - On-demand WASAPI loopback 512-FFT 32-band audio spectrum worker 
+with strict 0% CPU silence gate (`#25`, `#26`)
+  crates\litewall-win\src\widget_providers.rs:9://! - On-demand GSMTC Now Playing media session worker + 
+Play/Pause/Prev/Next actions (`#27`)
+> crates\litewall-win\src\widget_providers.rs:10://! - Start Menu `.lnk` indexer + math/URL/app Spotlight launcher 
+(`#20`)
+  crates\litewall-win\src\widget_providers.rs:11://! - WIC downscaled Polaroid photo frame cache (`#18`)
+  crates\litewall-win\src\widget_providers.rs:12:
+  crates\litewall-win\src\widget_providers.rs:13:use crate::handles::OwnedHandle;
+  crates\litewall-win\src\widget_providers.rs:14:use crate::imaging;
+  crates\litewall-win\src\widget_providers.rs:15:use crate::imaging::Still;
+  crates\litewall-win\src\widget_providers.rs:564:
+  crates\litewall-win\src\widget_providers.rs:565:#[repr(C)]
+> crates\litewall-win\src\widget_providers.rs:566:struct BtDeviceSearchParams {
+  crates\litewall-win\src\widget_providers.rs:567:    dw_size: u32,
+  crates\litewall-win\src\widget_providers.rs:568:    f_return_authenticated: i32,
+  crates\litewall-win\src\widget_providers.rs:569:    f_return_remembered: i32,
+  crates\litewall-win\src\widget_providers.rs:570:    f_return_unknown: i32,
+  crates\litewall-win\src\widget_providers.rs:571:    f_return_connected: i32,
+  crates\litewall-win\src\widget_providers.rs:613:        return (String::new(), None);
+  crates\litewall-win\src\widget_providers.rs:614:    };
+> crates\litewall-win\src\widget_providers.rs:615:    type FirstFn = unsafe extern "system" fn(*const 
+BtDeviceSearchParams, *mut BtDeviceInfo) -> *mut c_void;
+  crates\litewall-win\src\widget_providers.rs:616:    type NextFn = unsafe extern "system" fn(*mut c_void, *mut 
+BtDeviceInfo) -> i32;
+  crates\litewall-win\src\widget_providers.rs:617:    type CloseFn = unsafe extern "system" fn(*mut c_void) -> i32;
+  crates\litewall-win\src\widget_providers.rs:618:    let first_fn: FirstFn = unsafe { std::mem::transmute(first_addr) 
+};
+  crates\litewall-win\src\widget_providers.rs:619:    let next_fn: NextFn = unsafe { std::mem::transmute(next_addr) };
+  crates\litewall-win\src\widget_providers.rs:620:    let close_fn: CloseFn = unsafe { std::mem::transmute(close_addr) 
+};
+  crates\litewall-win\src\widget_providers.rs:621:
+> crates\litewall-win\src\widget_providers.rs:622:    let params = BtDeviceSearchParams {
+> crates\litewall-win\src\widget_providers.rs:623:        dw_size: std::mem::size_of::<BtDeviceSearchParams>() as u32,
+  crates\litewall-win\src\widget_providers.rs:624:        f_return_authenticated: 0,
+  crates\litewall-win\src\widget_providers.rs:625:        f_return_remembered: 0,
+  crates\litewall-win\src\widget_providers.rs:626:        f_return_unknown: 0,
+  crates\litewall-win\src\widget_providers.rs:627:        f_return_connected: 1,
+  crates\litewall-win\src\widget_providers.rs:628:        f_issue_inquiry: 0,
+  crates\litewall-win\src\widget_providers.rs:1688:        let doc = http_get_json(
+  crates\litewall-win\src\widget_providers.rs:1689:            "geocoding-api.open-meteo.com",
+> crates\litewall-win\src\widget_providers.rs:1690:            
+&format!("/v1/search?name={q}&count=1&language=en&format=json"),
+  crates\litewall-win\src\widget_providers.rs:1691:        )?;
+  crates\litewall-win\src\widget_providers.rs:1692:        let first = doc
+  crates\litewall-win\src\widget_providers.rs:1693:            .array_field("results")
+  crates\litewall-win\src\widget_providers.rs:1694:            .and_then(|a| a.first())
+  crates\litewall-win\src\widget_providers.rs:1695:            .ok_or_else(|| Error::new("city not found"))?;
+  crates\litewall-win\src\widget_providers.rs:2525:}
+  crates\litewall-win\src\widget_providers.rs:2526:
+> crates\litewall-win\src\widget_providers.rs:2527:// ---------------- Spotlight Search & App Indexer (`#20`) 
+----------------
+  crates\litewall-win\src\widget_providers.rs:2528:
+  crates\litewall-win\src\widget_providers.rs:2529:#[derive(Clone, Debug)]
+  crates\litewall-win\src\widget_providers.rs:2530:pub struct SpotlightResult {
+  crates\litewall-win\src\widget_providers.rs:2531:    pub title: String,
+  crates\litewall-win\src\widget_providers.rs:2532:    pub subtitle: String,
+  crates\litewall-win\src\widget_providers.rs:2553:                    .join("Microsoft")
+  crates\litewall-win\src\widget_providers.rs:2554:                    .join("Windows")
+> crates\litewall-win\src\widget_providers.rs:2555:                    .join("Start Menu")
+  crates\litewall-win\src\widget_providers.rs:2556:                    .join("Programs");
+  crates\litewall-win\src\widget_providers.rs:2557:                collect_shortcuts_recursive(&root, 0, &mut 
+self.apps, &mut seen);
+  crates\litewall-win\src\widget_providers.rs:2558:            }
+  crates\litewall-win\src\widget_providers.rs:2559:        }
+  crates\litewall-win\src\widget_providers.rs:2560:        // Built-in core tools
+  crates\litewall-win\src\widget_providers.rs:2633:        if results.len() < 5 {
+  crates\litewall-win\src\widget_providers.rs:2634:            results.push(SpotlightResult {
+> crates\litewall-win\src\widget_providers.rs:2635:                title: format!("Search Web: {q}"),
+  crates\litewall-win\src\widget_providers.rs:2636:                subtitle: "Open in default browser".into(),
+> crates\litewall-win\src\widget_providers.rs:2637:                target: 
+format!("https://www.google.com/search?q={}", percent_encode_query(q)),
+  crates\litewall-win\src\widget_providers.rs:2638:                is_math: false,
+  crates\litewall-win\src\widget_providers.rs:2639:            });
+  crates\litewall-win\src\widget_providers.rs:2640:        }
+  crates\litewall-win\src\widget_providers.rs:2641:        results
+  crates\litewall-win\src\widget_providers.rs:2642:    }
+
+

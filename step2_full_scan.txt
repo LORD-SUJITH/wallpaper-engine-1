@@ -1,0 +1,647 @@
+﻿=== CONFIGS ===
+--- taskbar.json ---
+{"all_monitors":true,"corner_radius":0,"enabled":true,"floating":false,"hide_border":true,"margin_x":12,"margin_y":4,"maximized_style":"same","opacity":0,"schema":1,"start_menu_style":"same","style":"prism","tint_rgb":0,"use_accent_color":false,"win11_xaml_tap":true}
+
+--- taskbar-hud.json ---
+{"avoid_widgets":true,"compact":true,"cpu_unit":"pct","enabled":true,"gpu_unit":"pct","net_unit":"bytes","ram_unit":"pct","refresh_ms":2000,"schema":1,"show_cpu":true,"show_gpu":true,"show_net":true,"show_ram":true,"show_ssd":true,"ssd_unit":"speed"}
+
+--- start-menu.json ---
+{"corner_radius":28,"enabled":true,"hide_all_apps":true,"hide_footer":true,"hide_recommended":true,"hide_search":true,"opacity":100,"schema":1,"size":"standard","style":"prism","win11_xaml_tap":false}
+
+--- dock.json ---
+enabled=1
+zoom=1.60
+auto_hide=1
+
+--- theme.json ---
+{"theme":"prism"}
+=== CORE TASKBAR_HUD.RS ===
+//! Platform-independent configuration and formatters for the Left-Side Taskbar Telemetry HUD.
+//! No Windows API is used here so formatting, validation, and unit selection are 100% unit-tested.
+
+use crate::json::Json;
+use crate::{Error, Result};
+
+pub const CPU_UNITS: &[(&str, &str)] = &[("pct", "Percent (%)"), ("ghz", "Clock (GHz)")];
+pub const RAM_UNITS: &[(&str, &str)] = &[
+    ("pct", "Percent (%)"),
+    ("gb", "Used (GB)"),
+    ("used_total", "Used / Total"),
+    ("free", "Free (GB)"),
+];
+pub const GPU_UNITS: &[(&str, &str)] = &[
+    ("pct", "Usage (%)"),
+    ("vram_gb", "VRAM (GB)"),
+    ("vram_pct", "VRAM (%)"),
+];
+pub const NET_UNITS: &[(&str, &str)] = &[
+    ("bytes", "Auto (B/s)"),
+    ("bits", "Bits (bps)"),
+    ("total", "Total (B/s)"),
+];
+pub const SSD_UNITS: &[(&str, &str)] = &[
+    ("speed", "Speed (B/s)"),
+    ("rw", "Read / Write"),
+    ("pct", "Active (%)"),
+];
+pub const REFRESH_RATES: &[(u16, &str)] = &[
+    (500, "Fast Â· 0.5s"),
+    (1000, "Normal Â· 1s"),
+    (2000, "Eco Â· 2s"),
+];
+
+pub const ACCENT_CPU: u8 = 0;
+pub const ACCENT_RAM: u8 = 1;
+pub const ACCENT_GPU: u8 = 2;
+pub const ACCENT_NET: u8 = 3;
+pub const ACCENT_SSD: u8 = 4;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TaskbarHudSettings {
+    pub enabled: bool,
+    pub show_cpu: bool,
+    pub show_ram: bool,
+    pub show_gpu: bool,
+    pub show_net: bool,
+    pub show_ssd: bool,
+    pub cpu_unit: String,
+    pub ram_unit: String,
+    pub gpu_unit: String,
+    pub net_unit: String,
+    pub ssd_unit: String,
+    pub refresh_ms: u16,
+    pub compact: bool,
+    pub avoid_widgets: bool,
+}
+
+impl Default for TaskbarHudSettings {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            show_cpu: true,
+            show_ram: true,
+            show_gpu: true,
+            show_net: true,
+            show_ssd: true,
+            cpu_unit: "pct".into(),
+            ram_unit: "pct".into(),
+            gpu_unit: "pct".into(),
+            net_unit: "bytes".into(),
+            ssd_unit: "speed".into(),
+            refresh_ms: 2000,
+            compact: false,
+            avoid_widgets: false,
+        }
+    }
+}
+
+fn normalize_unit(raw: &str, allowed: &[(&str, &str)], fallback: &str) -> String {
+    let lower = raw.trim().to_ascii_lowercase();
+    if allowed.iter().any(|&(id, _)| id == lower) {
+        lower
+    } else {
+        fallback.into()
+    }
+}
+
+pub fn normalize_refresh_ms(ms: u16) -> u16 {
+    if ms <= 750 {
+=== CONTROLLER TASKBAR & HUD ===
+
+  crates\litewall-runtime\src\controller.rs:33:use litewall_core::taskbar::TaskbarSettings;
+> crates\litewall-runtime\src\controller.rs:34:use litewall_core::taskbar_hud::TaskbarHudSettings;
+  crates\litewall-runtime\src\controller.rs:35:use litewall_core::widgets::WidgetsSettings;
+  crates\litewall-runtime\src\controller.rs:36:use litewall_core::trace::RENEWAL_LEAD_US;
+  crates\litewall-runtime\src\controller.rs:37:use litewall_core::updates::UpdateInfo;
+  crates\litewall-runtime\src\controller.rs:38:use litewall_core::{now_us, Error, Json, Result};
+  crates\litewall-runtime\src\controller.rs:39:use litewall_media::{
+  crates\litewall-runtime\src\controller.rs:55:use litewall_win::mac_dock::MacDockOverlay;
+> crates\litewall-runtime\src\controller.rs:56:use litewall_win::search_hub::SearchHubOverlay;
+  crates\litewall-runtime\src\controller.rs:57:use litewall_win::smart_hud::SmartHudOverlay;
+  crates\litewall-runtime\src\controller.rs:58:use litewall_win::session::{
+  crates\litewall-runtime\src\controller.rs:59:    is_remote_session, local_hour_minute, power_snapshot, read_session, system_uses_light_theme,
+  crates\litewall-runtime\src\controller.rs:60:};
+  crates\litewall-runtime\src\controller.rs:61:use litewall_win::start_menu::StartMenuController;
+  crates\litewall-runtime\src\controller.rs:63:use litewall_win::taskbar::{TapStatus, TaskbarController};
+> crates\litewall-runtime\src\controller.rs:64:use litewall_win::taskbar_hud::{HudTaskbarContext, TaskbarHudController};
+  crates\litewall-runtime\src\controller.rs:65:use litewall_win::telemetry::SystemTelemetry;
+  crates\litewall-runtime\src\controller.rs:66:use litewall_win::tray::{Action as TrayAction, RuntimeTray, TRAY_CALLBACK};
+  crates\litewall-runtime\src\controller.rs:67:use litewall_win::trigger::{GlobalMouseTrigger, WM_RADIAL_MOUSE_TRIGGER};
+  crates\litewall-runtime\src\controller.rs:68:use litewall_win::widgets::DesktopWidgetsController;
+  crates\litewall-runtime\src\controller.rs:69:use litewall_win::{fileio, imaging, paths, strings, wallpaper};
+  crates\litewall-runtime\src\controller.rs:281:    update_check_in_flight: bool,
+> crates\litewall-runtime\src\controller.rs:282:    taskbar_settings: TaskbarSettings,
+  crates\litewall-runtime\src\controller.rs:283:    taskbar: TaskbarController,
+> crates\litewall-runtime\src\controller.rs:284:    taskbar_hud_settings: TaskbarHudSettings,
+> crates\litewall-runtime\src\controller.rs:285:    taskbar_hud: TaskbarHudController,
+> crates\litewall-runtime\src\controller.rs:286:    taskbar_hud_dirty: bool,
+  crates\litewall-runtime\src\controller.rs:287:    telemetry: SystemTelemetry,
+  crates\litewall-runtime\src\controller.rs:288:    widgets_settings: WidgetsSettings,
+  crates\litewall-runtime\src\controller.rs:289:    widgets: DesktopWidgetsController,
+  crates\litewall-runtime\src\controller.rs:290:    widgets_dirty: bool,
+  crates\litewall-runtime\src\controller.rs:291:    wallpaper_fps_sample: Option<(u64, Instant)>,
+  crates\litewall-runtime\src\controller.rs:292:    last_wallpaper_fps: f32,
+> crates\litewall-runtime\src\controller.rs:293:    start_menu_settings: StartMenuSettings,
+  crates\litewall-runtime\src\controller.rs:294:    start_menu: StartMenuController,
+  crates\litewall-runtime\src\controller.rs:295:    radial_settings: RadialSettings,
+  crates\litewall-runtime\src\controller.rs:296:    radial: RadialOverlay,
+> crates\litewall-runtime\src\controller.rs:297:    search_hub: SearchHubOverlay,
+  crates\litewall-runtime\src\controller.rs:298:    mac_dock: MacDockOverlay,
+  crates\litewall-runtime\src\controller.rs:299:    smart_hud: SmartHudOverlay,
+  crates\litewall-runtime\src\controller.rs:300:    radial_vis_dirty: bool,
+  crates\litewall-runtime\src\controller.rs:301:    radial_vis_dirty_at: Option<Instant>,
+  crates\litewall-runtime\src\controller.rs:302:    radial_last_vis_eval: Option<Instant>,
+  crates\litewall-runtime\src\controller.rs:428:            update_check_in_flight: false,
+> crates\litewall-runtime\src\controller.rs:429:            taskbar_settings: TaskbarSettings::default(),
+  crates\litewall-runtime\src\controller.rs:430:            taskbar: TaskbarController::new(),
+> crates\litewall-runtime\src\controller.rs:431:            taskbar_hud_settings: TaskbarHudSettings::default(),
+> crates\litewall-runtime\src\controller.rs:432:            taskbar_hud: TaskbarHudController::new(),
+> crates\litewall-runtime\src\controller.rs:433:            taskbar_hud_dirty: false,
+  crates\litewall-runtime\src\controller.rs:434:            telemetry: SystemTelemetry::new(),
+  crates\litewall-runtime\src\controller.rs:435:            widgets_settings: WidgetsSettings::default(),
+  crates\litewall-runtime\src\controller.rs:436:            widgets: DesktopWidgetsController::new(),
+  crates\litewall-runtime\src\controller.rs:437:            widgets_dirty: false,
+  crates\litewall-runtime\src\controller.rs:438:            wallpaper_fps_sample: None,
+  crates\litewall-runtime\src\controller.rs:439:            last_wallpaper_fps: 0.0,
+> crates\litewall-runtime\src\controller.rs:440:            start_menu_settings: StartMenuSettings::default(),
+  crates\litewall-runtime\src\controller.rs:441:            start_menu: StartMenuController::new(),
+  crates\litewall-runtime\src\controller.rs:442:            radial_settings: RadialSettings::default(),
+  crates\litewall-runtime\src\controller.rs:443:            radial: RadialOverlay::new(),
+> crates\litewall-runtime\src\controller.rs:444:            search_hub: SearchHubOverlay::new(),
+  crates\litewall-runtime\src\controller.rs:445:            mac_dock: MacDockOverlay::new(),
+  crates\litewall-runtime\src\controller.rs:446:            smart_hud: SmartHudOverlay::new(),
+  crates\litewall-runtime\src\controller.rs:447:            radial_vis_dirty: false,
+  crates\litewall-runtime\src\controller.rs:448:            radial_vis_dirty_at: None,
+  crates\litewall-runtime\src\controller.rs:449:            radial_last_vis_eval: None,
+  crates\litewall-runtime\src\controller.rs:594:            {
+> crates\litewall-runtime\src\controller.rs:595:                self.taskbar_settings = parsed;
+  crates\litewall-runtime\src\controller.rs:596:            }
+  crates\litewall-runtime\src\controller.rs:597:        }
+  crates\litewall-runtime\src\controller.rs:598:        let sm_path = self.directory.join("start-menu.json");
+  crates\litewall-runtime\src\controller.rs:599:        if sm_path.is_file() {
+  crates\litewall-runtime\src\controller.rs:600:            if let Ok(parsed) = fileio::read_json(&sm_path, fileio::MESSAGE_LIMIT)
+  crates\litewall-runtime\src\controller.rs:602:            {
+> crates\litewall-runtime\src\controller.rs:603:                self.start_menu_settings = parsed;
+  crates\litewall-runtime\src\controller.rs:604:            }
+  crates\litewall-runtime\src\controller.rs:605:        }
+  crates\litewall-runtime\src\controller.rs:606:        self.mac_dock.start();
+  crates\litewall-runtime\src\controller.rs:607:        self.smart_hud.start();
+  crates\litewall-runtime\src\controller.rs:608:        let rad_path = self.directory.join("radial-wheel.json");
+  crates\litewall-runtime\src\controller.rs:620:            {
+> crates\litewall-runtime\src\controller.rs:621:                self.taskbar_hud_settings = parsed;
+  crates\litewall-runtime\src\controller.rs:622:            }
+  crates\litewall-runtime\src\controller.rs:623:        }
+  crates\litewall-runtime\src\controller.rs:624:        let wgt_path = self.directory.join("widgets.json");
+  crates\litewall-runtime\src\controller.rs:625:        if wgt_path.is_file() {
+  crates\litewall-runtime\src\controller.rs:626:            if let Ok(parsed) = fileio::read_json(&wgt_path, fileio::MESSAGE_LIMIT)
+  crates\litewall-runtime\src\controller.rs:633:        self.sync_radial_visibility();
+> crates\litewall-runtime\src\controller.rs:634:        if self.taskbar_settings.enabled {
+> crates\litewall-runtime\src\controller.rs:635:            self.taskbar.apply(&self.taskbar_settings);
+  crates\litewall-runtime\src\controller.rs:636:            self.taskbar_last_eval = Some(Instant::now());
+  crates\litewall-runtime\src\controller.rs:637:            self.taskbar_status_sig = self.taskbar.status_signature();
+  crates\litewall-runtime\src\controller.rs:638:            self.taskbar_recheck_until = if self.taskbar_status_sig.2 == 0 {
+  crates\litewall-runtime\src\controller.rs:639:                Some(Instant::now() + Duration::from_secs(20))
+  crates\litewall-runtime\src\controller.rs:640:            } else {
+  crates\litewall-runtime\src\controller.rs:643:        }
+> crates\litewall-runtime\src\controller.rs:644:        if self.taskbar_hud_settings.enabled {
+> crates\litewall-runtime\src\controller.rs:645:            self.taskbar_hud_dirty = true;
+  crates\litewall-runtime\src\controller.rs:646:        }
+  crates\litewall-runtime\src\controller.rs:647:        if self.widgets_settings.any_active() {
+  crates\litewall-runtime\src\controller.rs:648:            self.widgets_dirty = true;
+  crates\litewall-runtime\src\controller.rs:649:        }
+> crates\litewall-runtime\src\controller.rs:650:        if self.start_menu_settings.enabled {
+> crates\litewall-runtime\src\controller.rs:651:            self.start_menu.apply(&self.start_menu_settings);
+  crates\litewall-runtime\src\controller.rs:652:            self.start_menu_last_eval = Some(Instant::now());
+  crates\litewall-runtime\src\controller.rs:653:            self.start_menu_status_sig = self.start_menu.status_signature();
+  crates\litewall-runtime\src\controller.rs:654:            self.start_menu_recheck_until = if self.start_menu_status_sig.2 == 0 {
+  crates\litewall-runtime\src\controller.rs:655:                Some(Instant::now() + Duration::from_secs(15))
+  crates\litewall-runtime\src\controller.rs:656:            } else {
+  crates\litewall-runtime\src\controller.rs:663:    fn hud_context(&self) -> HudTaskbarContext {
+> crates\litewall-runtime\src\controller.rs:664:        let effective_style = if self.taskbar_settings.enabled {
+  crates\litewall-runtime\src\controller.rs:665:            self.taskbar.effective_style().to_string()
+  crates\litewall-runtime\src\controller.rs:666:        } else {
+  crates\litewall-runtime\src\controller.rs:667:            "normal".to_string()
+  crates\litewall-runtime\src\controller.rs:668:        };
+  crates\litewall-runtime\src\controller.rs:669:        HudTaskbarContext {
+> crates\litewall-runtime\src\controller.rs:670:            taskbar_enabled: self.taskbar_settings.enabled,
+  crates\litewall-runtime\src\controller.rs:671:            effective_style,
+> crates\litewall-runtime\src\controller.rs:672:            opacity: self.taskbar_settings.opacity,
+> crates\litewall-runtime\src\controller.rs:673:            floating: self.taskbar_settings.floating,
+> crates\litewall-runtime\src\controller.rs:674:            corner_radius: self.taskbar_settings.corner_radius.min(24) as u8,
+> crates\litewall-runtime\src\controller.rs:675:            margin_x: self.taskbar_settings.margin_x.min(120) as u8,
+> crates\litewall-runtime\src\controller.rs:676:            margin_y: self.taskbar_settings.margin_y.min(24) as u8,
+> crates\litewall-runtime\src\controller.rs:677:            all_monitors: self.taskbar_settings.all_monitors,
+  crates\litewall-runtime\src\controller.rs:678:            session_blocked: self.policy.has(SUSPENDING | LOCKED | policy::DISPLAY_OFF),
+  crates\litewall-runtime\src\controller.rs:679:        }
+  crates\litewall-runtime\src\controller.rs:680:    }
+  crates\litewall-runtime\src\controller.rs:681:
+  crates\litewall-runtime\src\controller.rs:682:    fn build_adaptive_directive(
+  crates\litewall-runtime\src\controller.rs:708:    fn effective_hud_settings(&self) -> TaskbarHudSettings {
+> crates\litewall-runtime\src\controller.rs:709:        Self::effective_hud_settings_for(&self.taskbar_hud_settings, &self.adaptive_profile)
+  crates\litewall-runtime\src\controller.rs:710:    }
+  crates\litewall-runtime\src\controller.rs:711:
+  crates\litewall-runtime\src\controller.rs:712:    fn recompute_adaptive_profile(&mut self, push_to_media: bool) {
+  crates\litewall-runtime\src\controller.rs:713:        if let Some(tier) = self
+  crates\litewall-runtime\src\controller.rs:714:            .media
+  crates\litewall-runtime\src\controller.rs:818:
+> crates\litewall-runtime\src\controller.rs:819:    fn sync_taskbar_hud(&mut self, poll: bool) {
+> crates\litewall-runtime\src\controller.rs:820:        self.taskbar_hud_dirty = false;
+  crates\litewall-runtime\src\controller.rs:821:        if self.shutdown {
+  crates\litewall-runtime\src\controller.rs:822:            return;
+  crates\litewall-runtime\src\controller.rs:823:        }
+  crates\litewall-runtime\src\controller.rs:824:        let ctx = self.hud_context();
+  crates\litewall-runtime\src\controller.rs:825:        let effective = self.effective_hud_settings();
+=== HOTKEYS.RS SEARCH ===
+> crates\litewall-win\src\hotkeys.rs:1://! System-wide desktop wallpaper hotkeys registered via Win32 RegisterHotKey.
+  crates\litewall-win\src\hotkeys.rs:2://! Uses zero background threads or keyboard hooks (WH_KEYBOARD_LL); the OS
+  crates\litewall-win\src\hotkeys.rs:3://! delivers WM_HOTKEY directly to the controller window only on key press.
+  crates\litewall-win\src\hotkeys.rs:4:
+  crates\litewall-win\src\hotkeys.rs:5:use litewall_core::radial::{key_name_to_vk, parse_trigger_binding, TriggerBinding, TriggerKind};
+  crates\litewall-win\src\hotkeys.rs:8:use windows::Win32::Foundation::HWND;
+  crates\litewall-win\src\hotkeys.rs:9:use windows::Win32::UI::Input::KeyboardAndMouse::{
+> crates\litewall-win\src\hotkeys.rs:10:    RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT,
+  crates\litewall-win\src\hotkeys.rs:11:    MOD_SHIFT, MOD_WIN,
+  crates\litewall-win\src\hotkeys.rs:12:};
+  crates\litewall-win\src\hotkeys.rs:13:
+  crates\litewall-win\src\hotkeys.rs:14:pub const WM_HOTKEY_MSG: u32 = 0x0312;
+  crates\litewall-win\src\hotkeys.rs:22:    PrevWallpaper = 4,
+  crates\litewall-win\src\hotkeys.rs:23:    RadialMenu = 5,
+> crates\litewall-win\src\hotkeys.rs:24:    SearchHub = 6,
+  crates\litewall-win\src\hotkeys.rs:25:}
+  crates\litewall-win\src\hotkeys.rs:26:
+  crates\litewall-win\src\hotkeys.rs:27:impl HotkeyAction {
+  crates\litewall-win\src\hotkeys.rs:28:    pub fn from_id(id: usize) -> Option<Self> {
+  crates\litewall-win\src\hotkeys.rs:33:            4 => Some(Self::PrevWallpaper),
+  crates\litewall-win\src\hotkeys.rs:34:            5 => Some(Self::RadialMenu),
+> crates\litewall-win\src\hotkeys.rs:35:            6 => Some(Self::SearchHub),
+  crates\litewall-win\src\hotkeys.rs:36:            _ => None,
+  crates\litewall-win\src\hotkeys.rs:37:        }
+  crates\litewall-win\src\hotkeys.rs:38:    }
+  crates\litewall-win\src\hotkeys.rs:39:
+  crates\litewall-win\src\hotkeys.rs:45:            "previous" | "prev" => Some(Self::PrevWallpaper),
+  crates\litewall-win\src\hotkeys.rs:46:            "radial" | "wheel" | "radial-menu" | "launcher" => Some(Self::RadialMenu),
+> crates\litewall-win\src\hotkeys.rs:47:            "search" | "search-hub" | "spotlight" => Some(Self::SearchHub),
+  crates\litewall-win\src\hotkeys.rs:48:            _ => None,
+  crates\litewall-win\src\hotkeys.rs:49:        }
+  crates\litewall-win\src\hotkeys.rs:50:    }
+  crates\litewall-win\src\hotkeys.rs:51:
+  crates\litewall-win\src\hotkeys.rs:57:            Self::PrevWallpaper => "Ctrl+Alt+Left",
+  crates\litewall-win\src\hotkeys.rs:58:            Self::RadialMenu => "Ctrl+Alt+Space",
+> crates\litewall-win\src\hotkeys.rs:59:            Self::SearchHub => "Ctrl+Shift+Space",
+  crates\litewall-win\src\hotkeys.rs:60:        }
+  crates\litewall-win\src\hotkeys.rs:61:    }
+  crates\litewall-win\src\hotkeys.rs:62:}
+  crates\litewall-win\src\hotkeys.rs:63:
+  crates\litewall-win\src\hotkeys.rs:103:    hwnd: HWND,
+  crates\litewall-win\src\hotkeys.rs:104:    registered: [bool; 5],
+> crates\litewall-win\src\hotkeys.rs:105:    search_registered: bool,
+  crates\litewall-win\src\hotkeys.rs:106:    applied_specs: [String; 5],
+  crates\litewall-win\src\hotkeys.rs:107:}
+  crates\litewall-win\src\hotkeys.rs:108:
+  crates\litewall-win\src\hotkeys.rs:109:impl Default for GlobalHotkeys {
+  crates\litewall-win\src\hotkeys.rs:118:            hwnd: HWND::default(),
+  crates\litewall-win\src\hotkeys.rs:119:            registered: [false; 5],
+> crates\litewall-win\src\hotkeys.rs:120:            search_registered: false,
+  crates\litewall-win\src\hotkeys.rs:121:            applied_specs: [
+  crates\litewall-win\src\hotkeys.rs:122:                HotkeyAction::PauseResume.label().into(),
+  crates\litewall-win\src\hotkeys.rs:123:                HotkeyAction::MuteToggle.label().into(),
+  crates\litewall-win\src\hotkeys.rs:124:                HotkeyAction::NextWallpaper.label().into(),
+  crates\litewall-win\src\hotkeys.rs:193:            && self.applied_specs == effective
+  crates\litewall-win\src\hotkeys.rs:194:            && self.registered == wants
+> crates\litewall-win\src\hotkeys.rs:195:            && self.search_registered
+  crates\litewall-win\src\hotkeys.rs:196:        {
+  crates\litewall-win\src\hotkeys.rs:197:            return;
+  crates\litewall-win\src\hotkeys.rs:198:        }
+  crates\litewall-win\src\hotkeys.rs:199:        self.unregister();
+  crates\litewall-win\src\hotkeys.rs:216:                        TriggerKind::Key(vk) => {
+  crates\litewall-win\src\hotkeys.rs:217:                            let mods = mods_from_trigger(trig);
+> crates\litewall-win\src\hotkeys.rs:218:                            unsafe { RegisterHotKey(Some(hwnd), action as i32, mods, vk) }.is_ok()
+  crates\litewall-win\src\hotkeys.rs:219:                        }
+  crates\litewall-win\src\hotkeys.rs:220:                        TriggerKind::Mouse(_) => false,
+  crates\litewall-win\src\hotkeys.rs:221:                    },
+  crates\litewall-win\src\hotkeys.rs:222:                    None => false,
+  crates\litewall-win\src\hotkeys.rs:230:                    Some(vk) => {
+  crates\litewall-win\src\hotkeys.rs:231:                        let mods = mods_from_binding(binding);
+> crates\litewall-win\src\hotkeys.rs:232:                        unsafe { RegisterHotKey(Some(hwnd), action as i32, mods, vk) }.is_ok()
+  crates\litewall-win\src\hotkeys.rs:233:                    }
+  crates\litewall-win\src\hotkeys.rs:234:                    None => false,
+  crates\litewall-win\src\hotkeys.rs:235:                },
+  crates\litewall-win\src\hotkeys.rs:236:                None => false,
+  crates\litewall-win\src\hotkeys.rs:237:            };
+  crates\litewall-win\src\hotkeys.rs:238:        }
+> crates\litewall-win\src\hotkeys.rs:239:        self.search_registered = unsafe { RegisterHotKey(Some(hwnd), HotkeyAction::SearchHub as i32, 
+HOT_KEY_MODIFIERS(MOD_CONTROL.0 | MOD_SHIFT.0 | MOD_NOREPEAT.0), 0x20) }.is_ok();
+  crates\litewall-win\src\hotkeys.rs:240:        self.applied_specs = effective;
+  crates\litewall-win\src\hotkeys.rs:241:    }
+  crates\litewall-win\src\hotkeys.rs:242:
+  crates\litewall-win\src\hotkeys.rs:243:    pub fn unregister(&mut self) {
+  crates\litewall-win\src\hotkeys.rs:255:            if self.registered[idx] {
+  crates\litewall-win\src\hotkeys.rs:256:                unsafe {
+> crates\litewall-win\src\hotkeys.rs:257:                    let _ = UnregisterHotKey(Some(self.hwnd), id);
+  crates\litewall-win\src\hotkeys.rs:258:                }
+  crates\litewall-win\src\hotkeys.rs:259:                self.registered[idx] = false;
+  crates\litewall-win\src\hotkeys.rs:260:            }
+  crates\litewall-win\src\hotkeys.rs:261:        }
+> crates\litewall-win\src\hotkeys.rs:262:        if self.search_registered { unsafe { let _ = UnregisterHotKey(Some(self.hwnd), HotkeyAction::SearchHub as 
+i32); } self.search_registered = false; }
+  crates\litewall-win\src\hotkeys.rs:263:        self.hwnd = HWND::default();
+  crates\litewall-win\src\hotkeys.rs:264:    }
+  crates\litewall-win\src\hotkeys.rs:265:
+  crates\litewall-win\src\hotkeys.rs:266:    pub fn active_count(&self) -> usize {
+=== START_MENU.RS ===
+//! In-process Windows 11 Start Menu XAML Diagnostics TAP styler.
+//! Loaded inside `StartMenuExperienceHost.exe` via `InitializeXamlDiagnosticsEx`
+//! with `init_data = "start|<map_name>|<event_name>"`.
+
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::ffi::c_void;
+use std::fs::OpenOptions;
+use std::io::Write;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicIsize, AtomicU32, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+use windows::core::{AgileReference, Interface, GUID, HRESULT, PCSTR, PCWSTR};
+use windows::System::{DispatcherQueue, DispatcherQueueHandler, DispatcherQueuePriority};
+use windows::Win32::Foundation::{
+    CloseHandle, HANDLE, POINT, S_OK, WAIT_OBJECT_0,
+};
+use windows::Win32::Graphics::Gdi::{
+    GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTOPRIMARY,
+};
+use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED};
+use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
+use windows::Win32::System::Memory::{MapViewOfFile, OpenFileMappingW, FILE_MAP_ALL_ACCESS};
+use windows::Win32::System::Threading::{
+    CreateEventW, GetCurrentThreadId, OpenEventW, OpenProcess, SetEvent, WaitForMultipleObjects,
+    WaitForSingleObject, EVENT_MODIFY_STATE, INFINITE, PROCESS_SYNCHRONIZE,
+    SYNCHRONIZATION_SYNCHRONIZE,
+};
+use windows::UI::Core::{CoreDispatcher, CoreDispatcherPriority, DispatchedHandler};
+
+use crate::{
+    borrowed_bstr_string, boxed_double, canonical_iunknown_key, com_add_ref, com_qi, com_release,
+    do_get_value, do_set_value, fe_get_actual_size, fe_get_name, glass_fallback_argb,
+    insp_get_class_name,
+    is_ui_element, liquid_glass_brush, liquid_rim_brush, parse_init_data, prismatic_rim_brush,
+    resolve_handle_for_inspectable, ro_get_static, set_boxed_thickness_dp, set_brush_dp,
+    set_corner_radius_dp, set_solid_brush_dp, set_type_matched_brush_dp, solid_brush,
+    static_get_dp, vth_get_child, vth_get_children_count, vth_get_parent, wide_z,
+    xaml_reader_load, BstrGuard, HandleGuard, IDependencyObject2Vtbl, IDependencyObjectVtbl,
+    IDependencyPropertyChangedCallbackVtbl, IUnknownVtbl, IVisualTreeServiceCallback2Vtbl,
+    IVisualTreeServiceVtbl, IXamlDiagnosticsVtbl, MappingViewGuard, ParentChildRelation,
+    PropSnapshot, VisualElement, GLOBAL_SHUTDOWN, IID_IBORDER_STATICS, IID_ICONTROL_STATICS,
+    IID_IDEPENDENCY_OBJECT, IID_IDEPENDENCY_OBJECT2, IID_IDEPENDENCY_PROPERTY_CHANGED_CALLBACK,
+    IID_IDEPENDENCY_PROPERTY_STATICS, IID_IFRAMEWORK_ELEMENT_STATICS, IID_IGRID_STATICS2,
+    IID_IINSPECTABLE, IID_IPANEL_STATICS, IID_IUI_ELEMENT_STATICS, IID_IUNKNOWN,
+    IID_IVISUAL_TREE_HELPER_STATICS, IID_IVISUAL_TREE_SERVICE_CALLBACK,
+    IID_IVISUAL_TREE_SERVICE_CALLBACK2, OBJECT_COUNT,
+};
+
+const E_POINTER: HRESULT = HRESULT(-2147467261); // 0x80004003
+const E_NOINTERFACE: HRESULT = HRESULT(-2147467262); // 0x80004002
+
+pub(crate) const START_TAP_SHARED_MAGIC: u32 = 0x4C57_534D; // 'LWSM'
+pub(crate) const START_TAP_SHARED_VERSION: u32 = 14;
+
+const STYLE_CLEAR: u32 = 0;
+const STYLE_GLASS: u32 = 1;
+const STYLE_PRISM: u32 = 2;
+
+const SIZE_STANDARD: u32 = 1;
+const SIZE_WIDE: u32 = 2;
+
+const PROP_VISIBILITY: u8 = 1;
+const PROP_OPACITY: u8 = 2;
+const PROP_PANEL_BG: u8 = 3;
+const PROP_BORDER_BG: u8 = 4;
+const PROP_CTRL_BG: u8 = 5;
+
+#[repr(C)]
+pub(crate) struct StartTapSharedState {
+    pub(crate) magic: u32,
+    pub(crate) version: AtomicU32,
+    pub(crate) seq: AtomicU32,
+    pub(crate) enabled: AtomicU32,
+    pub(crate) style: AtomicU32,
+    pub(crate) opacity: AtomicU32,
+    pub(crate) corner_radius: AtomicU32,
+    pub(crate) size: AtomicU32,
+    pub(crate) hide_recommended: AtomicU32,
+    pub(crate) hide_all_apps: AtomicU32,
+    pub(crate) hide_search: AtomicU32,
+    pub(crate) hide_footer: AtomicU32,
+    pub(crate) shutdown: AtomicU32,
+    pub(crate) tap_attached: AtomicU32,
+    pub(crate) styled_surfaces: AtomicU32,
+    pub(crate) applied_seq: AtomicU32,
+    pub(crate) last_hr: AtomicI32,
+    pub(crate) runtime_pid: AtomicU32,
+    pub(crate) vtc_calls: AtomicU32,
+    pub(crate) vtc_apply_ok: AtomicU32,
+    pub(crate) diag_advise_hr: AtomicI32,
+    pub(crate) _reserved: [u32; 11],
+}
+const _: () = assert!(std::mem::size_of::<StartTapSharedState>() == 128);
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct SafeStartDims {
+    pub(crate) menu_w: f64,
+    pub(crate) frame_root_w: f64,
+    pub(crate) flex_frame_w: f64,
+    pub(crate) menu_h: f64,
+    pub(crate) frame_root_h: f64,
+    pub(crate) flex_frame_h: f64,
+}
+
+pub(crate) fn compute_safe_start_dims(
+    style: u32,
+    size: u32,
+    hide_search: bool,
+    hide_footer: bool,
+    host_avail: Option<(f64, f64)>,
+) -> SafeStartDims {
+    let is_prism = style == STYLE_PRISM;
+    let target_w: f64 = if is_prism {
+        match size {
+            SIZE_WIDE => 840.0,
+            SIZE_STANDARD => 740.0,
+            _ => 680.0,
+        }
+    } else {
+        match size {
+            SIZE_WIDE => 760.0,
+            SIZE_STANDARD => 640.0,
+            _ => 580.0,
+        }
+    };
+    let base_h: f64 = if is_prism {
+        match size {
+            SIZE_WIDE => 580.0,
+            SIZE_STANDARD => 520.0,
+            _ => {
+                if hide_search && hide_footer {
+                    415.0
+                } else {
+                    450.0
+                }
+            }
+        }
+    } else {
+        match size {
+            SIZE_WIDE => 580.0,
+            SIZE_STANDARD => 520.0,
+            _ => {
+                if hide_search && hide_footer {
+                    410.0
+                } else {
+                    435.0
+                }
+            }
+        }
+    };
+    let extra_h: f64 = if is_prism { 24.0 } else { 0.0 };
+    if let Some((avail_w, avail_h)) = host_avail {
+        if avail_w >= 320.0 && avail_h >= 240.0 {
+            let flex_frame_w = (target_w + 64.0).min(avail_w).max(320.0);
+            let frame_root_w = (target_w + 32.0).min(flex_frame_w);
+            let menu_w = target_w
+                .min((flex_frame_w - 16.0).max(320.0))
+                .min(frame_root_w);
+            let flex_frame_h = (base_h + 48.0 + extra_h).min(avail_h).max(240.0);
+=== START_MENU.RS PRISM/CLIP ===
+  crates\litewall-taskbar-tap\src\start_menu.rs:34:    insp_get_class_name,
+> crates\litewall-taskbar-tap\src\start_menu.rs:35:    is_ui_element, liquid_glass_brush, liquid_rim_brush, parse_init_data, prismatic_rim_brush,
+  crates\litewall-taskbar-tap\src\start_menu.rs:36:    resolve_handle_for_inspectable, ro_get_static, set_boxed_thickness_dp, set_brush_dp,
+  crates\litewall-taskbar-tap\src\start_menu.rs:37:    set_corner_radius_dp, set_solid_brush_dp, set_type_matched_brush_dp, solid_brush,
+  crates\litewall-taskbar-tap\src\start_menu.rs:38:    static_get_dp, vth_get_child, vth_get_children_count, vth_get_parent, wide_z,
+  crates\litewall-taskbar-tap\src\start_menu.rs:39:    xaml_reader_load, BstrGuard, HandleGuard, IDependencyObject2Vtbl, IDependencyObjectVtbl,
+  crates\litewall-taskbar-tap\src\start_menu.rs:57:const STYLE_GLASS: u32 = 1;
+> crates\litewall-taskbar-tap\src\start_menu.rs:58:const STYLE_PRISM: u32 = 2;
+  crates\litewall-taskbar-tap\src\start_menu.rs:59:
+  crates\litewall-taskbar-tap\src\start_menu.rs:60:const SIZE_STANDARD: u32 = 1;
+  crates\litewall-taskbar-tap\src\start_menu.rs:61:const SIZE_WIDE: u32 = 2;
+  crates\litewall-taskbar-tap\src\start_menu.rs:62:
+  crates\litewall-taskbar-tap\src\start_menu.rs:63:const PROP_VISIBILITY: u8 = 1;
+> crates\litewall-taskbar-tap\src\start_menu.rs:64:const PROP_OPACITY: u8 = 2;
+  crates\litewall-taskbar-tap\src\start_menu.rs:65:const PROP_PANEL_BG: u8 = 3;
+  crates\litewall-taskbar-tap\src\start_menu.rs:66:const PROP_BORDER_BG: u8 = 4;
+  crates\litewall-taskbar-tap\src\start_menu.rs:67:const PROP_CTRL_BG: u8 = 5;
+  crates\litewall-taskbar-tap\src\start_menu.rs:68:
+  crates\litewall-taskbar-tap\src\start_menu.rs:75:    pub(crate) style: AtomicU32,
+> crates\litewall-taskbar-tap\src\start_menu.rs:76:    pub(crate) opacity: AtomicU32,
+  crates\litewall-taskbar-tap\src\start_menu.rs:77:    pub(crate) corner_radius: AtomicU32,
+  crates\litewall-taskbar-tap\src\start_menu.rs:78:    pub(crate) size: AtomicU32,
+  crates\litewall-taskbar-tap\src\start_menu.rs:79:    pub(crate) hide_recommended: AtomicU32,
+  crates\litewall-taskbar-tap\src\start_menu.rs:80:    pub(crate) hide_all_apps: AtomicU32,
+  crates\litewall-taskbar-tap\src\start_menu.rs:112:) -> SafeStartDims {
+> crates\litewall-taskbar-tap\src\start_menu.rs:113:    let is_prism = style == STYLE_PRISM;
+> crates\litewall-taskbar-tap\src\start_menu.rs:114:    let target_w: f64 = if is_prism {
+  crates\litewall-taskbar-tap\src\start_menu.rs:115:        match size {
+  crates\litewall-taskbar-tap\src\start_menu.rs:116:            SIZE_WIDE => 840.0,
+  crates\litewall-taskbar-tap\src\start_menu.rs:117:            SIZE_STANDARD => 740.0,
+  crates\litewall-taskbar-tap\src\start_menu.rs:118:            _ => 680.0,
+  crates\litewall-taskbar-tap\src\start_menu.rs:126:    };
+> crates\litewall-taskbar-tap\src\start_menu.rs:127:    let base_h: f64 = if is_prism {
+  crates\litewall-taskbar-tap\src\start_menu.rs:128:        match size {
+  crates\litewall-taskbar-tap\src\start_menu.rs:129:            SIZE_WIDE => 580.0,
+  crates\litewall-taskbar-tap\src\start_menu.rs:130:            SIZE_STANDARD => 520.0,
+  crates\litewall-taskbar-tap\src\start_menu.rs:131:            _ => {
+  crates\litewall-taskbar-tap\src\start_menu.rs:151:    };
+> crates\litewall-taskbar-tap\src\start_menu.rs:152:    let extra_h: f64 = if is_prism { 24.0 } else { 0.0 };
+  crates\litewall-taskbar-tap\src\start_menu.rs:153:    if let Some((avail_w, avail_h)) = host_avail {
+  crates\litewall-taskbar-tap\src\start_menu.rs:154:        if avail_w >= 320.0 && avail_h >= 240.0 {
+  crates\litewall-taskbar-tap\src\start_menu.rs:155:            let flex_frame_w = (target_w + 64.0).min(avail_w).max(320.0);
+  crates\litewall-taskbar-tap\src\start_menu.rs:156:            let frame_root_w = (target_w + 32.0).min(flex_frame_w);
+  crates\litewall-taskbar-tap\src\start_menu.rs:274:    style: u32,
+> crates\litewall-taskbar-tap\src\start_menu.rs:275:    opacity: u32,
+  crates\litewall-taskbar-tap\src\start_menu.rs:276:    corner_radius: u32,
+  crates\litewall-taskbar-tap\src\start_menu.rs:277:    size: u32,
+  crates\litewall-taskbar-tap\src\start_menu.rs:278:    hide_recommended: bool,
+  crates\litewall-taskbar-tap\src\start_menu.rs:279:    hide_all_apps: bool,
+  crates\litewall-taskbar-tap\src\start_menu.rs:288:            style: cfg.style,
+> crates\litewall-taskbar-tap\src\start_menu.rs:289:            opacity: cfg.opacity,
+  crates\litewall-taskbar-tap\src\start_menu.rs:290:            corner_radius: cfg.corner_radius,
+  crates\litewall-taskbar-tap\src\start_menu.rs:291:            size: cfg.size,
+  crates\litewall-taskbar-tap\src\start_menu.rs:292:            hide_recommended: cfg.hide_recommended,
+  crates\litewall-taskbar-tap\src\start_menu.rs:293:            hide_all_apps: cfg.hide_all_apps,
+  crates\litewall-taskbar-tap\src\start_menu.rs:304:    style: u32,
+> crates\litewall-taskbar-tap\src\start_menu.rs:305:    opacity: u32,
+  crates\litewall-taskbar-tap\src\start_menu.rs:306:    corner_radius: u32,
+  crates\litewall-taskbar-tap\src\start_menu.rs:307:    size: u32,
+  crates\litewall-taskbar-tap\src\start_menu.rs:308:    hide_recommended: bool,
+  crates\litewall-taskbar-tap\src\start_menu.rs:309:    hide_all_apps: bool,
+  crates\litewall-taskbar-tap\src\start_menu.rs:320:            style: s.style.load(Ordering::Acquire),
+> crates\litewall-taskbar-tap\src\start_menu.rs:321:            opacity: s.opacity.load(Ordering::Acquire).min(100),
+  crates\litewall-taskbar-tap\src\start_menu.rs:322:            corner_radius: s.corner_radius.load(Ordering::Acquire).min(28),
+  crates\litewall-taskbar-tap\src\start_menu.rs:323:            size: s.size.load(Ordering::Acquire),
+  crates\litewall-taskbar-tap\src\start_menu.rs:324:            hide_recommended: s.hide_recommended.load(Ordering::Acquire) != 0,
+  crates\litewall-taskbar-tap\src\start_menu.rs:325:            hide_all_apps: s.hide_all_apps.load(Ordering::Acquire) != 0,
+  crates\litewall-taskbar-tap\src\start_menu.rs:661:                | "BorderElement"
+> crates\litewall-taskbar-tap\src\start_menu.rs:662:                | "Background"
+  crates\litewall-taskbar-tap\src\start_menu.rs:663:                | "SearchBoxBorder"
+> crates\litewall-taskbar-tap\src\start_menu.rs:664:                | "BackgroundBorder"
+  crates\litewall-taskbar-tap\src\start_menu.rs:665:                | "PillBorder"
+  crates\litewall-taskbar-tap\src\start_menu.rs:666:        )
+  crates\litewall-taskbar-tap\src\start_menu.rs:667:    {
+  crates\litewall-taskbar-tap\src\start_menu.rs:668:        return Some(StartTargetKind::SearchBoxBg);
+  crates\litewall-taskbar-tap\src\start_menu.rs:681:            | "AllAppsList"
+> crates\litewall-taskbar-tap\src\start_menu.rs:682:            | "AllAppsCategoryGrid"
+  crates\litewall-taskbar-tap\src\start_menu.rs:683:            | "ZoomOutButton"
+  crates\litewall-taskbar-tap\src\start_menu.rs:684:            | "ZoomedOutHeading"
+  crates\litewall-taskbar-tap\src\start_menu.rs:685:    ) {
+  crates\litewall-taskbar-tap\src\start_menu.rs:686:        return Some(StartTargetKind::AllAppsSection);
+  crates\litewall-taskbar-tap\src\start_menu.rs:705:            || elem_type.ends_with("GridViewItem")
+> crates\litewall-taskbar-tap\src\start_menu.rs:706:            || elem_type.ends_with("CategoryView"))
+  crates\litewall-taskbar-tap\src\start_menu.rs:707:    {
+  crates\litewall-taskbar-tap\src\start_menu.rs:708:        return Some(StartTargetKind::AllAppsSection);
+  crates\litewall-taskbar-tap\src\start_menu.rs:709:    }
+  crates\litewall-taskbar-tap\src\start_menu.rs:710:    if (elem_type.ends_with("NavigationPaneView")
+  crates\litewall-taskbar-tap\src\start_menu.rs:871:            PROP_VISIBILITY => props.ui_visibility,
+> crates\litewall-taskbar-tap\src\start_menu.rs:872:            PROP_OPACITY => props.ui_opacity,
+  crates\litewall-taskbar-tap\src\start_menu.rs:873:            PROP_PANEL_BG => props.panel_bg,
+  crates\litewall-taskbar-tap\src\start_menu.rs:874:            PROP_BORDER_BG => props.border_bg,
+  crates\litewall-taskbar-tap\src\start_menu.rs:875:            PROP_CTRL_BG => props.ctrl_bg,
+  crates\litewall-taskbar-tap\src\start_menu.rs:876:            _ => std::ptr::null_mut(),
+  crates\litewall-taskbar-tap\src\start_menu.rs:902:                    PROP_VISIBILITY => Some(target.orig_visibility.replace(snap)),
+> crates\litewall-taskbar-tap\src\start_menu.rs:903:                    PROP_OPACITY => Some(target.orig_opacity.replace(snap)),
+  crates\litewall-taskbar-tap\src\start_menu.rs:904:                    PROP_PANEL_BG | PROP_BORDER_BG | PROP_CTRL_BG => {
+  crates\litewall-taskbar-tap\src\start_menu.rs:905:                        Some(target.orig_bg.replace(snap))
+  crates\litewall-taskbar-tap\src\start_menu.rs:906:                    }
+  crates\litewall-taskbar-tap\src\start_menu.rs:907:                    _ => Some(snap),
+  crates\litewall-taskbar-tap\src\start_menu.rs:950:struct StartThreadProps {
+> crates\litewall-taskbar-tap\src\start_menu.rs:951:    fe_width: *mut c_void,
+> crates\litewall-taskbar-tap\src\start_menu.rs:952:    fe_height: *mut c_void,
+> crates\litewall-taskbar-tap\src\start_menu.rs:953:    fe_min_width: *mut c_void,
+> crates\litewall-taskbar-tap\src\start_menu.rs:954:    fe_max_width: *mut c_void,
+> crates\litewall-taskbar-tap\src\start_menu.rs:955:    fe_min_height: *mut c_void,
+> crates\litewall-taskbar-tap\src\start_menu.rs:956:    fe_max_height: *mut c_void,
+  crates\litewall-taskbar-tap\src\start_menu.rs:957:    fe_horiz_align: *mut c_void,
+  crates\litewall-taskbar-tap\src\start_menu.rs:958:    fe_vert_align: *mut c_void,
+  crates\litewall-taskbar-tap\src\start_menu.rs:959:    fe_margin: *mut c_void,
+> crates\litewall-taskbar-tap\src\start_menu.rs:960:    ui_opacity: *mut c_void,
+  crates\litewall-taskbar-tap\src\start_menu.rs:961:    ui_visibility: *mut c_void,
+  crates\litewall-taskbar-tap\src\start_menu.rs:962:    ui_hit_test: *mut c_void,
+  crates\litewall-taskbar-tap\src\start_menu.rs:963:    panel_bg: *mut c_void,
+  crates\litewall-taskbar-tap\src\start_menu.rs:964:    grid_border_brush: *mut c_void,
+  crates\litewall-taskbar-tap\src\start_menu.rs:983:struct StartPropsCopy {
+> crates\litewall-taskbar-tap\src\start_menu.rs:984:    fe_width: *mut c_void,
+> crates\litewall-taskbar-tap\src\start_menu.rs:985:    fe_height: *mut c_void,
+> crates\litewall-taskbar-tap\src\start_menu.rs:986:    fe_min_width: *mut c_void,
+> crates\litewall-taskbar-tap\src\start_menu.rs:987:    fe_max_width: *mut c_void,
+> crates\litewall-taskbar-tap\src\start_menu.rs:988:    fe_min_height: *mut c_void,
+> crates\litewall-taskbar-tap\src\start_menu.rs:989:    fe_max_height: *mut c_void,
+  crates\litewall-taskbar-tap\src\start_menu.rs:990:    fe_horiz_align: *mut c_void,
+  crates\litewall-taskbar-tap\src\start_menu.rs:991:    fe_vert_align: *mut c_void,
+  crates\litewall-taskbar-tap\src\start_menu.rs:992:    fe_margin: *mut c_void,
+> crates\litewall-taskbar-tap\src\start_menu.rs:993:    ui_opacity: *mut c_void,
+  crates\litewall-taskbar-tap\src\start_menu.rs:994:    ui_visibility: *mut c_void,
+  crates\litewall-taskbar-tap\src\start_menu.rs:995:    ui_hit_test: *mut c_void,
+  crates\litewall-taskbar-tap\src\start_menu.rs:996:    panel_bg: *mut c_void,
+  crates\litewall-taskbar-tap\src\start_menu.rs:997:    grid_border_brush: *mut c_void,
+  crates\litewall-taskbar-tap\src\start_menu.rs:1017:        StartPropsCopy {
+> crates\litewall-taskbar-tap\src\start_menu.rs:1018:            fe_width: self.fe_width,
+> crates\litewall-taskbar-tap\src\start_menu.rs:1019:            fe_height: self.fe_height,
+> crates\litewall-taskbar-tap\src\start_menu.rs:1020:            fe_min_width: self.fe_min_width,
+
+

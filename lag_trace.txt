@@ -1,0 +1,2095 @@
+﻿=== 1. APP.RS: BUSY/QUEUE & WIDGETS CLICK/SAVE ===
+                }
+                "radial-capture-off" => {
+                    self.queued_radial_action = Some("radial-capture-off");
+                }
+                "radial-toggle" => {
+                    self.queued_radial_action = Some("radial-toggle");
+                }
+                "radial-open" => {
+                    self.queued_radial_action = Some("radial-open");
+                }
+                "widgets-config" => {
+                    self.queued_widgets_action = Some("widgets-config");
+                }
+                "widgets-restore" => {
+                    self.queued_widgets_action = Some("widgets-restore");
+                }
+                _ => {
+                    if matches!(action, "apply" | "apply-playlist")
+                        || action == "settings"
+                        || (self.pending_action != "settings"
+                            && !matches!(self.pending_action.as_str(), "apply" | "apply-playlist")
+                            && (action == "live"
+                                || matches!(
+                                    self.active_job.as_str(),
+                                    "status"
+                                        | "startup-query"
+                                        | "repair-preview"
+                                        | "preview-still"
+                                        | "live"
+                                        | "taskbar-config"
+                                        | "taskbar-restore"
+                                        | "taskbar-hud-config"
+                                        | "taskbar-hud-restore"
+                                        | "start-menu-config"
+                                        | "start-menu-restore"
+                                        | "radial-config"
+                                        | "radial-config-commit"
+                                        | "radial-capture-on"
+                                        | "radial-capture-off"
+                                        | "radial-toggle"
+                                        | "widgets-config"
+                                        | "widgets-restore"
+                                )))
+                    {
+                        self.pending_action = action.to_string();
+                    }
+                }
+            }
+            return;
+        }
+        if action == "status" {
+            self.last_ui_refresh_poll = Some(Instant::now());
+        }
+        if let Some(worker) = self.worker.take() {
+            let _ = worker.join();
+        }
+        self.busy = true;
+        self.active_job = action.into();
+        self.enabled();
+        let map = map || self.mapping_dirty;
+        if map {
+            self.mapping_dirty = false;
+        }
+        let skip_auto_optimize = if matches!(action, "apply" | "apply-playlist") {
+            std::mem::take(&mut self.skip_auto_optimize)
+
+--- app.rs widgets-config trigger & debounce ---
+
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:96:const LAYOUT_MESSAGE: u32 = WM_APP + 44;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:97:const UPDATE_MESSAGE: u32 = WM_APP + 45;
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:98:const TIMER_UPDATE_GLOW: usize = 4;
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:99:const TIMER_DESKTOP_DEBOUNCE: usize = 5;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:100:
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:101:const BROWSE: i32 = 100;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:102:const APPLY: i32 = 101;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:103:const PAUSE_BUTTON: i32 = 102;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:104:const STOP_BUTTON: i32 = 103;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:105:const OUTPUT_COMBO: i32 = 104;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:270:const BTN_WGT_CAT_BASE: i32 = 503; // 503..=507
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:271:const LST_WGT_CATALOG: i32 = 508;
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:272:const BTN_WGT_ADD: i32 = 509;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:273:const BTN_WGT_STARTER: i32 = 510;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:274:const LST_WGT_ACTIVE: i32 = 511;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:275:const BTN_WGT_TOGGLE_VIS: i32 = 512;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:276:const BTN_WGT_REMOVE: i32 = 513;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:277:const BTN_WGT_CLEAR_ALL: i32 = 514;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:278:const LBL_WGT_SELECTED: i32 = 515;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:538:    spring_hover: std::collections::HashMap<i32, (f32, 
+f32)>,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:539:    spring_press: std::collections::HashMap<i32, (f32, 
+f32)>,
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:540:    spring_timer_on: bool,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:541:    last_spring_tick: Instant,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:542:    last_spring_hovered: i32,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:543:    last_spring_pressed: i32,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:544:    ui_theme: u8,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:545:    mica_accent: u32,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:546:    desktop_icons_hidden: bool,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:893:            spring_hover: 
+std::collections::HashMap::new(),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:894:            spring_press: 
+std::collections::HashMap::new(),
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:895:            spring_timer_on: false,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:896:            last_spring_tick: Instant::now(),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:897:            last_spring_hovered: 0,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:898:            last_spring_pressed: 0,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:899:            ui_theme: 
+litewall_win::search_hub::load_theme(),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:900:            mica_accent: 
+litewall_win::search_hub::windows_accent_rgb(),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:901:            desktop_icons_hidden: 
+!litewall_win::desktop_icons::desktop_icons_visible(),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1311:        (Kind::Button, WGT_CATEGORIES[4].1, 
+BTN_WGT_CAT_BASE + 4),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1312:        (Kind::List, "", LST_WGT_CATALOG),
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1313:        (Kind::Button, "+ Add Widget", BTN_WGT_ADD),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1314:        (Kind::Button, "Starter Pack", BTN_WGT_STARTER),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1315:        (Kind::List, "", LST_WGT_ACTIVE),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1316:        (Kind::Button, "Hide", BTN_WGT_TOGGLE_VIS),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1317:        (Kind::Button, "Remove", BTN_WGT_REMOVE),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1318:        (Kind::Button, "Clear All", BTN_WGT_CLEAR_ALL),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1319:        (Kind::Label, "Select an active widget", 
+LBL_WGT_SELECTED),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1712:            (BTN_WGT_CAT_BASE + 4, "Filter catalog to 
+System widgets"),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1713:            (LST_WGT_CATALOG, "31 available Desktop 
+Widgets"),
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1714:            (BTN_WGT_ADD, "Add selected widget to 
+desktop"),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1715:            (BTN_WGT_STARTER, "Load curated 5-widget 
+Starter Pack"),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1716:            (LST_WGT_ACTIVE, "Active desktop widgets"),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1717:            (BTN_WGT_TOGGLE_VIS, "Show or hide selected 
+active widget"),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1718:            (BTN_WGT_REMOVE, "Remove selected active 
+widget"),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1719:            (BTN_WGT_CLEAR_ALL, "Remove all active 
+widgets"),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1720:            (CHK_WGT_LOCK_ONE, "Lock selected widget 
+position on desktop"),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1897:            unsafe {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1898:                if visible && !self.static_capture_glow 
+{
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1899:                    let _ = SetTimer(Some(self.window), 
+TIMER_UPDATE_GLOW, 180, None);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1900:                } else {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1901:                    let _ = 
+KillTimer(Some(self.window), TIMER_UPDATE_GLOW);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1902:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1903:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1904:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1905:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1906:
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:1907:    fn spawn_update_check(&self) { if 
+std::env::var_os("WE1_NEVER").is_none() { return; } if true { return; }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2068:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2069:
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2070:    fn save_widgets(&self) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2071:        let _ = 
+fileio::write_json(&self.directory.join("widgets.json"), &self.widgets.json());
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2072:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2073:
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2074:    fn primary_work_area_dip(&self) -> (i32, i32, i32, 
+i32) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2075:        let dpi = self.dpi.max(96) as i32;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2076:        let monitor = unsafe { 
+MonitorFromWindow(self.window, MONITOR_DEFAULTTONEAREST) };
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2603:                    | "radial-capture-off"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2604:                    | "radial-toggle"
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2605:                    | "widgets-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2606:                    | "widgets-restore"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2607:            );
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2608:        compute_optimizer_actions(
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2609:            &self.library.entries,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2610:            &self.path,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2611:            |item| self.library.evidence(item),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2638:                    | "radial-capture-off"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2639:                    | "radial-toggle"
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2640:                    | "widgets-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2641:                    | "widgets-restore"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2642:            );
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2643:        let selected = self.selected_library();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2644:        let sort = self
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2645:            .control(SORT_COMBO)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2646:            .map(|widget| widget.selected)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2886:            .unwrap_or(false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2887:        let wgt_len = self.widgets.widgets.len();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2888:        if let Some(widget) = 
+self.control_mut(BTN_WGT_ADD) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2889:            widget.enabled = available && cat_sel_ok && 
+wgt_len < MAX_WIDGETS;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2890:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2891:        if let Some(widget) = 
+self.control_mut(BTN_WGT_CLEAR_ALL) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2892:            widget.enabled = available && wgt_len > 0;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2893:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2894:        let wgt_sel = self.selected_widget_index();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:3800:        if !self.live_pending {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:3801:            unsafe {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:3802:                let _ = SetTimer(Some(self.window), 2, 
+40, None);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:3803:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:3804:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:3805:        self.live_pending = true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:3806:        self.repaint();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:3807:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:3808:
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:4059:            self.last_spring_hovered = self.hovered;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:4060:            self.last_spring_pressed = self.pressed;
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:4061:            if !self.spring_timer_on && 
+!self.window.0.is_null() {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:4062:                self.last_spring_tick = Instant::now();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:4063:                unsafe { let _ = 
+SetTimer(Some(self.window), 9, 10, None); }
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:4064:                self.spring_timer_on = true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:4065:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:4066:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:4067:        let ht = 
+self.spring_hover.get(&widget.id).map(|v| v.0).unwrap_or(if component.hover { 1.0 } else { 0.0 });
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:4068:        let pt = 
+self.spring_press.get(&widget.id).map(|v| v.0).unwrap_or(if component.pressed { 1.0 } else { 0.0 });
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:4069:        render::set_motion_state(ht, pt);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:4070:        let rect = widget.rect;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5045:                        || self.widgets_pending)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5046:                {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5047:                    self.flush_desktop_debounce();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5048:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5049:                LRESULT(0)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5050:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5051:            WM_MBUTTONDOWN => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5052:                if self.recording_radial_trigger {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5053:                    
+self.handle_radial_record_mouse(MouseTriggerButton::Middle);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5088:                    || self.widgets_pending
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5089:                {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5090:                    self.flush_desktop_debounce();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5091:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5092:                self.repaint();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5093:                LRESULT(0)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5094:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5095:            WM_KEYDOWN => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5096:                if self.recording_radial_trigger {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5141:                LRESULT(0)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5142:            }
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5143:            WM_TIMER => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5144:                if w.0 == 9 {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5145:                    let now = Instant::now();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5146:                    let dt = 
+now.duration_since(self.last_spring_tick).as_secs_f32().clamp(0.001, 0.033);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5147:                    self.last_spring_tick = now;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5148:                    let mut moving = false;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5149:                    let hov = self.hovered;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5169:                    self.repaint();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5170:                    if !moving {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5171:                        unsafe { let _ = 
+KillTimer(Some(hwnd), 9); }
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5172:                        self.spring_timer_on = false;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5173:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5174:                    return LRESULT(0);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5175:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5176:                if w.0 == 3 {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5177:                    unsafe {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5178:                        let _ = KillTimer(Some(hwnd), 
+3);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5179:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5180:                    self.job("status", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5181:                } else if w.0 == 2 {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5182:                    unsafe {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5183:                        let _ = KillTimer(Some(hwnd), 
+2);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5184:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5185:                    if self.live_pending {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5186:                        self.live_pending = false;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5187:                        self.save();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5188:                        self.job("live", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5189:                    }
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5190:                } else if w.0 == TIMER_DESKTOP_DEBOUNCE 
+{
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5191:                    self.flush_desktop_debounce();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5192:                } else if w.0 == TIMER_UPDATE_GLOW {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5193:                    let window_visible = unsafe {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5194:                        !IsIconic(hwnd).as_bool() && 
+IsWindowVisible(hwnd).as_bool()
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5195:                    };
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5196:                    if window_visible && 
+!self.update_modal_open {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5197:                        if let Some(widget) = 
+self.controls.get(&UPDATE_BUTTON) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5198:                            if widget.visible {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5244:                } else if throttled {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5245:                    unsafe {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5246:                        let _ = SetTimer(Some(hwnd), 3, 
+250, None);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5247:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5248:                } else {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5249:                    self.job("status", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5250:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5251:                LRESULT(0)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5252:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5276:            WM_CLOSE => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5277:                unsafe {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5278:                    let _ = KillTimer(Some(hwnd), 2);
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5279:                    let _ = KillTimer(Some(hwnd), 3);
+
+
+
+
+--- app.rs run_job config branches ---
+
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2593:                    | "live"
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2594:                    | "taskbar-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2595:                    | "taskbar-restore"
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2596:                    | "taskbar-hud-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2597:                    | "taskbar-hud-restore"
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2598:                    | "start-menu-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2599:                    | "start-menu-restore"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2600:                    | "radial-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2601:                    | "radial-config-commit"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2602:                    | "radial-capture-on"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2603:                    | "radial-capture-off"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2604:                    | "radial-toggle"
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2605:                    | "widgets-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2606:                    | "widgets-restore"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2607:            );
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2608:        compute_optimizer_actions(
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2609:            &self.library.entries,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2610:            &self.path,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2611:            |item| self.library.evidence(item),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2612:            available,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2613:            false,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2614:            self.busy && 
+matches!(self.active_job.as_str(), "convert" | "apply" | "apply-playlist"),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2615:            &self.optimization,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2616:        )
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2617:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2618:
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2619:    fn enabled(&mut self) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2620:        let optimizer = self.optimizer_state();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2621:        let available = !self.busy
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2622:            || matches!(
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2623:                self.active_job.as_str(),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2624:                "status"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2625:                    | "startup-query"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2628:                    | "live"
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2629:                    | "taskbar-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2630:                    | "taskbar-restore"
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2631:                    | "taskbar-hud-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2632:                    | "taskbar-hud-restore"
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2633:                    | "start-menu-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2634:                    | "start-menu-restore"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2635:                    | "radial-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2636:                    | "radial-config-commit"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2637:                    | "radial-capture-on"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2638:                    | "radial-capture-off"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2639:                    | "radial-toggle"
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2640:                    | "widgets-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2641:                    | "widgets-restore"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2642:            );
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2643:        let selected = self.selected_library();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2644:        let sort = self
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2645:            .control(SORT_COMBO)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2646:            .map(|widget| widget.selected)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2647:            .unwrap_or(0);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2648:        let playlist_len = self.playlists.len();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2649:        let playlist_info = self
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2650:            .selected_playlist()
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2651:            .map(|playlist| playlist.items.len());
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2652:        let playlist_item_sel = self
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2653:            .control(PLAYLIST_ITEMS)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2654:            .map(|widget| widget.selected)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2655:            .unwrap_or(-1);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2656:        let has_preview = self.preview.is_object();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2657:        let speed_modified = self.settings.rate_milli 
+!= 1000;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2658:        let visual_modified = 
+self.settings.visual.values.iter().any(|&v| v != 0);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2659:        for widget in self.controls.values_mut() {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:2660:            widget.enabled = available;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5391:                    if self.widgets.any_active() {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5392:                        self.job("widgets-config", 
+false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5393:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5394:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5395:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5396:            PLAYLIST_NAME => {}
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5397:            _ => {}
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5398:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5399:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5400:
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5401:    fn effective_hotkey_tuple(&self) -> (String, 
+String, String, String) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5402:        let b = &self.settings.behavior;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5403:        let norm = |raw: &str, def: &str| {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5404:            if raw.trim().is_empty() {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5405:                def.to_string()
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5406:            } else {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5407:                parse_hotkey_binding(raw)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5408:                    .map(|h| h.canonical())
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5409:                    .unwrap_or_else(|| def.to_string())
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5410:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5411:        };
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5412:        (
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5801:                        self.set_controls();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5802:                        self.job("taskbar-hud-config", 
+false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5803:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5804:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5805:                CMB_HUD_RAM_UNIT => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5806:                    if let Some(&(u, _)) = 
+RAM_UNITS.get(index as usize) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5807:                        self.taskbar_hud.ram_unit = 
+u.into();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5808:                        self.save_taskbar_hud();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5809:                        self.set_controls();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5810:                        self.job("taskbar-hud-config", 
+false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5811:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5812:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5813:                CMB_HUD_GPU_UNIT => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5814:                    if let Some(&(u, _)) = 
+GPU_UNITS.get(index as usize) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5815:                        self.taskbar_hud.gpu_unit = 
+u.into();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5816:                        self.save_taskbar_hud();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5817:                        self.set_controls();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5818:                        self.job("taskbar-hud-config", 
+false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5819:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5820:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5821:                CMB_HUD_NET_UNIT => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5822:                    if let Some(&(u, _)) = 
+NET_UNITS.get(index as usize) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5823:                        self.taskbar_hud.net_unit = 
+u.into();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5824:                        self.save_taskbar_hud();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5825:                        self.set_controls();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5826:                        self.job("taskbar-hud-config", 
+false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5827:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5828:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5829:                CMB_HUD_SSD_UNIT => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5830:                    if let Some(&(u, _)) = 
+SSD_UNITS.get(index as usize) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5831:                        self.taskbar_hud.ssd_unit = 
+u.into();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5832:                        self.save_taskbar_hud();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5833:                        self.set_controls();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5834:                        self.job("taskbar-hud-config", 
+false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5835:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5836:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5837:                CMB_WGT_TEXT_MODE => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5838:                    if let Some(&(mode, _)) = 
+WIDGET_TEXT_MODES.get(index as usize) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5839:                        if let Some(idx) = 
+self.selected_widget_index() {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5840:                            self.wgt_inspect_catalog = 
+false;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5841:                            
+self.widgets.widgets[idx].text_mode = mode.into();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5842:                            self.save_widgets();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5843:                            self.set_controls();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5844:                            if 
+self.widgets.any_active() {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5845:                                
+self.job("widgets-config", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5846:                            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5847:                        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5848:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5849:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5850:                CMB_WGT_SNAP if index > 0 => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5851:                    if let Some(&(preset, _)) = 
+WIDGET_SNAP_PRESETS.get(index as usize) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5852:                        if let Some(idx) = 
+self.selected_widget_index() {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5853:                            self.wgt_inspect_catalog = 
+false;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5854:                            let (wl, wt, ww, wh) = 
+self.primary_work_area_dip();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5855:                            let (sw, sh) = 
+self.widgets.widgets[idx].scaled_size();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5856:                            let (nx, ny) = 
+snap_position(
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5857:                                preset,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5858:                                i32::from(sw),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5859:                                i32::from(sh),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5860:                                wl,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5861:                                wt,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5862:                                ww,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5863:                                wh,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5864:                            );
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5865:                            self.widgets.widgets[idx].x 
+= nx;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5869:                            if 
+self.widgets.any_active() {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5870:                                
+self.job("widgets-config", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5871:                            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5872:                        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5873:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5874:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5875:                _ => {}
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5876:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5877:            self.repaint();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5878:            return;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5879:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5880:        if notification == BN_CLICKED || notification 
+== 0 {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5881:            if 
+(TAB_WALLPAPER..=TAB_WIDGETS).contains(&id) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5882:                if self.recording_radial_trigger {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5883:                    self.stop_radial_recording(true);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5884:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5885:                self.page = id - TAB_WALLPAPER;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5886:                self.place();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5887:                if self.page == 
+layout::PAGE_PREFERENCES && !self.busy {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5888:                    self.job("startup-query", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5889:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:5890:                return;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6854:                if self.taskbar.enabled {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6855:                    "taskbar-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6856:                } else {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6857:                    "taskbar-restore"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6858:                },
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6859:                false,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6860:            );
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6861:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6862:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6863:        if id == BTN_TB_RESTORE {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6864:            self.taskbar = TaskbarSettings {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6865:                enabled: false,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6866:                ..TaskbarSettings::default()
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6867:            };
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6868:            self.save_taskbar();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6869:            self.set_controls();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6870:            self.enabled();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6871:            self.job("taskbar-restore", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6872:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6873:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6874:        if (BTN_TB_STYLE_BASE..BTN_TB_STYLE_BASE + 
+UI_TASKBAR_STYLES.len() as i32).contains(&id) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6875:            let idx = (id - BTN_TB_STYLE_BASE) as usize;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6885:                self.enabled();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6886:                self.job("taskbar-config", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6887:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6888:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6889:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6890:        if matches!(id, CHK_TB_FLOATING | 
+CHK_TB_HIDE_BORDER | CHK_TB_MAXIMIZED) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6891:            self.taskbar.tint_rgb = 0;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6892:            self.taskbar.use_accent_color = false;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6893:            self.taskbar.start_menu_style = 
+"same".into();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6894:            match id {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6895:                CHK_TB_FLOATING => 
+self.taskbar.floating = !self.taskbar.floating,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6896:                CHK_TB_HIDE_BORDER => 
+self.taskbar.hide_border = !self.taskbar.hide_border,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6897:                CHK_TB_MAXIMIZED => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6898:                    self.taskbar.maximized_style = if 
+self.taskbar.maximized_style == "same" {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6899:                        "opaque".into()
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6900:                    } else {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6901:                        "same".into()
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6902:                    };
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6903:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6904:                _ => {}
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6905:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6906:            self.save_taskbar();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6908:            self.enabled();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6909:            self.job("taskbar-config", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6910:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6911:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6912:        if id == CHK_SM_ENABLED {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6913:            self.start_menu.enabled = 
+!self.start_menu.enabled;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6914:            self.save_start_menu();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6915:            self.set_controls();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6916:            self.enabled();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6917:            self.job(
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6918:                if self.start_menu.enabled {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6919:                    "start-menu-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6920:                } else {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6921:                    "start-menu-restore"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6922:                },
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6923:                false,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6924:            );
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6925:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6926:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6927:        if id == BTN_SM_RESTORE {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6928:            self.start_menu = StartMenuSettings {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6929:                enabled: false,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6930:                ..StartMenuSettings::default()
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6931:            };
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6932:            self.save_start_menu();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6933:            self.set_controls();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6934:            self.enabled();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6935:            self.job("start-menu-restore", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6936:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6937:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6938:        if (BTN_SM_STYLE_BASE..BTN_SM_STYLE_BASE + 
+START_MENU_THEMES.len() as i32).contains(&id) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6939:            let idx = (id - BTN_SM_STYLE_BASE) as usize;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6945:                self.enabled();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6946:                self.job("start-menu-config", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6947:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6948:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6949:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6950:        if (BTN_SM_SIZE_BASE..BTN_SM_SIZE_BASE + 
+START_MENU_SIZES.len() as i32).contains(&id) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6951:            let idx = (id - BTN_SM_SIZE_BASE) as usize;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6952:            if let Some(&(size_id, _)) = 
+START_MENU_SIZES.get(idx) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6953:                self.start_menu.size = size_id.into();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6954:                self.save_start_menu();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6955:                self.set_controls();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6956:                self.enabled();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6957:                self.job("start-menu-config", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6958:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6959:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6960:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6961:        if matches!(
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6962:            id,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6963:            CHK_SM_HIDE_REC | CHK_SM_HIDE_ALL | 
+CHK_SM_HIDE_SEARCH | CHK_SM_HIDE_FOOTER
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6964:        ) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6965:            match id {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6966:                CHK_SM_HIDE_REC => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6967:                    self.start_menu.hide_recommended = 
+!self.start_menu.hide_recommended;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6968:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6969:                CHK_SM_HIDE_ALL => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6970:                    self.start_menu.hide_all_apps = 
+!self.start_menu.hide_all_apps;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6971:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6972:                CHK_SM_HIDE_SEARCH => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6973:                    self.start_menu.hide_search = 
+!self.start_menu.hide_search;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6974:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6975:                CHK_SM_HIDE_FOOTER => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6976:                    self.start_menu.hide_footer = 
+!self.start_menu.hide_footer;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6977:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6982:            self.enabled();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6983:            self.job("start-menu-config", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6984:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6985:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6986:        if id == CHK_HUD_ENABLED {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6987:            self.taskbar_hud.enabled = 
+!self.taskbar_hud.enabled;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6988:            self.save_taskbar_hud();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6989:            self.set_controls();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6990:            self.enabled();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6991:            self.job(
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6992:                if self.taskbar_hud.enabled {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6993:                    "taskbar-hud-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6994:                } else {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6995:                    "taskbar-hud-restore"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6996:                },
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6997:                false,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6998:            );
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:6999:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7000:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7001:        if id == BTN_HUD_RESET {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7002:            self.taskbar_hud = 
+TaskbarHudSettings::default();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7003:            self.save_taskbar_hud();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7004:            self.set_controls();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7005:            self.enabled();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7006:            self.job("taskbar-hud-config", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7007:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7008:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7009:        if matches!(
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7010:            id,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7011:            CHK_HUD_CPU
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7012:                | CHK_HUD_RAM
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7013:                | CHK_HUD_GPU
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7014:                | CHK_HUD_NET
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7015:                | CHK_HUD_SSD
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7016:                | CHK_HUD_COMPACT
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7017:                | CHK_HUD_AVOID_WIDGETS
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7018:        ) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7019:            match id {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7020:                CHK_HUD_CPU => 
+self.taskbar_hud.show_cpu = !self.taskbar_hud.show_cpu,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7021:                CHK_HUD_RAM => 
+self.taskbar_hud.show_ram = !self.taskbar_hud.show_ram,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7022:                CHK_HUD_GPU => 
+self.taskbar_hud.show_gpu = !self.taskbar_hud.show_gpu,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7023:                CHK_HUD_NET => 
+self.taskbar_hud.show_net = !self.taskbar_hud.show_net,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7024:                CHK_HUD_SSD => 
+self.taskbar_hud.show_ssd = !self.taskbar_hud.show_ssd,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7025:                CHK_HUD_COMPACT => 
+self.taskbar_hud.compact = !self.taskbar_hud.compact,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7026:                CHK_HUD_AVOID_WIDGETS => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7033:            self.enabled();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7034:            self.job("taskbar-hud-config", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7035:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7036:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7037:        if (BTN_HUD_RATE_BASE..BTN_HUD_RATE_BASE + 
+REFRESH_RATES.len() as i32).contains(&id) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7038:            let idx = (id - BTN_HUD_RATE_BASE) as usize;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7039:            if let Some(&(ms, _)) = 
+REFRESH_RATES.get(idx) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7040:                self.taskbar_hud.refresh_ms = ms;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7041:                self.save_taskbar_hud();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7042:                self.set_controls();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7043:                self.enabled();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7044:                self.job("taskbar-hud-config", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7045:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7046:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7047:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7048:        if id == BTN_RADIAL_TRIGGER {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7049:            if self.recording_radial_trigger {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7050:                self.stop_radial_recording(true);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7051:            } else {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7052:                self.recording_radial_trigger = true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7053:                self.set(
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7054:                    LBL_RADIAL_TIP,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7055:                    "Press any key, combo, or mouse 
+button (Esc cancels)",
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7056:                );
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7057:                self.set_controls();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7058:                self.repaint();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7059:                unsafe {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7060:                    let _ = SetFocus(Some(self.window));
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7061:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7062:                self.job("radial-capture-on", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7063:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7064:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7244:                if self.widgets.any_active() {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7245:                    "widgets-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7246:                } else {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7247:                    "widgets-restore"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7248:                },
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7249:                false,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7250:            );
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7251:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7252:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7253:        if id == BTN_WGT_LOCK_ALL {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7254:            self.widgets.global_locked = 
+!self.widgets.global_locked;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7255:            self.save_widgets();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7256:            self.set_controls();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7257:            self.enabled();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7258:            if self.widgets.any_active() {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7259:                self.job("widgets-config", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7260:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7261:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7262:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7263:        if id == BTN_WGT_CAT_ALL {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7264:            self.wgt_category_filter = -1;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7265:            self.wgt_inspect_catalog = true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7266:            if let Some(w) = 
+self.control_mut(LST_WGT_CATALOG) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7267:                w.selected = 0;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7268:                w.top = 0;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7269:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7270:            self.set_controls();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7271:            self.enabled();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7272:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7273:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7274:        if (BTN_WGT_CAT_BASE..BTN_WGT_CAT_BASE + 
+WGT_CATEGORIES.len() as i32).contains(&id) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7275:            let idx = id - BTN_WGT_CAT_BASE;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7276:            self.wgt_category_filter = if 
+self.wgt_category_filter == idx { -1 } else { idx };
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7277:            self.wgt_inspect_catalog = true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7278:            if let Some(w) = 
+self.control_mut(LST_WGT_CATALOG) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7279:                w.selected = 0;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7306:            self.enabled();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7307:            self.job("widgets-config", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7308:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7309:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7310:        if id == BTN_WGT_TOGGLE_VIS {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7311:            if let Some(idx) = 
+self.selected_widget_index() {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7312:                self.wgt_inspect_catalog = false;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7313:                self.widgets.widgets[idx].enabled = 
+!self.widgets.widgets[idx].enabled;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7314:                self.save_widgets();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7315:                self.set_controls();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7316:                self.enabled();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7317:                self.job(
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7318:                    if self.widgets.any_active() {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7319:                        "widgets-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7320:                    } else {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7321:                        "widgets-restore"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7322:                    },
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7323:                    false,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7324:                );
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7325:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7326:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7327:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7328:        if id == BTN_WGT_REMOVE {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7329:            if let Some(idx) = 
+self.selected_widget_index() {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7330:                self.widgets.widgets.remove(idx);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7331:                self.wgt_loaded_uid.clear();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7332:                let next_sel = if 
+self.widgets.widgets.is_empty() {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7333:                    -1
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7334:                } else {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7335:                    idx.min(self.widgets.widgets.len() 
+- 1) as i32
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7336:                };
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7337:                if let Some(w) = 
+self.control_mut(LST_WGT_ACTIVE) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7338:                    w.selected = next_sel;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7339:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7344:                    if self.widgets.any_active() {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7345:                        "widgets-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7346:                    } else {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7347:                        "widgets-restore"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7348:                    },
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7349:                    false,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7350:                );
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7351:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7352:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7353:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7354:        if id == BTN_WGT_CLEAR_ALL {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7355:            self.widgets.widgets.clear();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7356:            self.widgets.enabled = false;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7357:            self.wgt_loaded_uid.clear();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7358:            if let Some(w) = 
+self.control_mut(LST_WGT_ACTIVE) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7359:                w.selected = -1;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7360:                w.top = 0;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7361:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7362:            self.save_widgets();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7363:            self.set_controls();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7364:            self.enabled();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7365:            self.job("widgets-restore", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7374:                if self.widgets.any_active() {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7375:                    self.job("widgets-config", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7376:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7377:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7378:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7379:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7380:        if id == BTN_WGT_SNAP_CENTER {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7381:            if let Some(idx) = 
+self.selected_widget_index() {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7382:                self.wgt_inspect_catalog = false;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7383:                let (wl, wt, ww, wh) = 
+self.primary_work_area_dip();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7384:                let (sw, sh) = 
+self.widgets.widgets[idx].scaled_size();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7385:                let (nx, ny) = snap_position("center", 
+i32::from(sw), i32::from(sh), wl, wt, ww, wh);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7386:                self.widgets.widgets[idx].x = nx;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7387:                self.widgets.widgets[idx].y = ny;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7388:                self.save_widgets();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7389:                self.set_controls();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7390:                self.enabled();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7391:                if self.widgets.any_active() {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7392:                    self.job("widgets-config", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7393:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7394:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7395:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7396:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7397:        if (BTN_WGT_SURF_BASE..BTN_WGT_SURF_BASE + 
+WGT_UI_SURFACES.len() as i32).contains(&id) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7398:            let sidx = (id - BTN_WGT_SURF_BASE) as 
+usize;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7399:            if let Some(&(surface_id, _)) = 
+WGT_UI_SURFACES.get(sidx) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7400:                if let Some(idx) = 
+self.selected_widget_index() {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7401:                    self.wgt_inspect_catalog = false;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7402:                    let w = &mut 
+self.widgets.widgets[idx];
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7403:                    w.surface = surface_id.into();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7404:                    if surface_id == "clear" && 
+w.opacity_pct == 85 {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7405:                        w.opacity_pct = 0;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7406:                    } else if matches!(surface_id, 
+"glass" | "nothing") && w.opacity_pct == 0 {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7407:                        w.opacity_pct = 85;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7408:                    } else if surface_id == "auto" {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7409:                        if let Some(entry) = 
+find_catalog(&w.kind) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7410:                            w.opacity_pct = if 
+entry.default_surface == "clear" { 0 } else { 85 };
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7411:                        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7412:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7416:                    if self.widgets.any_active() {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7417:                        self.job("widgets-config", 
+false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7418:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7419:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7420:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7421:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7422:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7423:        if (BTN_WGT_ACCENT_BASE..BTN_WGT_ACCENT_BASE + 
+WIDGET_ACCENT_PRESETS.len() as i32)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7424:            .contains(&id)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7425:        {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7426:            let aidx = (id - BTN_WGT_ACCENT_BASE) as 
+usize;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7427:            if let Some(&(_, rgb)) = 
+WIDGET_ACCENT_PRESETS.get(aidx) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7428:                if let Some(idx) = 
+self.selected_widget_index() {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7429:                    self.wgt_inspect_catalog = false;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7430:                    
+self.widgets.widgets[idx].accent_rgb = rgb;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7431:                    self.save_widgets();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7432:                    self.set_controls();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7433:                    self.enabled();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7434:                    if self.widgets.any_active() {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7435:                        self.job("widgets-config", 
+false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7436:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7437:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7438:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7439:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7440:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7441:        if id == BTN_WGT_PARAM_SAVE {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7442:            self.edit_commit(EDT_WGT_PARAM);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7443:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7444:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7445:        if id == BTN_WGT_PARAM_BROWSE {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7446:            if let Some(idx) = 
+self.selected_widget_index() {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7447:                self.wgt_inspect_catalog = false;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7448:                let kind = 
+self.widgets.widgets[idx].kind.clone();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7449:                let picked = if kind == "photo_frame" {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7450:                    self.choose_widget_image()
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7451:                } else if kind == "app_dock" {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7452:                    self.choose_radial_app()
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7453:                } else {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7454:                    None
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7455:                };
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7474:                        if self.widgets.any_active() {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7475:                            self.job("widgets-config", 
+false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7476:                        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7477:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7478:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7479:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7480:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7481:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7482:        if id == BTN_WGT_PARAM_RESET {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7483:            if let Some(idx) = 
+self.selected_widget_index() {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7484:                self.wgt_inspect_catalog = false;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7485:                let default_param = 
+find_catalog(&self.widgets.widgets[idx].kind)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7486:                    .map(|e| e.default_param)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7487:                    .unwrap_or("");
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7488:                self.widgets.widgets[idx].param = 
+default_param.into();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7489:                self.wgt_loaded_uid.clear();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7490:                self.save_widgets();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7491:                self.set_controls();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7492:                self.enabled();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7493:                if self.widgets.any_active() {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7494:                    self.job("widgets-config", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7495:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7496:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7497:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7498:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7499:        if id == HOTKEYS_TOGGLE {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7500:            self.settings.behavior.hotkeys = 
+!self.settings.behavior.hotkeys;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7501:            self.set_controls();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7502:            self.save();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7503:            if self.running {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7504:                self.job("settings", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7505:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7506:            self.repaint();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7507:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7508:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7509:        if id == PAUSE_APPS_SAVE {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7510:            self.commit_pause_apps();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7511:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7512:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7513:        if id == PAUSE_APPS_CYCLE {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7514:            const PRESETS: [&str; 4] = [
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7868:        self.enabled();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7869:        self.job("widgets-config", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7870:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7871:
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7872:    fn choose_radial_app(&self) -> Option<String> {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7873:        let mut buffer = vec![0u16; 1024];
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7874:        let filter: Vec<u16> =
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7875:            "Applications & 
+Shortcuts\0*.exe;*.lnk;*.bat;*.cmd\0All files\0*.*\0\0"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7876:                .encode_utf16()
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7877:                .collect();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7878:        let title = to_wide("Choose an application or 
+shortcut for Radial Wheel");
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7879:        let mut dialog = OPENFILENAMEW {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7880:            lStructSize: 
+std::mem::size_of::<OPENFILENAMEW>() as u32,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7881:            hwndOwner: self.window,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7882:            lpstrFilter: PCWSTR(filter.as_ptr()),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7883:            lpstrFile: 
+windows::core::PWSTR(buffer.as_mut_ptr()),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7884:            nMaxFile: buffer.len() as u32,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7885:            lpstrTitle: PCWSTR(title.as_ptr()),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7886:            Flags: OFN_FILEMUSTEXIST | 
+OFN_PATHMUSTEXIST | OFN_NODEREFERENCELINKS | OFN_EXPLORER,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7887:            ..Default::default()
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7888:        };
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:7889:        if !unsafe { GetOpenFileNameW(&mut dialog) 
+}.as_bool() {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8114:            self.save_taskbar();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8115:            self.job("taskbar-config", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8116:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8117:        if std::mem::take(&mut self.sm_pending) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8118:            self.save_start_menu();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8119:            self.job("start-menu-config", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8120:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8121:        if std::mem::take(&mut self.radial_pending) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8122:            self.save_radial();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8123:            self.job("radial-config", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8124:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8125:        if std::mem::take(&mut self.widgets_pending) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8126:            self.save_widgets();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8127:            self.job("widgets-config", false);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8128:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8129:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8130:
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8131:    fn finish_worker(&mut self, wait: Duration) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8132:        let Some(worker) = self.worker.take() else {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8133:            return;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8134:        };
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8135:        let deadline = Instant::now() + wait;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8136:        while !worker.is_finished() && Instant::now() < 
+deadline {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8137:            
+std::thread::sleep(Duration::from_millis(5));
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8138:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8139:        if worker.is_finished() {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8140:            let _ = worker.join();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8141:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8142:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8143:
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8144:    fn job(&mut self, action: &str, map: bool) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8145:        if self.closing {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8146:            return;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8147:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8164:                }
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8165:                "taskbar-config" => {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8166:                    self.queued_taskbar_action = 
+Some("taskbar-config");
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8167:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8168:                "taskbar-restore" => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8169:                    self.queued_taskbar_action = 
+Some("taskbar-restore");
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8170:                }
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8171:                "taskbar-hud-config" => {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8172:                    self.queued_hud_action = 
+Some("taskbar-hud-config");
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8173:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8174:                "taskbar-hud-restore" => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8175:                    self.queued_hud_action = 
+Some("taskbar-hud-restore");
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8176:                }
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8177:                "start-menu-config" => {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8178:                    self.queued_start_menu_action = 
+Some("start-menu-config");
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8179:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8180:                "start-menu-restore" => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8181:                    self.queued_start_menu_action = 
+Some("start-menu-restore");
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8182:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8183:                "radial-config" => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8184:                    if !matches!(
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8185:                        self.queued_radial_action,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8186:                        Some("radial-config-commit" | 
+"radial-capture-on" | "radial-capture-off")
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8187:                    ) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8188:                        self.queued_radial_action = 
+Some("radial-config");
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8189:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8190:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8191:                "radial-config-commit" => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8192:                    self.queued_radial_action = 
+Some("radial-config-commit");
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8193:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8194:                "radial-capture-on" => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8195:                    self.queued_radial_action = 
+Some("radial-capture-on");
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8196:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8197:                "radial-capture-off" => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8198:                    self.queued_radial_action = 
+Some("radial-capture-off");
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8205:                }
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8206:                "widgets-config" => {
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8207:                    self.queued_widgets_action = 
+Some("widgets-config");
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8208:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8209:                "widgets-restore" => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8210:                    self.queued_widgets_action = 
+Some("widgets-restore");
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8211:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8212:                _ => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8213:                    if matches!(action, "apply" | 
+"apply-playlist")
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8214:                        || action == "settings"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8215:                        || (self.pending_action != 
+"settings"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8216:                            && 
+!matches!(self.pending_action.as_str(), "apply" | "apply-playlist")
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8217:                            && (action == "live"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8218:                                || matches!(
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8219:                                    
+self.active_job.as_str(),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8220:                                    "status"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8221:                                        | 
+"startup-query"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8222:                                        | 
+"repair-preview"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8223:                                        | 
+"preview-still"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8224:                                        | "live"
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8225:                                        | 
+"taskbar-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8226:                                        | 
+"taskbar-restore"
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8227:                                        | 
+"taskbar-hud-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8228:                                        | 
+"taskbar-hud-restore"
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8229:                                        | 
+"start-menu-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8230:                                        | 
+"start-menu-restore"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8231:                                        | 
+"radial-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8232:                                        | 
+"radial-config-commit"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8233:                                        | 
+"radial-capture-on"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8234:                                        | 
+"radial-capture-off"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8235:                                        | 
+"radial-toggle"
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8236:                                        | 
+"widgets-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8237:                                        | 
+"widgets-restore"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8238:                                )))
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8239:                    {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8240:                        self.pending_action = 
+action.to_string();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8241:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8242:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8243:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8244:            return;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8245:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8246:        if action == "status" {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8247:            self.last_ui_refresh_poll = 
+Some(Instant::now());
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8248:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8249:        if let Some(worker) = self.worker.take() {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8250:            let _ = worker.join();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8251:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8252:        self.busy = true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8253:        self.active_job = action.into();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8254:        self.enabled();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8255:        let map = map || self.mapping_dirty;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8256:        if map {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8296:                "live"
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8297:                    | "taskbar-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8298:                    | "taskbar-restore"
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8299:                    | "taskbar-hud-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8300:                    | "taskbar-hud-restore"
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8301:                    | "start-menu-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8302:                    | "start-menu-restore"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8303:                    | "radial-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8304:                    | "radial-config-commit"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8305:                    | "radial-capture-on"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8306:                    | "radial-capture-off"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8307:                    | "radial-toggle"
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8308:                    | "widgets-config"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8309:                    | "widgets-restore"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8310:            ) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8311:                let title = if action == "preview" {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8312:                    "Reading video…"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8313:                } else if action == "startup-toggle" {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8314:                    "Updating Windows startup…"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8315:                } else if auto_optimize
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8316:                    && 
+media_jobs::media_kind_for_path(Path::new(&self.path)) == "video"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8317:                {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8318:                    "Analyzing & applying wallpaper…"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8319:                } else {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8320:                    "Updating wallpaper…"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8321:                };
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8322:                self.set(STATUS_TITLE, title);
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8323:                self.set(STATUS_DETAIL, "This should 
+only take a moment.");
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8324:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8325:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8326:        let identity = self.identity.clone();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8327:        let repair_path = if action == "repair-preview" 
+{
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:8328:            std::mem::take(&mut self.repair_target)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9031:                self.active_job.as_str(),
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9032:                "widgets-config" | "widgets-restore"
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9033:            )
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9034:        {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9035:            let w_path = 
+self.directory.join("widgets.json");
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9036:            if w_path.is_file() {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9037:                if let Ok(disk) = 
+fileio::read_json(&w_path, fileio::MESSAGE_LIMIT)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9038:                    .and_then(|v| 
+WidgetsSettings::parse(&v))
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9039:                {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9040:                    let mut moved = false;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9041:                    for cur in &mut 
+self.widgets.widgets {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9042:                        if let Some(dw) = 
+disk.widgets.iter().find(|d| d.uid == cur.uid) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9043:                            if cur.x != dw.x || cur.y 
+!= dw.y || cur.monitor != dw.monitor {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9044:                                cur.x = dw.x;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9045:                                cur.y = dw.y;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9046:                                cur.monitor = 
+dw.monitor.clone();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9047:                                moved = true;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9048:                            }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9049:                        }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9050:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9051:                    if moved {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9052:                        self.set_controls();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9640:            }
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9641:            "taskbar-config" => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9642:                
+fileio::write_json(&directory.join("taskbar.json"), &context.taskbar.json())?;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9643:                let mut command = Command::default();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9644:                command.verb = "taskbar-config".into();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9645:                command.payload = 
+context.taskbar.json();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9646:                if let Ok(reply) = 
+send_command(identity, &command) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9647:                    if reply.bool_field("ok") == 
+Some(false) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9648:                        return Err(Error::new(text(
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9649:                            &reply,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9650:                            "error",
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9651:                            "Taskbar update failed",
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9652:                        )));
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9653:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9654:                    result.reply = reply;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9655:                } else if context.taskbar.enabled {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9656:                    let engine = runtime_executable()?;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9657:                    use 
+std::os::windows::process::CommandExt;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9658:                    std::process::Command::new(&engine)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9659:                        .arg("--start")
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9660:                        .creation_flags(0x08000000)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9661:                        .spawn()
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9662:                        .map_err(|error| 
+Error::new(format!("Launch desktop runtime: {error}")))?;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9663:                    for _ in 0..200 {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9664:                        
+std::thread::sleep(Duration::from_millis(10));
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9688:            }
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9689:            "taskbar-hud-config" => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9690:                fileio::write_json(
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9691:                    &directory.join("taskbar-hud.json"),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9692:                    &context.taskbar_hud.json(),
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9693:                )?;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9694:                let mut command = Command::default();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9695:                command.verb = 
+"taskbar-hud-config".into();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9696:                command.payload = 
+context.taskbar_hud.json();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9697:                if let Ok(reply) = 
+send_command(identity, &command) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9698:                    if reply.bool_field("ok") == 
+Some(false) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9699:                        return Err(Error::new(text(
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9700:                            &reply,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9701:                            "error",
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9702:                            "Taskbar Live Stats update 
+failed",
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9703:                        )));
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9704:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9705:                    result.reply = reply;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9706:                } else if context.taskbar_hud.enabled {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9707:                    let engine = runtime_executable()?;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9708:                    use 
+std::os::windows::process::CommandExt;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9709:                    std::process::Command::new(&engine)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9710:                        .arg("--start")
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9711:                        .creation_flags(0x08000000)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9712:                        .spawn()
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9713:                        .map_err(|error| 
+Error::new(format!("Launch desktop runtime: {error}")))?;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9714:                    for _ in 0..200 {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9715:                        
+std::thread::sleep(Duration::from_millis(10));
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9737:            }
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9738:            "start-menu-config" => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9739:                
+fileio::write_json(&directory.join("start-menu.json"), &context.start_menu.json())?;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9740:                let mut command = Command::default();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9741:                command.verb = 
+"start-menu-config".into();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9742:                command.payload = 
+context.start_menu.json();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9743:                if let Ok(reply) = 
+send_command(identity, &command) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9744:                    if reply.bool_field("ok") == 
+Some(false) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9745:                        return Err(Error::new(text(
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9746:                            &reply,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9747:                            "error",
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9748:                            "Start Menu update failed",
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9749:                        )));
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9750:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9751:                    result.reply = reply;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9752:                } else if context.start_menu.enabled {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9753:                    let engine = runtime_executable()?;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9754:                    use 
+std::os::windows::process::CommandExt;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9755:                    std::process::Command::new(&engine)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9756:                        .arg("--start")
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9757:                        .creation_flags(0x08000000)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9758:                        .spawn()
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9759:                        .map_err(|error| 
+Error::new(format!("Launch desktop runtime: {error}")))?;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9760:                    for _ in 0..200 {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9761:                        
+std::thread::sleep(Duration::from_millis(10));
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9863:            }
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9864:            "widgets-config" => {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9865:                
+fileio::write_json(&directory.join("widgets.json"), &context.widgets.json())?;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9866:                let mut command = Command::default();
+> C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9867:                command.verb = "widgets-config".into();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9868:                command.payload = 
+context.widgets.json();
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9869:                if let Ok(reply) = 
+send_command(identity, &command) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9870:                    if reply.bool_field("ok") == 
+Some(false) {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9871:                        return Err(Error::new(text(
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9872:                            &reply,
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9873:                            "error",
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9874:                            "Desktop Widgets update 
+failed",
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9875:                        )));
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9876:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9877:                    result.reply = reply;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9878:                } else if context.widgets.any_active() {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9879:                    let engine = runtime_executable()?;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9880:                    use 
+std::os::windows::process::CommandExt;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9881:                    std::process::Command::new(&engine)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9882:                        .arg("--start")
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9883:                        .creation_flags(0x08000000)
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9884:                        .spawn()
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9885:                        .map_err(|error| 
+Error::new(format!("Launch desktop runtime: {error}")))?;
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9886:                    for _ in 0..200 {
+  C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs:9887:                        
+std::thread::sleep(Duration::from_millis(10));
+
+
+
+
+=== 2. CONTROLLER.RS: IPC COMMANDS & MAIN LOOP ===
+
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:98:    GetClassNameW, GetForegroundWindow, 
+GetWindowLongPtrW, GetWindowRect,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:99:    GetWindowThreadProcessId, IsIconic, 
+IsWindow, IsWindowVisible, IsZoomed,
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:100:    MsgWaitForMultipleObjectsEx, 
+PeekMessageW, PostMessageW, RegisterClassExW,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:101:    RegisterWindowMessageW, ShowWindow, 
+TranslateMessage, DEVICE_NOTIFY_WINDOW_HANDLE,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:102:    GWL_EXSTYLE, MSG, 
+PBT_APMRESUMEAUTOMATIC, PBT_APMRESUMESUSPEND, PBT_APMSUSPEND,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:103:    PBT_POWERSETTINGCHANGE, QS_ALLINPUT, 
+SW_SHOWNOACTIVATE, WINEVENT_OUTOFCONTEXT,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:104:    WINEVENT_SKIPOWNPROCESS, WM_APP, 
+WM_CLOSE, WM_COMMAND, WM_DEVICECHANGE, WM_DISPLAYCHANGE,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:105:    WM_DPICHANGED, WM_ENDSESSION, 
+WM_NCCREATE, WM_NCDESTROY, WM_POWERBROADCAST, WM_QUERYENDSESSION,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:106:    WM_SETTINGCHANGE, WM_WTSSESSION_CHANGE, 
+WNDCLASSEXW, WS_EX_APPWINDOW, WS_EX_NOACTIVATE,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:107:    WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT, 
+WS_POPUP,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:108:};
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:109:
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:110:const VISIBILITY_MESSAGE: u32 = WM_APP + 7;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:111:const COVERAGE_MESSAGE: u32 = WM_APP + 8;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:112:const STARTUP_HOUSEKEEPING_MESSAGE: u32 = 
+WM_APP + 11;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:289:    widgets_settings: WidgetsSettings,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:290:    widgets: DesktopWidgetsController,
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:291:    widgets_dirty: bool,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:292:    wallpaper_fps_sample: Option<(u64, 
+Instant)>,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:293:    last_wallpaper_fps: f32,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:294:    start_menu_settings: StartMenuSettings,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:295:    start_menu: StartMenuController,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:296:    radial_settings: RadialSettings,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:297:    radial: RadialOverlay,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:298:    search_hub: SearchHubOverlay,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:299:    mac_dock: MacDockOverlay,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:300:    smart_hud: SmartHudOverlay,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:301:    drag_wheel: DragWheelOverlay,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:302:    radial_vis_dirty: bool,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:303:    radial_vis_dirty_at: Option<Instant>,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:437:            widgets_settings: 
+WidgetsSettings::default(),
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:438:            widgets: 
+DesktopWidgetsController::new(),
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:439:            widgets_dirty: false,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:440:            wallpaper_fps_sample: None,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:441:            last_wallpaper_fps: 0.0,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:442:            start_menu_settings: 
+StartMenuSettings::default(),
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:443:            start_menu: 
+StartMenuController::new(),
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:444:            radial_settings: 
+RadialSettings::default(),
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:445:            radial: RadialOverlay::new(),
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:446:            search_hub: 
+SearchHubOverlay::new(),
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:447:            mac_dock: MacDockOverlay::new(),
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:448:            smart_hud: 
+SmartHudOverlay::new(),
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:449:            drag_wheel: 
+DragWheelOverlay::new(),
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:450:            radial_vis_dirty: false,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:451:            radial_vis_dirty_at: None,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:650:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:651:        if 
+self.widgets_settings.any_active() {
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:652:            self.widgets_dirty = true;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:653:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:654:        if self.start_menu_settings.enabled {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:655:            
+self.start_menu.apply(&self.start_menu_settings);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:656:            self.start_menu_last_eval = 
+Some(Instant::now());
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:657:            self.start_menu_status_sig = 
+self.start_menu.status_signature();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:658:            self.start_menu_recheck_until = 
+if self.start_menu_status_sig.2 == 0 {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:659:                Some(Instant::now() + 
+Duration::from_secs(15))
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:660:            } else {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:661:                None
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:662:            };
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:663:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:664:        self.sync_hotkeys();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:898:
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:899:    fn sync_widgets(&mut self, force_redraw: 
+bool) {
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:900:        self.widgets_dirty = false;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:901:        if self.shutdown {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:902:            return;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:903:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:904:        let session_blocked = 
+self.policy.has(SUSPENDING | LOCKED | policy::DISPLAY_OFF);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:905:        let light_theme = 
+system_uses_light_theme();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:906:        let fps = 
+self.current_wallpaper_fps();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:907:        let fg_desk = 
+self.foreground_is_desktop();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:908:        let poster = 
+self.active_poster_path();
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:909:        self.widgets.sync(
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:910:            &self.widgets_settings,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:911:            &mut self.telemetry,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:912:            session_blocked,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:913:            light_theme,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:914:            fps,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:915:            &self.state,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:916:            fg_desk,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:917:            &poster,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:918:            force_redraw,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:919:        );
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:920:        if self.widgets.take_updates(&mut 
+self.widgets_settings) {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:921:            let _ = fileio::write_json(
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3849:                Ok(self.snapshot(false))
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3850:            }
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3851:            "widgets-config" => {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3852:                let next = 
+WidgetsSettings::parse(&command.payload)?;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3853:                let _ = 
+fileio::write_json(&self.directory.join("widgets.json"), &next.json());
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3854:                self.widgets_settings = 
+next;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3855:                self.sync_widgets(true);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3856:                self.attach_tray();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3857:                if self.state == "starting" 
+{
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3858:                    self.state = 
+"desktop-tools".into();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3859:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3860:                
+self.persist_status_throttled();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3861:                Ok(self.snapshot(false))
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3862:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3863:            "widgets-restore" => {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3868:                );
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3869:                self.widgets.restore();
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3870:                self.widgets_dirty = false;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3871:                self.persist_status();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3872:                Ok(self.snapshot(false))
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3873:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3874:            "widgets-capture" => {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3875:                let dir = command
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3876:                    .payload
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3877:                    .str_field("dir")
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3878:                    .filter(|s| 
+!s.trim().is_empty())
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3879:                    
+.map(std::path::PathBuf::from)
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3880:                    .unwrap_or_else(|| 
+self.directory.join("widget-captures"));
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3881:                let fps = 
+self.current_wallpaper_fps();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:3882:                let poster = 
+self.active_poster_path();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4731:            let hud_due = self
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4732:                .taskbar_hud
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4733:                
+.next_deadline(&effective_hud, session_blocked)
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4734:                .is_some_and(|at| 
+Instant::now() >= at);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4735:            if hud_due {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4736:                self.sync_taskbar_hud(true);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4737:            } else if 
+self.taskbar_hud_dirty {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4738:                
+self.sync_taskbar_hud(false);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4739:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4740:            let widgets_due = self
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4741:                .widgets
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4742:                
+.next_deadline(&self.widgets_settings, session_blocked)
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4743:                .is_some_and(|at| 
+Instant::now() >= at);
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4744:            if widgets_due || 
+self.widgets_dirty {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4745:                self.sync_widgets(false);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4746:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4747:            self.reconcile_transient();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4748:            self.check_terminate_gates();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4749:            if self.needs_rebuild && 
+self.rebuild_at.is_some_and(|at| Instant::now() >= at) {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4750:                
+self.qos.set(QosMode::Deadline);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4751:                self.needs_rebuild = false;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4752:                self.rebuild_at = None;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4753:                if let Err(error) = 
+self.start_domain() {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4754:                    let reason = 
+capability_message(&error);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4755:                    if 
+Self::is_resource_pressure_reason(&reason) {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4756:                        
+self.enter_resource_fallback(&reason);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4949:            if let Some(hud_due) = self
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4950:                .taskbar_hud
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4951:                
+.next_deadline(&effective_hud, session_blocked)
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4952:            {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4953:                deadline = 
+Some(deadline.map_or(hud_due, |value| value.min(hud_due)));
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4954:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4955:            if let Some(wgt_due) = self
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4956:                .widgets
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4957:                
+.next_deadline(&self.widgets_settings, session_blocked)
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4958:            {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4959:                deadline = 
+Some(deadline.map_or(wgt_due, |value| value.min(wgt_due)));
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4960:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4961:            for target in &self.targets {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4962:                if target.dynamic {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4963:                    if 
+target.certificate.positive {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4964:                        let due_us = 
+target.certificate.expires_at - RENEWAL_LEAD_US;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4965:                        let now = now_us();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4966:                        let due = 
+Instant::now()
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4967:                            + 
+Duration::from_micros(due_us.saturating_sub(now).max(0) as u64);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4968:                        deadline = 
+Some(deadline.map_or(due, |value| value.min(due)));
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4969:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5028:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5029:                    if 
+self.widgets_settings.any_active() {
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5030:                        self.widgets_dirty 
+= true;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5031:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5032:                    
+litewall_win::process::trim_working_set();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5033:                    
+self.recompute_adaptive_profile(true);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5034:                    false
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5035:                } else {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5036:                    true
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5037:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5038:            } else {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5039:                false
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5040:            };
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5041:            self.qos.set(if 
+self.needs_rebuild || boot_boost_active {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5042:                QosMode::Deadline
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5045:            });
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5046:            let result = unsafe {
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5047:                MsgWaitForMultipleObjectsEx(
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5048:                    
+Some(&waits[..wait_count]),
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5049:                    timeout,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5050:                    QS_ALLINPUT,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5051:                    
+windows::Win32::UI::WindowsAndMessaging::MWMO_INPUTAVAILABLE,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5052:                )
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5053:            };
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5054:            let index = result.0 as usize;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5055:            let base = WAIT_OBJECT_0.0 as 
+usize;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5056:            if index == base {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5057:                if let Some(raw) = 
+pipe.service() {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5058:                    let response = match 
+Command::parse(&raw) {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5059:                        Ok(command) => {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5186:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5187:                if 
+self.widgets_settings.any_active() {
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5188:                    self.widgets_dirty = 
+true;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5189:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5190:                
+self.invalidate_all_coverage();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5191:                
+self.request_rebuild("Deskband/Taskbar recreated");
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5192:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5193:            QueuedMsg::HostDestroyed { host 
+} => {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5194:                if self
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5195:                    .targets
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5196:                    .iter()
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5197:                    .any(|target| 
+target.media.generations.host == host)
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5198:                {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5199:                    
+self.request_rebuild("Explorer/host invalidated");
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5200:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5339:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5340:                if 
+self.widgets_settings.any_active() {
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5341:                    self.widgets_dirty = 
+true;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5342:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5343:                
+self.service_auto_switch(AutoSwitchTrigger::SystemEvent);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5344:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5345:            QueuedMsg::Power(pwr) => match 
+pwr {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5346:                QueuedPower::Suspend => {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5347:                    let active = 
+self.media.is_some();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5348:                    let is_media = 
+matches!(self.config.kind.as_str(), "video" | "gif" | "image");
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5349:                    self.suspended_restore 
+|= active && self.config.active && is_media;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5350:                    
+self.policy.set(SUSPENDING, true);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5351:                    
+self.taskbar_hud.restore();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5352:                    self.widgets.restore();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5353:                    
+self.publish_policy(false);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5368:                    if 
+self.widgets_settings.any_active() {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5369:                        
+self.widgets.invalidate_hardware_caches();
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5370:                        self.widgets_dirty 
+= true;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5371:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5372:                    
+self.session_snapshot(true);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5373:                    
+self.publish_policy(false);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5374:                    if let Some(media) = 
+&self.media {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5375:                        
+media.presentation_changed();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5376:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5377:                    
+self.ensure_hosts_attached();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5378:                    
+self.service_auto_switch(AutoSwitchTrigger::SystemEvent);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5379:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5380:                QueuedPower::Setting { 
+guid, value } => {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5381:                    let mut 
+display_restored = false;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5382:                    if guid == 
+GUID_CONSOLE_DISPLAY_STATE {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5391:                            }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5392:                            if 
+self.widgets_settings.any_active() {
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5393:                                
+self.widgets_dirty = true;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5394:                            }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5395:                        }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5396:                    } else if guid == 
+GUID_POWER_SAVING_STATUS {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5397:                        self.saver_active = 
+value != 0;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5398:                        
+self.energy_saver_active = self.saver_active;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5399:                        if 
+self.widgets_settings.any_active() {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5400:                            
+self.widgets.invalidate_hardware_caches();
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5401:                            
+self.widgets_dirty = true;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5402:                        }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5403:                    } else if guid == 
+GUID_ACDC_POWER_SOURCE {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5404:                        self.ac_dc = value 
+as u8;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5405:                        if 
+self.widgets_settings.any_active() {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5406:                            
+self.widgets.invalidate_hardware_caches();
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5407:                            
+self.widgets_dirty = true;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5408:                        }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5409:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5410:                    
+self.resource_snapshot(true);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5411:                    self.power_policy();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5412:                    
+self.invalidate_all_coverage();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5413:                    
+self.publish_policy(false);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5414:                    if display_restored {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5415:                        if let Some(media) 
+= &self.media {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5416:                            
+media.presentation_changed();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5417:                        }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5418:                        
+self.ensure_hosts_attached();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5419:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5448:                if 
+self.widgets_settings.any_active() {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5449:                    
+self.widgets.invalidate_hardware_caches();
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5450:                    self.widgets_dirty = 
+true;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5451:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5452:                if 
+self.radial_settings.enabled {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5453:                    self.radial_vis_dirty = 
+true;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5454:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5455:                self.publish_policy(false);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5456:                if let Some(media) = 
+&self.media {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5457:                    
+media.presentation_changed();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5458:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5459:                
+self.ensure_hosts_attached();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5460:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5461:            QueuedMsg::DisplayChange => {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5462:                if 
+self.taskbar_settings.enabled {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5483:                if 
+self.widgets_settings.any_active() {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5484:                    
+self.widgets.invalidate_hardware_caches();
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5485:                    self.widgets_dirty = 
+true;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5486:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5487:                
+self.request_rebuild("display topology changed");
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5488:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5489:            QueuedMsg::DeviceChange { 
+event_type } => {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5490:                // Filter out non-display 
+USB/storage device storms (0x0007 = DBT_DEVNODES_CHANGED).
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5491:                if event_type == 0x0007 && 
+self.widgets_settings.any_active() {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5492:                    
+self.widgets.invalidate_hardware_caches();
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5493:                    self.widgets_dirty = 
+true;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5494:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5495:                if event_type == 0x0007 && 
+self.display_topology_changed() {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5496:                    if 
+self.taskbar_settings.enabled {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5497:                        
+self.taskbar.mark_force_reapply();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5498:                        self.taskbar_dirty 
+= true;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5499:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5500:                    if 
+self.taskbar_hud_settings.enabled {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5501:                        
+self.taskbar_hud_dirty = true;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5502:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5503:                    
+self.request_rebuild("display topology changed");
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5504:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5505:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5506:            QueuedMsg::WidgetsEvent => {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5507:                if 
+self.widgets_settings.any_active() {
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5508:                    self.widgets_dirty = 
+true;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5509:                }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5510:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5511:            QueuedMsg::UpdateCheckDone { 
+info } => {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5512:                self.update_check_in_flight 
+= false;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5513:                self.available_update = 
+info.clone();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5514:                if let Some(ref update) = 
+info {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5515:                    let mut st = 
+litewall_win::updates::load_state();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5516:                    if 
+st.last_notified_version != update.version && self.tray.registered() {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5517:                        let short = 
+litewall_core::updates::short_version(&update.version);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5518:                        self.tray
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5519:                            
+.notify_update(&short, &update.notes, &update.details);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5520:                        
+st.last_notified_version = update.version.clone();
+
+
+
+
+=== 3. WIDGETS.RS: REDRAW GATE & DEADLINE (LINES 620-780 & 805-875) ===
+            };
+
+            let wd = self.net_feed.weather(&eff_inst.param);
+            let tickers = if eff_inst.kind == "nothing_ticker" {
+                self.net_feed.tickers(&eff_inst.param)
+            } else {
+                Vec::new()
+            };
+            let hw_ref = self.hw_specs.as_ref();
+            let empty_hw = HardwareSpecs::default();
+
+            let rdata = WidgetRenderData {
+                year: i32::from(lt.wYear),
+                month: u32::from(lt.wMonth),
+                day: u32::from(lt.wDay),
+                dow: u32::from(lt.wDayOfWeek),
+                hour24: u32::from(lt.wHour),
+                minute: u32::from(lt.wMinute),
+                second: u32::from(lt.wSecond),
+                utc_hour24: u32::from(st.wHour),
+                utc_minute: u32::from(st.wMinute),
+                flip_anim_t,
+                sample: &self.last_sample,
+                sparkline: &self.sparkline,
+                hw_specs: hw_ref.unwrap_or(&empty_hw),
+                uptime_secs,
+                net_info: &net_info,
+                ping_ms,
+                drives: &self.drives_cache,
+                display: &self.display_cache,
+                wallpaper_fps,
+                wallpaper_state,
+                power: &self.power_cache,
+                audio: &self.audio_cache,
+                weather: wd.as_ref(),
+                tickers: &tickers,
+                media: &media_info,
+                spectrum: &spectrum_bands,
+                spectrum_active: spec_active,
+                focus_elapsed_sec,
+                focus_running: win.focus_running,
+                cal_year: win.cal_year,
+                cal_month: win.cal_month,
+                photo_caption: &photo_caption,
+                photo_still: photo_still.as_ref(),
+                dock_icons: &dock_stills,
+                spotlight_active: win.spotlight_active,
+                spotlight_query: &win.spotlight_query,
+                spotlight_results: &win.spotlight_results,
+                spotlight_sel: win.spotlight_sel,
+                light_theme,
+                is_hovered: win.hovered,
+                is_dragging: win.drag_start.is_some_and(|d| d.dragging),
+                effective_locked,
+                hover_pt: win.hover_pt,
+            };
+
+            let dpi = dpi_for_window(win.hwnd);
+            win.current_dpi = dpi;
+            win.current_scale_pct = eff_inst.scale_pct;
+            let dpi_scale = dpi as f32 / 96.0;
+            let user_scale = f32::from(eff_inst.scale_pct.clamp(70, 180)) / 100.0;
+            let total_scale = dpi_scale * user_scale;
+            let (base_w, base_h) = base_widget_dimensions(&eff_inst, &rdata);
+            let w_px = (base_w * total_scale).round().max(32.0) as i32;
+            let h_px = (base_h * total_scale).round().max(24.0) as i32;
+
+            let (mut x_px, mut y_px) = if win.drag_start.is_some_and(|d| d.dragging) {
+                let mut rc = RECT::default();
+                let _ = unsafe { GetWindowRect(win.hwnd, &mut rc) };
+                (rc.left, rc.top)
+            } else {
+                (
+                    (eff_x as f32 * dpi_scale).round() as i32,
+                    (eff_y as f32 * dpi_scale).round() as i32,
+                )
+            };
+            let clamped = clamp_to_monitor_work_area(x_px, y_px, w_px, h_px);
+            x_px = clamped.0;
+            y_px = clamped.1;
+
+            let sig = compute_widget_sig(
+                &eff_inst,
+                entry.interactive,
+                &rdata,
+                w_px,
+                h_px,
+                dpi,
+                self.net_feed.generation(),
+                self.ping_worker.generation(),
+                self.media_worker.generation(),
+            );
+
+            let size_changed = win
+                .dib
+                .as_ref()
+                .is_none_or(|d| d.width != w_px || d.height != h_px);
+            let need_redraw = force_redraw || size_changed || !win.visible || sig != win.last_sig;
+
+            if need_redraw {
+                if size_changed {
+                    win.dib = WidgetDib::new(w_px, h_px);
+                }
+                if let Some(dib) = &win.dib {
+                    if self.canvas.begin(dib, total_scale) {
+                        win.hits = render_widget(&mut self.canvas, &eff_inst, base_w, base_h, &rdata);
+                        self.canvas.end();
+
+                        let src_pt = POINT { x: 0, y: 0 };
+                        let dst_pt = POINT { x: x_px, y: y_px };
+                        let sz = SIZE {
+                            cx: w_px,
+                            cy: h_px,
+                        };
+                        let blend = BLENDFUNCTION {
+                            BlendOp: AC_SRC_OVER as u8,
+                            BlendFlags: 0,
+                            SourceConstantAlpha: 255,
+                            AlphaFormat: AC_SRC_ALPHA as u8,
+                        };
+                        let _ = unsafe {
+                            UpdateLayeredWindow(
+                                win.hwnd,
+                                None,
+                                Some(&dst_pt),
+                                Some(&sz),
+                                Some(dib.dc),
+                                Some(&src_pt),
+                                COLORREF(0),
+                                Some(&blend),
+                                ULW_ALPHA,
+                            )
+                        };
+                        win.last_sig = sig;
+                        win.last_render_at = Some(Instant::now());
+                        self.redraw_count = self.redraw_count.wrapping_add(1);
+                    }
+                }
+            }
+
+            let px_rect = (x_px, y_px, w_px, h_px);
+            let need_z_or_pos = !win.visible
+                || z_order_refresh
+                || win.last_px_rect != px_rect
+                || win.last_spotlight_z != win.spotlight_active;
+            if need_z_or_pos {
+                let target_z = if win.spotlight_active {
+                    HWND_TOP
+                } else {
+                    insert_after
+                };
+                unsafe {
+                    let _ = SetWindowPos(
+                        win.hwnd,
+                        Some(target_z),
+                        x_px,
+                        y_px,
+                        w_px,
+                        h_px,
+                        SWP_NOACTIVATE | if !win.visible { SWP_SHOWWINDOW } else { Default::default() },
+
+--- next_deadline rest ---
+        let mut min_periodic_ms: Option<u64> = None;
+        let mut push_ms = |ms: u64| {
+            min_periodic_ms = Some(min_periodic_ms.map_or(ms, |cur| cur.min(ms)));
+        };
+        let mut has_minute_aligned = false;
+
+        for w in &settings.widgets {
+            if !w.enabled {
+                continue;
+            }
+            if let Some(win) = self.windows.get(&w.uid) {
+                if win.flip_started_at.is_some() {
+                    push_ms(28);
+                    continue;
+                }
+                if win.focus_running {
+                    push_ms(1000);
+                }
+            }
+            match w.kind.as_str() {
+                "vis_bubble" | "monstercat_eq" => {
+                    if self.spectrum_worker.is_active() {
+                        push_ms(33);
+                    }
+                }
+                "swiss_analog" | "nothing_twin_dials" | "orbital_telemetry" | "sparkline_graph"
+                | "net_speed_ping" | "thermal_power_pill" | "display_fps_badge" | "smart_summary" => {
+                    push_ms(1000);
+                }
+                "media_pill" => {
+                    if self.media_worker.info().playing {
+                        push_ms(900);
+                    } else {
+                        push_ms(2000);
+                    }
+                }
+                "control_center" | "nothing_toggles" => {
+                    push_ms(2000);
+                }
+                "battery_ring" | "hw_spec_card" => {
+                    push_ms(5000);
+                }
+                "drive_vaults" => {
+                    push_ms(30_000);
+                }
+                _ => {
+                    has_minute_aligned = true;
+                }
+            }
+        }
+
+        let mut out = min_periodic_ms.map(|ms| base + Duration::from_millis(ms));
+        if has_minute_aligned {
+            let lt = unsafe { GetLocalTime() };
+            if self.last_sync_hm != Some((lt.wHour, lt.wMinute)) {
+                return Some(Instant::now());
+            }
+            let secs_left = (60u64).saturating_sub(u64::from(lt.wSecond)).max(1);
+            let minute_due = Instant::now() + Duration::from_millis(secs_left * 1000 + 50);
+            out = Some(out.map_or(minute_due, |cur| cur.min(minute_due)));
+        }
+        out
+    }
+
+    fn drain_inputs(&mut self, settings: &WidgetsSettings) {
+        let events: Vec<WidgetWinInput> = {
+            let mut s = self.sink.lock().unwrap();
+            s.events.drain(..).collect()
+        };
+        for ev in events {
+            match ev {
+                WidgetWinInput::MouseMove { uid, x_px, y_px } => {
+                    self.handle_mouse_move(&uid, x_px, y_px);
+                }
+                WidgetWinInput::MouseLeave { uid } => {

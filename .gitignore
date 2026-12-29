@@ -11,3 +11,7 @@ LiteWallpaper-*-Launch-Promo-*.mp4
 !docs/media/*.mp4
 /linux/target/
 /linux/dist/
+*_build.txt
+part2_scan.txt
+fix_*.txt
+release/*.zip

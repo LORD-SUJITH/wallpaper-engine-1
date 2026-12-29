@@ -1,0 +1,1812 @@
+﻿
+
+=== 1. CRATES FILE TREE ===
+\crates\litewall-core\build.rs
+\crates\litewall-core\Cargo.toml
+\crates\litewall-core\src\adapter_domains.rs
+\crates\litewall-core\src\adaptive.rs
+\crates\litewall-core\src\admission.rs
+\crates\litewall-core\src\blocker.rs
+\crates\litewall-core\src\build.rs
+\crates\litewall-core\src\config.rs
+\crates\litewall-core\src\coverage.rs
+\crates\litewall-core\src\error.rs
+\crates\litewall-core\src\host.rs
+\crates\litewall-core\src\ipc.rs
+\crates\litewall-core\src\json.rs
+\crates\litewall-core\src\lib.rs
+\crates\litewall-core\src\library_logic.rs
+\crates\litewall-core\src\optimizer.rs
+\crates\litewall-core\src\output_policy.rs
+\crates\litewall-core\src\output_selection.rs
+\crates\litewall-core\src\output_topology.rs
+\crates\litewall-core\src\playlist.rs
+\crates\litewall-core\src\policy.rs
+\crates\litewall-core\src\poster.rs
+\crates\litewall-core\src\presenters.rs
+\crates\litewall-core\src\producer.rs
+\crates\litewall-core\src\radial.rs
+\crates\litewall-core\src\resource_gate.rs
+\crates\litewall-core\src\restore_journal.rs
+\crates\litewall-core\src\session_gate.rs
+\crates\litewall-core\src\settings.rs
+\crates\litewall-core\src\speed.rs
+\crates\litewall-core\src\startup_mapping.rs
+\crates\litewall-core\src\startup_trace.rs
+\crates\litewall-core\src\start_menu.rs
+\crates\litewall-core\src\status.rs
+\crates\litewall-core\src\taskbar.rs
+\crates\litewall-core\src\taskbar_hud.rs
+\crates\litewall-core\src\time.rs
+\crates\litewall-core\src\trace.rs
+\crates\litewall-core\src\traits.rs
+\crates\litewall-core\src\updates.rs
+\crates\litewall-core\src\widgets.rs
+\crates\litewall-core\tests\core_logic_tests.rs
+\crates\litewall-core\tests\model_tests.rs
+\crates\litewall-core\tests\product_logic_tests.rs
+\crates\litewall-core\tests\topology_tests.rs
+\crates\litewall-media\build.rs
+\crates\litewall-media\Cargo.toml
+\crates\litewall-media\examples\soak_verify.rs
+\crates\litewall-media\src\audio.rs
+\crates\litewall-media\src\capability.rs
+\crates\litewall-media\src\d3d.rs
+\crates\litewall-media\src\lib.rs
+\crates\litewall-media\src\preloader.rs
+\crates\litewall-media\src\session.rs
+\crates\litewall-runtime\build.rs
+\crates\litewall-runtime\Cargo.toml
+\crates\litewall-runtime\src\controller.rs
+\crates\litewall-runtime\src\main.rs
+\crates\litewall-runtime\src\playlists.rs
+\crates\litewall-taskbar-tap\build.rs
+\crates\litewall-taskbar-tap\Cargo.toml
+\crates\litewall-taskbar-tap\src\lib.rs
+\crates\litewall-taskbar-tap\src\start_menu.rs
+\crates\litewall-ui\build.rs
+\crates\litewall-ui\Cargo.toml
+\crates\litewall-ui\src\app.rs
+\crates\litewall-ui\src\app_accessibility.rs
+\crates\litewall-ui\src\canvas.rs
+\crates\litewall-ui\src\layout.rs
+\crates\litewall-ui\src\library.rs
+\crates\litewall-ui\src\main.rs
+\crates\litewall-ui\src\media_jobs.rs
+\crates\litewall-ui\src\render.rs
+\crates\litewall-ui\src\social_links.rs
+\crates\litewall-win\Cargo.toml
+\crates\litewall-win\src\coverage.rs
+\crates\litewall-win\src\d2d_shared.rs
+\crates\litewall-win\src\desktop.rs
+\crates\litewall-win\src\dpi.rs
+\crates\litewall-win\src\error.rs
+\crates\litewall-win\src\event_hooks.rs
+\crates\litewall-win\src\fileio.rs
+\crates\litewall-win\src\handles.rs
+\crates\litewall-win\src\hotkeys.rs
+\crates\litewall-win\src\icon.rs
+\crates\litewall-win\src\imaging.rs
+\crates\litewall-win\src\ipc.rs
+\crates\litewall-win\src\lib.rs
+\crates\litewall-win\src\mapping.rs
+\crates\litewall-win\src\paths.rs
+\crates\litewall-win\src\process.rs
+\crates\litewall-win\src\qos.rs
+\crates\litewall-win\src\radial.rs
+\crates\litewall-win\src\session.rs
+\crates\litewall-win\src\shell_icons.rs
+\crates\litewall-win\src\startup_task.rs
+\crates\litewall-win\src\start_menu.rs
+\crates\litewall-win\src\strings.rs
+\crates\litewall-win\src\taskbar.rs
+\crates\litewall-win\src\taskbar_hud.rs
+\crates\litewall-win\src\telemetry.rs
+\crates\litewall-win\src\tray.rs
+\crates\litewall-win\src\trigger.rs
+\crates\litewall-win\src\updates.rs
+\crates\litewall-win\src\wallpaper.rs
+\crates\litewall-win\src\widgets.rs
+\crates\litewall-win\src\widget_providers.rs
+\crates\litewall-win\src\widget_render.rs
+
+=== 2. Cargo.toml, build.rs & rust-toolchain.toml ===
+--- \crates\litewall-core\src\build.rs ---
+use crate::json::Json;
+
+pub const VERSION: &str = env!("LITEWALL_VERSION");
+pub const COMMIT: &str = env!("LITEWALL_COMMIT");
+pub const CHANNEL: &str = "Release";
+pub const AUTHOR: &str = env!("LITEWALL_AUTHOR");
+pub const COPYRIGHT: &str = env!("LITEWALL_COPYRIGHT");
+pub const REPOSITORY: &str = env!("LITEWALL_REPOSITORY");
+pub const SUPPORT: &str = env!("LITEWALL_SUPPORT");
+pub const UPDATE_URL: &str = env!("LITEWALL_UPDATE_URL");
+
+/// Reject credentials, local targets, shell syntax and non-HTTPS protocols.
+pub fn safe_link(value: &str) -> bool {
+    if !value.starts_with("https://") || value.len() > 2048 {
+        return false;
+    }
+    if value
+        .chars()
+        .any(|c| c.is_control() || matches!(c, '\\' | '"' | '<' | '>' | ' ' | '\'' | '&' | '|' | ';' | '$'))
+    {
+        return false;
+    }
+    let host = &value[8..];
+    let host = host.split(['/', '?', '#']).next().unwrap_or("");
+    let host_trimmed = host.trim_end_matches('.');
+    if host.is_empty()
+        || host_trimmed.is_empty()
+        || host.contains('@')
+        || host.contains(':')
+        || !host_trimmed.contains('.')
+        || !host
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
+    {
+        return false;
+    }
+    let lower = host_trimmed.to_ascii_lowercase();
+    !(lower == "localhost"
+        || lower.ends_with(".localhost")
+        || lower.starts_with("127.")
+        || lower == "0.0.0.0"
+        || lower.starts_with("10.")
+        || lower.starts_with("169.254.")
+        || is_rfc1918_172(&lower)
+        || lower.starts_with("192.168."))
+}
+
+fn is_rfc1918_172(host: &str) -> bool {
+    let Some(rest) = host.strip_prefix("172.") else {
+        return false;
+    };
+    let Some(octet) = rest.split('.').next().and_then(|p| p.parse::<u8>().ok()) else {
+        return false;
+    };
+    (16..=31).contains(&octet) && rest.split('.').count() == 3
+}
+
+pub fn metadata() -> Json {
+    let mut value = Json::object();
+    value
+        .set("version", VERSION)
+        .set("commit", COMMIT)
+        .set("channel", CHANNEL)
+        .set("author", AUTHOR)
+        .set("copyright", COPYRIGHT)
+        .set("repository", REPOSITORY)
+        .set("support_url", SUPPORT);
+    value
+}
+
+pub fn version() -> &'static str {
+    VERSION
+}
+
+pub fn short_version() -> String {
+    crate::updates::short_version(VERSION)
+}
+
+pub fn commit() -> &'static str {
+    COMMIT
+}
+--- \crates\litewall-core\build.rs ---
+use std::fs;
+use std::path::PathBuf;
+use std::process::Command;
+
+fn git(args: &[&str], root: &PathBuf) -> String {
+    Command::new("git")
+        .args(args)
+        .current_dir(root)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default()
+}
+
+fn main() {
+    let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
+    let root = manifest
+        .ancestors()
+        .nth(2)
+        .map(|p| p.to_path_buf())
+        .unwrap_or(manifest);
+    println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-env-changed=LITEWALL_VERSION");
+    println!("cargo:rerun-if-env-changed=LITEWALL_COMMIT");
+    println!("cargo:rerun-if-env-changed=LITEWALL_AUTHOR");
+    println!("cargo:rerun-if-env-changed=LITEWALL_COPYRIGHT");
+    println!("cargo:rerun-if-env-changed=LITEWALL_REPOSITORY");
+    println!("cargo:rerun-if-env-changed=LITEWALL_SUPPORT");
+    println!("cargo:rerun-if-env-changed=LITEWALL_UPDATE_URL");
+    println!("cargo:rerun-if-changed=../../release/identity.json");
+
+    let version = std::env::var("LITEWALL_VERSION")
+        .or_else(|_| std::env::var("CARGO_PKG_VERSION"))
+        .unwrap_or_else(|_| "3.0.0".into());
+    let commit =
+        std::env::var("LITEWALL_COMMIT").unwrap_or_else(|_| git(&["rev-parse", "HEAD"], &root));
+    let mut author = String::from("Hasib (@HM-dev3)");
+    let mut copyright = String::from("Copyright (c) 2026 Hasib (HM-dev3)");
+    let mut repository = String::from("https://github.com/HM-dev3/lite-wallpaper");
+    let mut support = String::from("https://github.com/HM-dev3/lite-wallpaper/issues");
+    let mut update_url =
+        String::from("https://api.github.com/repos/HM-dev3/lite-wallpaper/releases/latest");
+    if let Ok(text) = fs::read_to_string(root.join("release/identity.json")) {
+        // Minimal extraction: the file is tiny, stable JSON written by the owner.
+        if let Some(value) = json_string(&text, "author") {
+            if !value.is_empty() {
+                author = value;
+            }
+        }
+        if let Some(value) = json_string(&text, "copyright") {
+            if !value.is_empty() {
+                copyright = value;
+            }
+        }
+        if let Some(value) = json_string(&text, "repository") {
+            repository = value;
+        }
+        if let Some(value) = json_string(&text, "support_url") {
+            support = value;
+        }
+        if let Some(value) = json_string(&text, "update_url") {
+            if !value.is_empty() {
+                update_url = value;
+            }
+        }
+    }
+    if let Ok(value) = std::env::var("LITEWALL_AUTHOR") {
+        author = value;
+    }
+    if let Ok(value) = std::env::var("LITEWALL_COPYRIGHT") {
+        copyright = value;
+    }
+    if let Ok(value) = std::env::var("LITEWALL_REPOSITORY") {
+        repository = value;
+    }
+    if let Ok(value) = std::env::var("LITEWALL_SUPPORT") {
+        support = value;
+    }
+    if let Ok(value) = std::env::var("LITEWALL_UPDATE_URL") {
+        update_url = value;
+    }
+    println!("cargo:rustc-env=LITEWALL_VERSION={version}");
+    println!("cargo:rustc-env=LITEWALL_COMMIT={commit}");
+    println!("cargo:rustc-env=LITEWALL_AUTHOR={author}");
+    println!("cargo:rustc-env=LITEWALL_COPYRIGHT={copyright}");
+    println!("cargo:rustc-env=LITEWALL_REPOSITORY={repository}");
+    println!("cargo:rustc-env=LITEWALL_SUPPORT={support}");
+    println!("cargo:rustc-env=LITEWALL_UPDATE_URL={update_url}");
+    println!("cargo:rustc-env=LITEWALL_ROOT={}", root.display());
+}
+
+fn json_string(text: &str, key: &str) -> Option<String> {
+    let needle = format!("\"{key}\"");
+    let start = text.find(&needle)? + needle.len();
+    let rest = &text[start..];
+    let colon = rest.find(':')?;
+    let rest = rest[colon + 1..].trim_start();
+    if !rest.starts_with('"') {
+        return None;
+    }
+    let mut out = String::new();
+    let mut chars = rest[1..].chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '"' => return Some(out),
+            '\\' => match chars.next()? {
+                '"' => out.push('"'),
+                '\\' => out.push('\\'),
+                '/' => out.push('/'),
+                'n' => out.push('\n'),
+                'r' => out.push('\r'),
+                't' => out.push('\t'),
+                other => out.push(other),
+            },
+            other => out.push(other),
+        }
+    }
+    None
+}
+--- \crates\litewall-core\Cargo.toml ---
+[package]
+name = "litewall-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[features]
+default = []
+windows-errors = ["dep:windows-core"]
+
+[dependencies.windows-core]
+version = "0.62.2"
+optional = true
+
+[lints]
+workspace = true
+--- \crates\litewall-media\build.rs ---
+use std::env;
+use std::fs;
+use std::path::PathBuf;
+use windows::core::{PCSTR, s};
+use windows::Win32::Graphics::Direct3D::Fxc::{D3DCompile, D3DCOMPILE_OPTIMIZATION_LEVEL3};
+use windows::Win32::Graphics::Direct3D::ID3DBlob;
+
+const SHADER_HLSL: &str = r#"
+cbuffer Params : register(b0) {
+    float4 src_rect;     // u_min, v_min, u_span, v_span
+    float4 dst_rect;     // x_min, y_min, x_span, y_span
+    float4 color_params; // brightness [-1,1], contrast [-1,1], saturation [-1,1], hue_rad
+    float4 extra;        // sharpness [-1,1], texel_x, texel_y, fade_alpha [0,1]
+    float4 mode;         // rot (0/1/2/3), bt601 (0/1), full_range (0/1), 0.0
+};
+
+struct VSIn {
+    float2 pos : POSITION;
+    float2 uv  : TEXCOORD0;
+};
+
+struct PSIn {
+    float4 pos : SV_POSITION;
+    float2 uv  : TEXCOORD0;
+};
+
+PSIn VS_QUAD(VSIn input) {
+    PSIn output;
+    output.pos = float4(input.pos, 0.0, 1.0);
+    output.uv = input.uv;
+    return output;
+}
+
+Texture2D tex_y : register(t0);
+Texture2D tex_uv : register(t1);
+Texture2D tex_bgra : register(t0);
+Texture2D tex_prev : register(t2);
+SamplerState samp : register(s0);
+
+bool map_uv(float2 out_uv, out float2 src_uv) {
+    float2 rel = (out_uv - dst_rect.xy) / dst_rect.zw;
+    if (rel.x < 0.0 || rel.x > 1.0 || rel.y < 0.0 || rel.y > 1.0) {
+        src_uv = float2(0.0, 0.0);
+        return false;
+    }
+    float rot = mode.x;
+    float2 r = rel;
+    if (rot > 2.5) {
+        r = float2(1.0 - rel.y, rel.x);
+    } else if (rot > 1.5) {
+        r = float2(1.0 - rel.x, 1.0 - rel.y);
+    } else if (rot > 0.5) {
+        r = float2(rel.y, 1.0 - rel.x);
+    }
+    src_uv = src_rect.xy + r * src_rect.zw;
+    return true;
+}
+
+float3 yuv_to_rgb(float y_raw, float2 uv_raw) {
+    bool bt601 = mode.y > 0.5;
+    bool full = mode.z > 0.5;
+
+    float y = full ? y_raw : ((y_raw - 16.0 / 255.0) * (255.0 / 219.0));
+    float u = full ? (uv_raw.x - 128.0 / 255.0) : ((uv_raw.x - 128.0 / 255.0) * (255.0 / 224.0));
+    float v = full ? (uv_raw.y - 128.0 / 255.0) : ((uv_raw.y - 128.0 / 255.0) * (255.0 / 224.0));
+
+    float3 rgb;
+    if (bt601) {
+        rgb.r = y + 1.402000 * v;
+        rgb.g = y - 0.344136 * u - 0.714136 * v;
+        rgb.b = y + 1.772000 * u;
+    } else {
+        rgb.r = y + 1.574800 * v;
+        rgb.g = y - 0.187324 * u - 0.468124 * v;
+        rgb.b = y + 1.855600 * u;
+    }
+    return saturate(rgb);
+}
+
+float3 apply_visual(float3 rgb) {
+    float brightness = color_params.x;
+    float contrast = color_params.y;
+    float saturation = color_params.z;
+    float hue = color_params.w;
+
+    float c_scale = (contrast >= 0.0) ? (1.0 + contrast * 1.5) : (1.0 + contrast * 0.75);
+    rgb = (rgb - 0.5) * c_scale + 0.5 + brightness * 0.45;
+    rgb = saturate(rgb);
+
+    float lum = dot(rgb, float3(0.2126, 0.7152, 0.0722));
+    rgb = lerp(float3(lum, lum, lum), rgb, max(0.0, 1.0 + saturation));
+
+    if (abs(hue) > 1e-4) {
+        float3 k = float3(0.57735027, 0.57735027, 0.57735027);
+        float c = cos(hue);
+        rgb = rgb * c + cross(k, rgb) * sin(hue) + k * dot(k, rgb) * (1.0 - c);
+    }
+    return saturate(rgb);
+}
+
+float4 PS_NV12_FAST(PSIn input) : SV_TARGET {
+    float2 uv;
+    if (!map_uv(input.uv, uv)) {
+        return float4(0.0, 0.0, 0.0, 1.0);
+    }
+    float y = tex_y.Sample(samp, uv).r;
+    float2 c = tex_uv.Sample(samp, uv).rg;
+    return float4(yuv_to_rgb(y, c), 1.0);
+}
+
+float4 PS_NV12_VISUAL(PSIn input) : SV_TARGET {
+    float2 uv;
+    if (!map_uv(input.uv, uv)) {
+        return float4(0.0, 0.0, 0.0, 1.0);
+    }
+    float y = tex_y.Sample(samp, uv).r;
+    float2 c = tex_uv.Sample(samp, uv).rg;
+    return float4(apply_visual(yuv_to_rgb(y, c)), 1.0);
+}
+
+float4 PS_NV12_SHARP(PSIn input) : SV_TARGET {
+    float2 uv;
+    if (!map_uv(input.uv, uv)) {
+        return float4(0.0, 0.0, 0.0, 1.0);
+    }
+    float y = tex_y.Sample(samp, uv).r;
+    float2 d = extra.yz;
+    float2 uv_min = src_rect.xy + 0.5 * d;
+    float2 uv_max = max(uv_min, src_rect.xy + src_rect.zw - 0.5 * d);
+    float y_avg = 0.25 * (
+        tex_y.Sample(samp, clamp(uv + float2(d.x, 0.0), uv_min, uv_max)).r +
+        tex_y.Sample(samp, clamp(uv - float2(d.x, 0.0), uv_min, uv_max)).r +
+        tex_y.Sample(samp, clamp(uv + float2(0.0, d.y), uv_min, uv_max)).r +
+        tex_y.Sample(samp, clamp(uv - float2(0.0, d.y), uv_min, uv_max)).r
+    );
+    y = saturate(y + extra.x * 0.85 * (y - y_avg));
+    float2 c = tex_uv.Sample(samp, clamp(uv, uv_min, uv_max)).rg;
+    return float4(apply_visual(yuv_to_rgb(y, c)), 1.0);
+}
+
+float4 PS_BGRA_FAST(PSIn input) : SV_TARGET {
+    float2 uv;
+    if (!map_uv(input.uv, uv)) {
+        return float4(0.0, 0.0, 0.0, 1.0);
+    }
+    return float4(tex_bgra.Sample(samp, uv).rgb, 1.0);
+}
+
+float4 PS_BGRA_VISUAL(PSIn input) : SV_TARGET {
+    float2 uv;
+    if (!map_uv(input.uv, uv)) {
+        return float4(0.0, 0.0, 0.0, 1.0);
+    }
+    float3 rgb = tex_bgra.Sample(samp, uv).rgb;
+    return float4(apply_visual(rgb), 1.0);
+}
+
+float4 PS_BGRA_SHARP(PSIn input) : SV_TARGET {
+    float2 uv;
+    if (!map_uv(input.uv, uv)) {
+        return float4(0.0, 0.0, 0.0, 1.0);
+    }
+    float3 rgb = tex_bgra.Sample(samp, uv).rgb;
+    float3 w = float3(0.2126, 0.7152, 0.0722);
+    float2 d = extra.yz;
+    float2 uv_min = src_rect.xy + 0.5 * d;
+    float2 uv_max = max(uv_min, src_rect.xy + src_rect.zw - 0.5 * d);
+    float lum_c = dot(rgb, w);
+    float lum_avg = 0.25 * (
+        dot(tex_bgra.Sample(samp, clamp(uv + float2(d.x, 0.0), uv_min, uv_max)).rgb, w) +
+        dot(tex_bgra.Sample(samp, clamp(uv - float2(d.x, 0.0), uv_min, uv_max)).rgb, w) +
+        dot(tex_bgra.Sample(samp, clamp(uv + float2(0.0, d.y), uv_min, uv_max)).rgb, w) +
+        dot(tex_bgra.Sample(samp, clamp(uv - float2(0.0, d.y), uv_min, uv_max)).rgb, w)
+    );
+    rgb = saturate(rgb + extra.x * 0.85 * (lum_c - lum_avg));
+    return float4(apply_visual(rgb), 1.0);
+}
+
+float4 PS_NV12_CROSSFADE(PSIn input) : SV_TARGET {
+    float3 next_rgb = float3(0.0, 0.0, 0.0);
+    float2 uv;
+    if (map_uv(input.uv, uv)) {
+        float y = tex_y.Sample(samp, uv).r;
+        float2 c = tex_uv.Sample(samp, uv).rg;
+        next_rgb = apply_visual(yuv_to_rgb(y, c));
+    }
+    float3 prev_rgb = tex_prev.Sample(samp, input.uv).rgb;
+    return float4(lerp(prev_rgb, next_rgb, saturate(extra.w)), 1.0);
+}
+
+float4 PS_BGRA_CROSSFADE(PSIn input) : SV_TARGET {
+    float3 next_rgb = float3(0.0, 0.0, 0.0);
+    float2 uv;
+    if (map_uv(input.uv, uv)) {
+        next_rgb = apply_visual(tex_bgra.Sample(samp, uv).rgb);
+    }
+    float3 prev_rgb = tex_prev.Sample(samp, input.uv).rgb;
+    return float4(lerp(prev_rgb, next_rgb, saturate(extra.w)), 1.0);
+}
+"#;
+
+fn compile_shader(entry: PCSTR, target: PCSTR) -> Vec<u8> {
+    let mut code: Option<ID3DBlob> = None;
+    let mut errors: Option<ID3DBlob> = None;
+    let res = unsafe {
+        D3DCompile(
+            SHADER_HLSL.as_ptr() as *const core::ffi::c_void,
+            SHADER_HLSL.len(),
+            s!("litewall_shaders.hlsl"),
+            None,
+            None,
+            entry,
+            target,
+            D3DCOMPILE_OPTIMIZATION_LEVEL3,
+            0,
+            &mut code,
+            Some(&mut errors),
+        )
+    };
+    if let Err(err) = res {
+        let msg = errors
+            .as_ref()
+            .map(|blob| unsafe {
+                let ptr = blob.GetBufferPointer() as *const u8;
+                let len = blob.GetBufferSize();
+                String::from_utf8_lossy(std::slice::from_raw_parts(ptr, len)).into_owned()
+            })
+            .unwrap_or_default();
+        panic!("D3DCompile failed for entry {:?}: {err} â€” {msg}", entry);
+    }
+    let blob = code.expect("compiled shader blob");
+    unsafe {
+        let ptr = blob.GetBufferPointer() as *const u8;
+        let len = blob.GetBufferSize();
+        std::slice::from_raw_parts(ptr, len).to_vec()
+    }
+}
+
+fn format_bytes(name: &str, bytes: &[u8]) -> String {
+    let mut out = format!("pub static {name}: &[u8] = &[\n");
+    for chunk in bytes.chunks(16) {
+        out.push_str("   ");
+        for b in chunk {
+            out.push_str(&format!(" 0x{b:02X},"));
+        }
+        out.push('\n');
+    }
+    out.push_str("];\n");
+    out
+}
+
+fn main() {
+    println!("cargo:rerun-if-changed=build.rs");
+    let entries: [(&str, PCSTR, PCSTR); 9] = [
+        ("VS_QUAD", s!("VS_QUAD"), s!("vs_4_0_level_9_1")),
+        ("PS_NV12_FAST", s!("PS_NV12_FAST"), s!("ps_4_0")),
+        ("PS_NV12_VISUAL", s!("PS_NV12_VISUAL"), s!("ps_4_0")),
+        ("PS_NV12_SHARP", s!("PS_NV12_SHARP"), s!("ps_4_0")),
+        ("PS_NV12_CROSSFADE", s!("PS_NV12_CROSSFADE"), s!("ps_4_0")),
+        ("PS_BGRA_FAST", s!("PS_BGRA_FAST"), s!("ps_4_0_level_9_1")),
+        ("PS_BGRA_VISUAL", s!("PS_BGRA_VISUAL"), s!("ps_4_0_level_9_3")),
+        ("PS_BGRA_SHARP", s!("PS_BGRA_SHARP"), s!("ps_4_0_level_9_3")),
+        ("PS_BGRA_CROSSFADE", s!("PS_BGRA_CROSSFADE"), s!("ps_4_0_level_9_3")),
+    ];
+    let mut generated = String::from("// Auto-generated precompiled D3D11 bytecode.\n");
+    for (name, entry, target) in entries {
+        let bytecode = compile_shader(entry, target);
+        generated.push_str(&format_bytes(name, &bytecode));
+    }
+    let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR"));
+    fs::write(out_dir.join("shaders.rs"), generated).expect("write shaders.rs");
+}
+--- \crates\litewall-media\Cargo.toml ---
+[package]
+name = "litewall-media"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+litewall-core = { workspace = true, features = ["windows-errors"] }
+litewall-win = { workspace = true }
+windows-core = "0.62.2"
+windows = { workspace = true, features = [
+  "std",
+  "Win32_Foundation",
+  "Win32_Graphics_Direct3D",
+  "Win32_Graphics_Direct3D10",
+  "Win32_Graphics_Direct3D11",
+  "Win32_Graphics_DirectComposition",
+  "Win32_Graphics_Dxgi",
+  "Win32_Graphics_Dxgi_Common",
+  "Win32_Graphics_Gdi",
+  "Win32_Media_Audio",
+  "Win32_Media_MediaFoundation",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_IO",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Memory",
+  "Win32_System_Threading",
+  "Win32_System_Variant",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+windows = { workspace = true, features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Direct3D",
+  "Win32_Graphics_Direct3D_Fxc",
+] }
+
+[lints]
+workspace = true
+--- \crates\litewall-runtime\build.rs ---
+use std::path::PathBuf;
+use std::process::Command;
+
+fn main() {
+    let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
+    let root = manifest.ancestors().nth(2).unwrap().to_path_buf();
+    let version = std::env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "3.0.0".into());
+    let mut parts = version
+        .split('.')
+        .map(|part| {
+            part.chars()
+                .take_while(|c| c.is_ascii_digit())
+                .collect::<String>()
+        })
+        .filter(|part| !part.is_empty())
+        .map(|part| part.parse::<u16>().unwrap_or(0));
+    let a = parts.next().unwrap_or(1);
+    let b = parts.next().unwrap_or(0);
+    let c = parts.next().unwrap_or(0);
+    let csv = format!("{a},{b},{c},0");
+    let commit = Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .current_dir(&root)
+        .output()
+        .ok()
+        .filter(|output| output.status.success())
+        .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_string())
+        .unwrap_or_default();
+    let author = std::env::var("LITEWALL_AUTHOR").unwrap_or_else(|_| "Hasib (@HM-dev3)".into());
+    let copyright = std::env::var("LITEWALL_COPYRIGHT")
+        .unwrap_or_else(|_| "Copyright (c) 2026 Hasib (HM-dev3)".into());
+    let out = PathBuf::from(std::env::var("OUT_DIR").unwrap());
+    let (description, original) = ("Lite Wallpaper runtime", "LiteWallpaper.Runtime.exe");
+    let icon = root.join("assets/lite-wallpaper.ico");
+    let manifest_file = root.join("assets/app.manifest");
+    let rc = out.join("version.rc");
+    let text = format!(
+        "#pragma code_page(65001)\r\n#include <windows.h>\r\n\
+         1 ICON \"{}\"\r\n\
+         1 24 \"{}\"\r\n\
+         1 VERSIONINFO\r\n\
+         FILEVERSION {csv}\r\n\
+         PRODUCTVERSION {csv}\r\n\
+         FILEOS VOS_NT_WINDOWS32\r\n\
+         FILETYPE VFT_APP\r\n\
+         BEGIN\r\n\
+          BLOCK \"StringFileInfo\"\r\n\
+          BEGIN\r\n\
+           BLOCK \"040904B0\"\r\n\
+           BEGIN\r\n\
+            VALUE \"FileDescription\", \"{description}\\0\"\r\n\
+            VALUE \"ProductName\", \"Lite Wallpaper\\0\"\r\n\
+            VALUE \"ProductVersion\", \"{version}\\0\"\r\n\
+            VALUE \"FileVersion\", \"{version}\\0\"\r\n\
+            VALUE \"CompanyName\", \"{author}\\0\"\r\n\
+            VALUE \"LegalCopyright\", \"{copyright}\\0\"\r\n\
+            VALUE \"BuildCommit\", \"{commit}\\0\"\r\n\
+            VALUE \"ReleaseChannel\", \"release\\0\"\r\n\
+            VALUE \"OriginalFilename\", \"{original}\\0\"\r\n\
+           END\r\n\
+          END\r\n\
+          BLOCK \"VarFileInfo\"\r\n\
+          BEGIN\r\n\
+           VALUE \"Translation\", 0x409, 1200\r\n\
+          END\r\n\
+         END\r\n",
+        icon.display().to_string().replace('\\', "\\\\"),
+        manifest_file.display().to_string().replace('\\', "\\\\")
+    );
+    std::fs::write(&rc, text).unwrap();
+    println!("cargo:rerun-if-changed={}", icon.display());
+    println!("cargo:rerun-if-changed={}", manifest_file.display());
+    println!("cargo:rerun-if-env-changed=LITEWALL_AUTHOR");
+    println!("cargo:rerun-if-env-changed=LITEWALL_COPYRIGHT");
+    let _ = embed_resource::compile(&rc, embed_resource::NONE);
+}
+--- \crates\litewall-runtime\Cargo.toml ---
+[package]
+name = "litewall-runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "LiteWallpaperRuntime"
+path = "src/main.rs"
+
+[dependencies]
+litewall-core = { workspace = true, features = ["windows-errors"] }
+litewall-win = { workspace = true }
+litewall-media = { workspace = true }
+windows = { workspace = true, features = [
+  "std",
+  "Win32_Foundation",
+  "Win32_Graphics_Dxgi",
+  "Win32_Graphics_Gdi",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Memory",
+  "Win32_System_Power",
+  "Win32_System_Registry",
+  "Win32_System_RemoteDesktop",
+  "Win32_System_SystemInformation",
+  "Win32_System_Threading",
+  "Win32_UI_Accessibility",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+embed-resource = "3.0.11"
+
+[lints]
+workspace = true
+--- \crates\litewall-taskbar-tap\build.rs ---
+use std::path::PathBuf;
+use std::process::Command;
+
+fn main() {
+    let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
+    let root = manifest.ancestors().nth(2).unwrap().to_path_buf();
+    let version = std::env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "3.0.0".into());
+    let mut parts = version
+        .split('.')
+        .map(|part| {
+            part.chars()
+                .take_while(|c| c.is_ascii_digit())
+                .collect::<String>()
+        })
+        .filter(|part| !part.is_empty())
+        .map(|part| part.parse::<u16>().unwrap_or(0));
+    let a = parts.next().unwrap_or(3);
+    let b = parts.next().unwrap_or(0);
+    let c = parts.next().unwrap_or(0);
+    let csv = format!("{a},{b},{c},0");
+    let commit = Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .current_dir(&root)
+        .output()
+        .ok()
+        .filter(|output| output.status.success())
+        .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_string())
+        .unwrap_or_default();
+    let author = std::env::var("LITEWALL_AUTHOR").unwrap_or_else(|_| "Hasib (@HM-dev3)".into());
+    let copyright = std::env::var("LITEWALL_COPYRIGHT")
+        .unwrap_or_else(|_| "Copyright (c) 2026 Hasib (HM-dev3)".into());
+    let out = PathBuf::from(std::env::var("OUT_DIR").unwrap());
+    let rc = out.join("version.rc");
+    let text = format!(
+        "#pragma code_page(65001)\r\n#include <windows.h>\r\n\
+         1 VERSIONINFO\r\n\
+         FILEVERSION {csv}\r\n\
+         PRODUCTVERSION {csv}\r\n\
+         FILEOS VOS_NT_WINDOWS32\r\n\
+         FILETYPE VFT_DLL\r\n\
+         BEGIN\r\n\
+          BLOCK \"StringFileInfo\"\r\n\
+          BEGIN\r\n\
+           BLOCK \"040904B0\"\r\n\
+           BEGIN\r\n\
+            VALUE \"FileDescription\", \"Lite Wallpaper Explorer Taskbar Helper\\0\"\r\n\
+            VALUE \"ProductName\", \"Lite Wallpaper\\0\"\r\n\
+            VALUE \"ProductVersion\", \"{version}\\0\"\r\n\
+            VALUE \"FileVersion\", \"{version}\\0\"\r\n\
+            VALUE \"CompanyName\", \"{author}\\0\"\r\n\
+            VALUE \"LegalCopyright\", \"{copyright}\\0\"\r\n\
+            VALUE \"BuildCommit\", \"{commit}\\0\"\r\n\
+            VALUE \"ReleaseChannel\", \"release\\0\"\r\n\
+            VALUE \"InternalName\", \"LiteWallpaper.TaskbarTap\\0\"\r\n\
+            VALUE \"OriginalFilename\", \"LiteWallpaper.TaskbarTap.dll\\0\"\r\n\
+           END\r\n\
+          END\r\n\
+          BLOCK \"VarFileInfo\"\r\n\
+          BEGIN\r\n\
+           VALUE \"Translation\", 0x409, 1200\r\n\
+          END\r\n\
+         END\r\n"
+    );
+    std::fs::write(&rc, text).unwrap();
+    println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-env-changed=LITEWALL_AUTHOR");
+    println!("cargo:rerun-if-env-changed=LITEWALL_COPYRIGHT");
+    embed_resource::compile(&rc, embed_resource::NONE);
+}
+--- \crates\litewall-taskbar-tap\Cargo.toml ---
+[package]
+name = "litewall-taskbar-tap"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "litewall_taskbar_tap"
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+windows-numerics = "0.3"
+windows = { workspace = true, features = [
+  "std",
+  "Foundation",
+  "Foundation_Collections",
+  "Foundation_Numerics",
+  "Graphics_Effects",
+  "System",
+  "UI",
+  "UI_Composition",
+  "UI_Composition_Effects",
+  "UI_Core",
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_Security",
+  "Win32_System_Com",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Memory",
+  "Win32_System_SystemServices",
+  "Win32_System_Threading",
+  "Win32_System_WinRT",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+embed-resource = "2.5"
+
+[lints]
+workspace = true
+--- \crates\litewall-ui\build.rs ---
+use std::path::PathBuf;
+use std::process::Command;
+
+fn main() {
+    let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
+    let root = manifest.ancestors().nth(2).unwrap().to_path_buf();
+    let version = std::env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "3.0.0".into());
+    let mut parts = version
+        .split('.')
+        .map(|part| {
+            part.chars()
+                .take_while(|c| c.is_ascii_digit())
+                .collect::<String>()
+        })
+        .filter(|part| !part.is_empty())
+        .map(|part| part.parse::<u16>().unwrap_or(0));
+    let a = parts.next().unwrap_or(1);
+    let b = parts.next().unwrap_or(0);
+    let c = parts.next().unwrap_or(0);
+    let csv = format!("{a},{b},{c},0");
+    let commit = Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .current_dir(&root)
+        .output()
+        .ok()
+        .filter(|output| output.status.success())
+        .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_string())
+        .unwrap_or_default();
+    let author = std::env::var("LITEWALL_AUTHOR").unwrap_or_else(|_| "Hasib (@HM-dev3)".into());
+    let copyright = std::env::var("LITEWALL_COPYRIGHT")
+        .unwrap_or_else(|_| "Copyright (c) 2026 Hasib (HM-dev3)".into());
+    let out = PathBuf::from(std::env::var("OUT_DIR").unwrap());
+    let (description, original) = ("Lite Wallpaper control app", "LiteWallpaper.exe");
+    let icon = root.join("assets/lite-wallpaper.ico");
+    let manifest_file = root.join("assets/app.manifest");
+    let rc = out.join("version.rc");
+    let text = format!(
+        "#pragma code_page(65001)\r\n#include <windows.h>\r\n\
+         1 ICON \"{}\"\r\n\
+         1 24 \"{}\"\r\n\
+         1 VERSIONINFO\r\n\
+         FILEVERSION {csv}\r\n\
+         PRODUCTVERSION {csv}\r\n\
+         FILEOS VOS_NT_WINDOWS32\r\n\
+         FILETYPE VFT_APP\r\n\
+         BEGIN\r\n\
+          BLOCK \"StringFileInfo\"\r\n\
+          BEGIN\r\n\
+           BLOCK \"040904B0\"\r\n\
+           BEGIN\r\n\
+            VALUE \"FileDescription\", \"{description}\\0\"\r\n\
+            VALUE \"ProductName\", \"Lite Wallpaper\\0\"\r\n\
+            VALUE \"ProductVersion\", \"{version}\\0\"\r\n\
+            VALUE \"FileVersion\", \"{version}\\0\"\r\n\
+            VALUE \"CompanyName\", \"{author}\\0\"\r\n\
+            VALUE \"LegalCopyright\", \"{copyright}\\0\"\r\n\
+            VALUE \"BuildCommit\", \"{commit}\\0\"\r\n\
+            VALUE \"ReleaseChannel\", \"release\\0\"\r\n\
+            VALUE \"OriginalFilename\", \"{original}\\0\"\r\n\
+           END\r\n\
+          END\r\n\
+          BLOCK \"VarFileInfo\"\r\n\
+          BEGIN\r\n\
+           VALUE \"Translation\", 0x409, 1200\r\n\
+          END\r\n\
+         END\r\n",
+        icon.display().to_string().replace('\\', "\\\\"),
+        manifest_file.display().to_string().replace('\\', "\\\\")
+    );
+    std::fs::write(&rc, text).unwrap();
+    println!("cargo:rerun-if-changed={}", icon.display());
+    println!("cargo:rerun-if-changed={}", manifest_file.display());
+    println!("cargo:rerun-if-env-changed=LITEWALL_AUTHOR");
+    println!("cargo:rerun-if-env-changed=LITEWALL_COPYRIGHT");
+    let _ = embed_resource::compile(&rc, embed_resource::NONE);
+}
+--- \crates\litewall-ui\Cargo.toml ---
+[package]
+name = "litewall-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "LiteWallpaper"
+path = "src/main.rs"
+
+[dependencies]
+litewall-core = { workspace = true, features = ["windows-errors"] }
+litewall-win = { workspace = true }
+litewall-media = { workspace = true }
+windows-numerics = "0.3.1"
+windows-core = "0.62.2"
+windows = { workspace = true, features = [
+  "std",
+  "Win32_Foundation",
+  "Win32_Graphics_Direct2D",
+  "Win32_Graphics_Direct2D_Common",
+  "Win32_Graphics_DirectWrite",
+  "Win32_Graphics_Dxgi_Common",
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Gdi",
+  "Win32_Graphics_Imaging",
+  "Win32_Media_MediaFoundation",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_DataExchange",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Memory",
+  "Win32_System_Ole",
+  "Win32_System_Registry",
+  "Win32_System_Threading",
+  "Win32_System_Variant",
+  "Win32_UI_Accessibility",
+  "Win32_UI_Controls_Dialogs",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+embed-resource = "3.0.11"
+
+[lints]
+workspace = true
+--- \crates\litewall-win\Cargo.toml ---
+[package]
+name = "litewall-win"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+litewall-core = { workspace = true, features = ["windows-errors"] }
+windows-numerics = "0.3.1"
+windows = { workspace = true, features = [
+  "std",
+  "Win32_System_StationsAndDesktops",
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_Devices_Display",
+  "Win32_Graphics_Direct2D",
+  "Win32_Graphics_Direct2D_Common",
+  "Win32_Graphics_Direct3D",
+  "Win32_Graphics_Direct3D10",
+  "Win32_Graphics_Direct3D11",
+  "Win32_Graphics_DirectWrite",
+  "Win32_Graphics_Dxgi",
+  "Win32_Graphics_Dxgi_Common",
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Gdi",
+  "Win32_Graphics_Imaging",
+  "Win32_Media_Audio",
+  "Win32_Media_Audio_Endpoints",
+  "Win32_Media_MediaFoundation",
+  "Win32_NetworkManagement_IpHelper",
+  "Win32_NetworkManagement_Ndis",
+  "Win32_Networking_WinHttp",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_Storage_FileSystem",
+  "Win32_Storage_Packaging_Appx",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_Environment",
+  "Win32_System_Ole",
+  "Win32_System_IO",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Memory",
+  "Win32_System_Pipes",
+  "Win32_System_Power",
+  "Win32_System_ProcessStatus",
+  "Win32_System_Registry",
+  "Win32_System_RemoteDesktop",
+  "Win32_System_SystemInformation",
+  "Win32_System_SystemServices",
+  "Win32_System_TaskScheduler",
+  "Win32_System_Threading",
+  "Win32_System_Variant",
+  "Win32_UI_Accessibility",
+  "Win32_UI_Controls",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+  "Win32_UI_Shell_PropertiesSystem",
+  "Win32_UI_WindowsAndMessaging",
+  "Foundation",
+  "Foundation_Collections",
+  "Media_Control",
+  "Storage_Streams",
+] }
+
+[lints]
+workspace = true
+--- \linux\crates\litewall-linux\Cargo.toml ---
+[package]
+name = "litewall-linux"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+litewall-core = { workspace = true }
+zbus = { workspace = true }
+tokio = { workspace = true }
+ksni = { workspace = true }
+image = { workspace = true }
+x11rb = { workspace = true }
+dirs-next = { workspace = true }
+libc = { workspace = true }
+
+[lints]
+workspace = true
+--- \linux\crates\litewall-linux-player\Cargo.toml ---
+[package]
+name = "litewall-linux-player"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "litewallpaper-player"
+path = "src/main.rs"
+
+[dependencies]
+litewall-core = { workspace = true }
+litewall-linux = { workspace = true }
+x11rb = { workspace = true }
+libc = { workspace = true }
+
+[lints]
+workspace = true
+--- \linux\crates\litewall-linux-runtime\Cargo.toml ---
+[package]
+name = "litewall-linux-runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "litewallpaper-runtime"
+path = "src/main.rs"
+
+[dependencies]
+litewall-core = { workspace = true }
+litewall-linux = { workspace = true }
+libc = { workspace = true }
+
+[lints]
+workspace = true
+--- \linux\crates\litewall-linux-ui\Cargo.toml ---
+[package]
+name = "litewall-linux-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "litewallpaper"
+path = "src/main.rs"
+
+[dependencies]
+litewall-core = { workspace = true }
+litewall-linux = { workspace = true }
+winit = { workspace = true }
+softbuffer = { workspace = true }
+tiny-skia = { workspace = true }
+cosmic-text = { workspace = true }
+image = { workspace = true }
+libc = { workspace = true }
+
+[lints]
+workspace = true
+--- \linux\Cargo.toml ---
+[workspace]
+resolver = "2"
+members = [
+    "crates/litewall-linux",
+    "crates/litewall-linux-runtime",
+    "crates/litewall-linux-ui",
+    "crates/litewall-linux-player",
+]
+
+[workspace.package]
+version = "3.0.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+authors = ["Hasib (@HM-dev3)"]
+
+[workspace.dependencies]
+litewall-core = { path = "../crates/litewall-core" }
+litewall-linux = { path = "crates/litewall-linux" }
+zbus = { version = "5", default-features = false, features = ["blocking-api", "tokio"] }
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "net", "process", "macros", "io-util"] }
+ksni = { version = "0.3", features = ["blocking"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "bmp", "webp", "tiff"] }
+x11rb = { version = "0.13", features = ["randr"] }
+winit = "0.30"
+softbuffer = "0.4"
+tiny-skia = "0.11"
+cosmic-text = "0.12"
+dirs-next = "2"
+libc = "0.2"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = "debuginfo"
+
+[workspace.lints.clippy]
+field_reassign_with_default = "allow"
+needless_range_loop = "allow"
+--- \Cargo.toml ---
+[workspace]
+resolver = "2"
+exclude = ["linux"]
+members = [
+    "crates/litewall-core",
+    "crates/litewall-win",
+    "crates/litewall-media",
+    "crates/litewall-runtime",
+    "crates/litewall-taskbar-tap",
+    "crates/litewall-ui",
+]
+
+[workspace.package]
+version = "3.0.0"
+edition = "2021"
+rust-version = "1.85"
+
+[workspace.dependencies]
+litewall-core = { path = "crates/litewall-core" }
+litewall-win = { path = "crates/litewall-win" }
+litewall-media = { path = "crates/litewall-media" }
+windows = { version = "0.62.2", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = "debuginfo"
+
+[profile.release.package."*"]
+opt-level = 3
+
+[workspace.lints.clippy]
+field_reassign_with_default = "allow"
+needless_range_loop = "allow"
+--- \rust-toolchain.toml ---
+[toolchain]
+channel = "stable"
+targets = ["x86_64-pc-windows-msvc"]
+profile = "minimal"
+
+=== 3. NETWORK / UPDATER / EXTERNAL URLS ===
+\crates\litewall-core\build.rs:L30: println!("cargo:rerun-if-env-changed=LITEWALL_UPDATE_URL");
+\crates\litewall-core\build.rs:L40: let mut repository = String::from("https://github.com/HM-dev3/lite-wallpaper");
+\crates\litewall-core\build.rs:L41: let mut support = String::from("https://github.com/HM-dev3/lite-wallpaper/issues");
+\crates\litewall-core\build.rs:L42: let mut update_url =
+\crates\litewall-core\build.rs:L43: String::from("https://api.github.com/repos/HM-dev3/lite-wallpaper/releases/latest");
+\crates\litewall-core\build.rs:L62: if let Some(value) = json_string(&text, "update_url") {
+\crates\litewall-core\build.rs:L64: update_url = value;
+\crates\litewall-core\build.rs:L80: if let Ok(value) = std::env::var("LITEWALL_UPDATE_URL") {
+\crates\litewall-core\build.rs:L81: update_url = value;
+\crates\litewall-core\build.rs:L89: println!("cargo:rustc-env=LITEWALL_UPDATE_URL={update_url}");
+\crates\litewall-core\src\build.rs:L10: pub const UPDATE_URL: &str = env!("LITEWALL_UPDATE_URL");
+\crates\litewall-core\src\build.rs:L14: if !value.starts_with("https://") || value.len() > 2048 {
+\crates\litewall-core\src\build.rs:L76: crate::updates::short_version(VERSION)
+\crates\litewall-core\src\lib.rs:L40: pub mod updates;
+\crates\litewall-core\src\policy.rs:L235: let (next_epoch, next_anchor, next_underruns, update_wall) =
+\crates\litewall-core\src\policy.rs:L262: if update_wall {
+\crates\litewall-core\src\radial.rs:L486: return Err(Error::new("radial URL must be a safe https:// link"));
+\crates\litewall-core\src\radial.rs:L840: let bad_url = RadialItem::new("bad", "Local", "http://127.0.0.1/test", "", "url");
+\crates\litewall-core\src\radial.rs:L849: let good_url = RadialItem::new("web", "MotionBGs", "https://motionbgs.com/", "", "url");
+\crates\litewall-core\src\updates.rs:L7: pub struct UpdateInfo {
+\crates\litewall-core\src\updates.rs:L15: pub struct UpdateState {
+\crates\litewall-core\src\updates.rs:L18: pub available: Option<UpdateInfo>,
+\crates\litewall-core\src\updates.rs:L90: && (target.starts_with("http://")
+\crates\litewall-core\src\updates.rs:L91: || target.starts_with("https://")
+\crates\litewall-core\src\updates.rs:L231: /// Supports both the compact Cloudflare Worker JSON (`version`, `url`, `notes`)
+\crates\litewall-core\src\updates.rs:L232: /// and raw GitHub Releases API JSON (`tag_name`, `html_url`, `body`).
+\crates\litewall-core\src\updates.rs:L233: pub fn parse_release_manifest(body: &str) -> Option<UpdateInfo> {
+\crates\litewall-core\src\updates.rs:L259: Some(UpdateInfo {
+\crates\litewall-core\src\updates.rs:L267: pub fn should_check(state: &UpdateState, now_unix: u64, forced: bool) -> bool {
+\crates\litewall-core\src\updates.rs:L274: impl UpdateState {
+\crates\litewall-core\src\updates.rs:L327: Some(UpdateInfo {
+\crates\litewall-core\src\updates.rs:L366: fn cloudflare_and_github_manifests_parse_safely() {
+\crates\litewall-core\src\updates.rs:L367: let cf = r####"{"version":"2.2.0","url":"https://github.com/HM-dev3/lite-wallpaper/releases/latest","notes":"### Performance update\nFaster shader load"}"####;
+\crates\litewall-core\src\updates.rs:L372: "https://github.com/HM-dev3/lite-wallpaper/releases/latest"
+\crates\litewall-core\src\updates.rs:L374: assert_eq!(info.notes, "Performance update");
+\crates\litewall-core\src\updates.rs:L376: let gh = r#"{"tag_name":"v3.0.0","html_url":"https://github.com/HM-dev3/lite-wallpaper/releases/tag/v3.0.0","body":"\uFEFF## Lite Wallpaper 3.0.0\nAdaptive CPU Engine, Glass Taskbar, 31 Widgets & Smooth Crossfade!\n\n### Highlights\n- **Adaptive Engine:** Auto-scales GPU/CPU budget on older laptops.\n- **Smooth Crossfade:** Hardware transition between wallpapers (#9).\n- `LiteWallpaper-3.0.0-Setup.exe` — Windows installer\n- See [CHANGELOG.md](https://github.com/HM-dev3/lite-wallpaper/blob/main/CHANGELOG.md) for more.","draft":false,"prerelease":false}"#;
+\crates\litewall-core\src\updates.rs:L393: let unsafe_url = r#"{"version":"2.9.0","url":"http://127.0.0.1/evil.exe"}"#;
+\crates\litewall-core\src\updates.rs:L396: let draft = r#"{"tag_name":"v2.9.0","html_url":"https://github.com/HM-dev3/lite-wallpaper/releases","draft":true}"#;
+\crates\litewall-core\src\updates.rs:L401: fn update_state_json_round_trip() {
+\crates\litewall-core\src\updates.rs:L402: let state = UpdateState {
+\crates\litewall-core\src\updates.rs:L405: available: Some(UpdateInfo {
+\crates\litewall-core\src\updates.rs:L407: url: "https://github.com/HM-dev3/lite-wallpaper/releases/latest".into(),
+\crates\litewall-core\src\updates.rs:L416: let parsed = UpdateState::from_json(&Json::parse(&dumped).unwrap());
+\crates\litewall-core\src\widgets.rs:L338: default_param: "Explorer=explorer.exe|Browser=https://google.com|Terminal=wt.exe|Notepad=notepad.exe|Calc=calc.exe",
+\crates\litewall-core\src\widgets.rs:L1192: "Explorer=explorer.exe|Browser=https://google.com|Terminal=wt.exe|Notepad=notepad.exe|Calc=calc.exe"
+\crates\litewall-core\tests\product_logic_tests.rs:L992: "https://example.com/support"
+\crates\litewall-core\tests\product_logic_tests.rs:L995: "https://github.com/sponsors/developer"
+\crates\litewall-core\tests\product_logic_tests.rs:L999: "https://user:secret@example.com"
+\crates\litewall-core\tests\product_logic_tests.rs:L1002: "https://example.com/\nfile"
+\crates\litewall-core\tests\product_logic_tests.rs:L1005: assert!(!litewall_core::build::safe_link("https://localhost/"));
+\crates\litewall-core\tests\product_logic_tests.rs:L1006: assert!(!litewall_core::build::safe_link("https://127.0.0.1/"));
+\crates\litewall-core\tests\product_logic_tests.rs:L1182: assert!(litewall_core::build::safe_link("https://wallpaperwaves.com/"));
+\crates\litewall-core\tests\product_logic_tests.rs:L1183: assert!(litewall_core::build::safe_link("https://motionbgs.com/"));
+\crates\litewall-core\tests\product_logic_tests.rs:L1184: assert!(!litewall_core::build::safe_link("https://localhost./"));
+\crates\litewall-core\tests\product_logic_tests.rs:L1185: assert!(!litewall_core::build::safe_link("https://sub.localhost/"));
+\crates\litewall-core\tests\product_logic_tests.rs:L1186: assert!(!litewall_core::build::safe_link("https://192.168.1.1/"));
+\crates\litewall-core\tests\product_logic_tests.rs:L1187: assert!(!litewall_core::build::safe_link("https://example.com/\x07bad"));
+\crates\litewall-media\src\capability.rs:L306: 0xC00D6D76 => "The display adapter or driver does not support hardware decoding for this file. Update the GPU driver or choose an H.264 copy.",
+\crates\litewall-media\src\capability.rs:L309: 0x8876086A | 2209436776 => "The display adapter or legacy WDDM 1.x driver does not expose DXGI video memory budget queries; update the GPU driver or rely on software/static fallback.",
+\crates\litewall-media\src\capability.rs:L311: 0x887A0005 => "The graphics driver was reset or removed. Update the GPU driver and press Apply to restart playback.",
+\crates\litewall-media\src\capability.rs:L312: 0x887A0006 => "The graphics driver stopped responding. Update the GPU driver and try again.",
+\crates\litewall-media\src\d3d.rs:L1886: ctx.UpdateSubresource(
+\crates\litewall-media\src\d3d.rs:L2817: self.domain.context.UpdateSubresource(
+\crates\litewall-media\src\d3d.rs:L2836: self.domain.context.UpdateSubresource(
+\crates\litewall-media\src\d3d.rs:L3068: ctx.UpdateSubresource(&shader.cb, 0, None, (&params as *const ShaderParams).cast(), 0, 0);
+\crates\litewall-media\src\d3d.rs:L4149: if std::env::var_os("GITHUB_ACTIONS").is_none() {
+\crates\litewall-media\src\d3d.rs:L4222: if std::env::var_os("GITHUB_ACTIONS").is_none() {
+\crates\litewall-media\src\d3d.rs:L4524: context.UpdateSubresource(&pipe.cb, 0, None, (&params as *const super::ShaderParams).cast(), 0, 0);
+\crates\litewall-media\src\session.rs:L574: fit_updates: Mutex<Vec<(Option<OutputIdentity>, String)>>,
+\crates\litewall-media\src\session.rs:L748: fit_updates: Mutex::new(Vec::new()),
+\crates\litewall-media\src\session.rs:L1048: .fit_updates
+\crates\litewall-media\src\session.rs:L1605: self.update_info();
+\crates\litewall-media\src\session.rs:L1632: self.update_info();
+\crates\litewall-media\src\session.rs:L1647: self.update_info();
+\crates\litewall-media\src\session.rs:L1654: self.update_presenter_admissions(&mut expiry_deadline);
+\crates\litewall-media\src\session.rs:L1655: self.update_domain_resume();
+\crates\litewall-media\src\session.rs:L1825: self.update_info();
+\crates\litewall-media\src\session.rs:L1920: self.update_info();
+\crates\litewall-media\src\session.rs:L2525: self.update_info();
+\crates\litewall-media\src\session.rs:L2674: self.update_info();
+\crates\litewall-media\src\session.rs:L2881: self.update_info();
+\crates\litewall-media\src\session.rs:L2888: let fit_updates = std::mem::take(&mut *self.shared.fit_updates.lock().unwrap());
+\crates\litewall-media\src\session.rs:L2892: for (target, fit) in fit_updates {
+\crates\litewall-media\src\session.rs:L2950: self.update_info();
+\crates\litewall-media\src\session.rs:L3257: self.update_info();
+\crates\litewall-media\src\session.rs:L3486: fn update_presenter_admissions(&mut self, expiry_deadline: &mut i64) {
+\crates\litewall-media\src\session.rs:L3588: fn update_domain_resume(&mut self) {
+\crates\litewall-media\src\session.rs:L4203: self.update_info();
+\crates\litewall-media\src\session.rs:L4967: fn update_info(&mut self) {
+\crates\litewall-runtime\src\controller.rs:L37: use litewall_core::updates::UpdateInfo;
+\crates\litewall-runtime\src\controller.rs:L140: UpdateCheckDone { info: Option<UpdateInfo> },
+\crates\litewall-runtime\src\controller.rs:L276: available_update: Option<UpdateInfo>,
+\crates\litewall-runtime\src\controller.rs:L277: last_update_spawn: Option<Instant>,
+\crates\litewall-runtime\src\controller.rs:L278: update_check_in_flight: bool,
+\crates\litewall-runtime\src\controller.rs:L420: available_update: litewall_win::updates::load_state().available,
+\crates\litewall-runtime\src\controller.rs:L421: last_update_spawn: None,
+\crates\litewall-runtime\src\controller.rs:L422: update_check_in_flight: false,
+\crates\litewall-runtime\src\controller.rs:L901: if self.widgets.take_updates(&mut self.widgets_settings) {
+\crates\litewall-runtime\src\controller.rs:L1943: let mut updated_assignments: Vec<(usize, OutputAssignment)> = Vec::new();
+\crates\litewall-runtime\src\controller.rs:L1992: updated_assignments.push((idx, assignment));
+\crates\litewall-runtime\src\controller.rs:L2010: for (idx, assignment) in updated_assignments {
+\crates\litewall-runtime\src\controller.rs:L4758: self.service_update_check();
+\crates\litewall-runtime\src\controller.rs:L5257: let update_ver = self
+\crates\litewall-runtime\src\controller.rs:L5258: .available_update
+\crates\litewall-runtime\src\controller.rs:L5260: .map(|u| litewall_core::updates::short_version(&u.version));
+\crates\litewall-runtime\src\controller.rs:L5266: update_ver.as_deref(),
+\crates\litewall-runtime\src\controller.rs:L5272: self.open_update_url();
+\crates\litewall-runtime\src\controller.rs:L5477: QueuedMsg::UpdateCheckDone { info } => {
+\crates\litewall-runtime\src\controller.rs:L5478: self.update_check_in_flight = false;
+\crates\litewall-runtime\src\controller.rs:L5479: self.available_update = info.clone();
+\crates\litewall-runtime\src\controller.rs:L5480: if let Some(ref update) = info {
+\crates\litewall-runtime\src\controller.rs:L5481: let mut st = litewall_win::updates::load_state();
+\crates\litewall-runtime\src\controller.rs:L5482: if st.last_notified_version != update.version && self.tray.registered() {
+\crates\litewall-runtime\src\controller.rs:L5483: let short = litewall_core::updates::short_version(&update.version);
+\crates\litewall-runtime\src\controller.rs:L5485: .notify_update(&short, &update.notes, &update.details);
+\crates\litewall-runtime\src\controller.rs:L5486: st.last_notified_version = update.version.clone();
+\crates\litewall-runtime\src\controller.rs:L5487: litewall_win::updates::save_state(&st);
+\crates\litewall-runtime\src\controller.rs:L5549: x if x == TrayAction::OpenUpdate as u32 => {
+\crates\litewall-runtime\src\controller.rs:L5550: self.open_update_url();
+\crates\litewall-runtime\src\controller.rs:L5575: fn open_update_url(&self) {
+\crates\litewall-runtime\src\controller.rs:L5576: if let Some(ref info) = self.available_update {
+\crates\litewall-runtime\src\controller.rs:L5577: let _ = litewall_win::updates::open_https_url(Some(self.window), &info.url);
+\crates\litewall-runtime\src\controller.rs:L5581: fn service_update_check(&mut self) {
+\crates\litewall-runtime\src\controller.rs:L5582: if self.shutdown || self.update_check_in_flight {
+\crates\litewall-runtime\src\controller.rs:L5586: let has_override = std::env::var_os("LITEWALLPAPER_UPDATE_URL").is_some();
+\crates\litewall-runtime\src\controller.rs:L5587: let due = match self.last_update_spawn {
+\crates\litewall-runtime\src\controller.rs:L5591: >= Duration::from_secs(litewall_core::updates::CHECK_INTERVAL_SECS)
+\crates\litewall-runtime\src\controller.rs:L5597: self.update_check_in_flight = true;
+\crates\litewall-runtime\src\controller.rs:L5598: self.last_update_spawn = Some(now);
+\crates\litewall-runtime\src\controller.rs:L5600: let info = litewall_win::updates::check_for_update(false);
+\crates\litewall-runtime\src\controller.rs:L5609: q.msgs.push_back(QueuedMsg::UpdateCheckDone { info });
+\crates\litewall-taskbar-tap\src\lib.rs:L11: //! - Hooks `IFrameworkElement::LayoutUpdated` + `Windows.UI.Composition` `Vector2KeyFrameAnimation`
+\crates\litewall-taskbar-tap\src\lib.rs:L2147: "<Border xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" Visibility=\"Collapsed\" HorizontalAlignment=\"Center\"/>",
+\crates\litewall-taskbar-tap\src\lib.rs:L2161: "<Border xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" HorizontalAlignment=\"Left\"/>",
+\crates\litewall-taskbar-tap\src\lib.rs:L2513: unsafe fn update(
+\crates\litewall-taskbar-tap\src\lib.rs:L2755: "<SolidColorBrush xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" Color=\"{}\"/>",
+\crates\litewall-taskbar-tap\src\lib.rs:L2763: "<LinearGradientBrush xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" StartPoint=\"0,0\" EndPoint=\"0,1\"><GradientStop Color=\"{}\" Offset=\"0.0\"/><GradientStop Color=\"{}\" Offset=\"1.0\"/></LinearGradientBrush>",
+\crates\litewall-taskbar-tap\src\lib.rs:L2781: "<AcrylicBrush xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" BackgroundSource=\"{backdrop_source}\" AlwaysUseFallback=\"False\" TintColor=\"{tint_hex}\" TintOpacity=\"{tint_opacity:.3}\" TintLuminosityOpacity=\"{luminosity_opacity:.3}\" FallbackColor=\"{fb_hex}\"/>"
+\crates\litewall-taskbar-tap\src\lib.rs:L2797: "<LinearGradientBrush xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" StartPoint=\"0,0\" EndPoint=\"0,1\"><GradientStop Color=\"{}\" Offset=\"0.0\"/><GradientStop Color=\"{}\" Offset=\"0.35\"/><GradientStop Color=\"{}\" Offset=\"0.72\"/><GradientStop Color=\"{}\" Offset=\"1.0\"/></LinearGradientBrush>",
+\crates\litewall-taskbar-tap\src\lib.rs:L2819: "<LinearGradientBrush xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" StartPoint=\"0,0\" EndPoint=\"{end_pt}\">{stop_xml}</LinearGradientBrush>"
+\crates\litewall-taskbar-tap\src\lib.rs:L3747: "<Border xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" BorderThickness=\"{l},{t},{r},{b}\"/>"
+\crates\litewall-taskbar-tap\src\lib.rs:L3779: "<Border xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" CornerRadius=\"{tl},{tr},{br},{bl}\"/>"
+\crates\litewall-taskbar-tap\src\lib.rs:L4327: if cap.update(
+\crates\litewall-taskbar-tap\src\start_menu.rs:L1111: "<Border xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" Visibility=\"Collapsed\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Bottom\" IsHitTestVisible=\"False\"/>",
+\crates\litewall-ui\src\app.rs:L5: SOCIAL_BUTTON_BASE, SUPPORT_BUTTON, UPDATE_BUTTON, WALLPAPER_SOURCE_BASE, WHEEL_BUTTON,
+\crates\litewall-ui\src\app.rs:L37: use litewall_core::updates::UpdateInfo;
+\crates\litewall-ui\src\app.rs:L45: use litewall_win::{imaging, paths, updates};
+\crates\litewall-ui\src\app.rs:L97: const UPDATE_MESSAGE: u32 = WM_APP + 45;
+\crates\litewall-ui\src\app.rs:L98: const TIMER_UPDATE_GLOW: usize = 4;
+\crates\litewall-ui\src\app.rs:L561: available_update: Option<UpdateInfo>,
+\crates\litewall-ui\src\app.rs:L562: update_pending: Arc<Mutex<Option<Option<UpdateInfo>>>>,
+\crates\litewall-ui\src\app.rs:L563: update_anim_epoch: Instant,
+\crates\litewall-ui\src\app.rs:L564: update_modal_open: bool,
+\crates\litewall-ui\src\app.rs:L565: update_modal_hover: i32,
+\crates\litewall-ui\src\app.rs:L566: update_modal_pressed: i32,
+\crates\litewall-ui\src\app.rs:L906: available_update: updates::load_state().available,
+\crates\litewall-ui\src\app.rs:L907: update_pending: Arc::new(Mutex::new(None)),
+\crates\litewall-ui\src\app.rs:L908: update_anim_epoch: Instant::now(),
+\crates\litewall-ui\src\app.rs:L909: update_modal_open: false,
+\crates\litewall-ui\src\app.rs:L910: update_modal_hover: 0,
+\crates\litewall-ui\src\app.rs:L911: update_modal_pressed: 0,
+\crates\litewall-ui\src\app.rs:L1003: self.sync_update_badge();
+\crates\litewall-ui\src\app.rs:L1004: self.spawn_update_check();
+\crates\litewall-ui\src\app.rs:L1203: (Kind::Button, "", UPDATE_BUTTON),
+\crates\litewall-ui\src\app.rs:L1780: self.sync_update_badge();
+\crates\litewall-ui\src\app.rs:L1784: fn current_update_glow(&self) -> f32 {
+\crates\litewall-ui\src\app.rs:L1788: let secs = self.update_anim_epoch.elapsed().as_secs_f32();
+\crates\litewall-ui\src\app.rs:L1792: fn sync_update_badge(&mut self) {
+\crates\litewall-ui\src\app.rs:L1796: let update_opt = self.available_update.clone();
+\crates\litewall-ui\src\app.rs:L1798: let (visible, rect, short, name) = if let Some(info) = update_opt {
+\crates\litewall-ui\src\app.rs:L1799: let short = litewall_core::updates::short_version(&info.version);
+\crates\litewall-ui\src\app.rs:L1800: let uw = render::update_pill_w(&short);
+\crates\litewall-ui\src\app.rs:L1807: format!("Lite Wallpaper {short} is available · Click to see what's new & update")
+\crates\litewall-ui\src\app.rs:L1810: "Lite Wallpaper {short}: {} · Click to see changes & update",
+\crates\litewall-ui\src\app.rs:L1821: (false, Rect::default(), String::new(), "Update".to_string())
+\crates\litewall-ui\src\app.rs:L1837: if placement.id == UPDATE_BUTTON {
+\crates\litewall-ui\src\app.rs:L1850: if let Some(widget) = self.controls.get_mut(&UPDATE_BUTTON) {
+\crates\litewall-ui\src\app.rs:L1869: let _ = SetTimer(Some(self.window), TIMER_UPDATE_GLOW, 180, None);
+\crates\litewall-ui\src\app.rs:L1871: let _ = KillTimer(Some(self.window), TIMER_UPDATE_GLOW);
+\crates\litewall-ui\src\app.rs:L1877: fn spawn_update_check(&self) {
+\crates\litewall-ui\src\app.rs:L1879: let slot = Arc::clone(&self.update_pending);
+\crates\litewall-ui\src\app.rs:L1881: let info = updates::check_for_update(false);
+\crates\litewall-ui\src\app.rs:L1888: UPDATE_MESSAGE,
+\crates\litewall-ui\src\app.rs:L3926: if let Some(info) = &self.available_update {
+\crates\litewall-ui\src\app.rs:L3927: view.update_version = litewall_core::updates::short_version(&info.version);
+\crates\litewall-ui\src\app.rs:L3928: view.update_glow = self.current_update_glow();
+\crates\litewall-ui\src\app.rs:L4038: if widget.id == UPDATE_BUTTON {
+\crates\litewall-ui\src\app.rs:L4039: let glow = self.current_update_glow();
+\crates\litewall-ui\src\app.rs:L4040: render::update_pill(&mut self.canvas, rect, &component, glow);
+\crates\litewall-ui\src\app.rs:L4624: if self.update_modal_open {
+\crates\litewall-ui\src\app.rs:L4625: if let Some(info) = &self.available_update {
+\crates\litewall-ui\src\app.rs:L4626: render::update_modal(
+\crates\litewall-ui\src\app.rs:L4631: self.update_modal_hover,
+\crates\litewall-ui\src\app.rs:L4632: self.update_modal_pressed,
+\crates\litewall-ui\src\app.rs:L4967: self.update_modal_hover = 0;
+\crates\litewall-ui\src\app.rs:L5104: } else if w.0 == TIMER_UPDATE_GLOW {
+\crates\litewall-ui\src\app.rs:L5108: if window_visible && !self.update_modal_open {
+\crates\litewall-ui\src\app.rs:L5109: if let Some(widget) = self.controls.get(&UPDATE_BUTTON) {
+\crates\litewall-ui\src\app.rs:L5128: UPDATE_MESSAGE => {
+\crates\litewall-ui\src\app.rs:L5130: .update_pending
+\crates\litewall-ui\src\app.rs:L5135: self.available_update = info;
+\crates\litewall-ui\src\app.rs:L5136: self.sync_update_badge();
+\crates\litewall-ui\src\app.rs:L5192: let _ = KillTimer(Some(hwnd), TIMER_UPDATE_GLOW);
+\crates\litewall-ui\src\app.rs:L5627: "Preset updated. Click Analyze to estimate size and encoding target.",
+\crates\litewall-ui\src\app.rs:L5881: if self.update_modal_open {
+\crates\litewall-ui\src\app.rs:L5882: let hit = render::update_modal_hit(x, y, self.scene.width, self.scene.height);
+\crates\litewall-ui\src\app.rs:L5885: if self.update_modal_hover != hover {
+\crates\litewall-ui\src\app.rs:L5886: self.update_modal_hover = hover;
+\crates\litewall-ui\src\app.rs:L5891: self.update_modal_open = false;
+\crates\litewall-ui\src\app.rs:L5892: self.update_modal_hover = 0;
+\crates\litewall-ui\src\app.rs:L5893: self.update_modal_pressed = 0;
+\crates\litewall-ui\src\app.rs:L5895: self.update_modal_pressed = hit;
+\crates\litewall-ui\src\app.rs:L5899: let pressed = std::mem::take(&mut self.update_modal_pressed);
+\crates\litewall-ui\src\app.rs:L5902: if let Some(info) = self.available_update.clone() {
+\crates\litewall-ui\src\app.rs:L5906: self.update_modal_open = false;
+\crates\litewall-ui\src\app.rs:L5907: self.update_modal_hover = 0;
+\crates\litewall-ui\src\app.rs:L6126: if self.update_modal_open {
+\crates\litewall-ui\src\app.rs:L6128: self.update_modal_open = false;
+\crates\litewall-ui\src\app.rs:L6129: self.update_modal_hover = 0;
+\crates\litewall-ui\src\app.rs:L6130: self.update_modal_pressed = 0;
+\crates\litewall-ui\src\app.rs:L6133: if let Some(info) = self.available_update.clone() {
+\crates\litewall-ui\src\app.rs:L6136: self.update_modal_open = false;
+\crates\litewall-ui\src\app.rs:L6137: self.update_modal_hover = 0;
+\crates\litewall-ui\src\app.rs:L6138: self.update_modal_pressed = 0;
+\crates\litewall-ui\src\app.rs:L6384: if self.update_modal_open {
+\crates\litewall-ui\src\app.rs:L6681: if id == UPDATE_BUTTON {
+\crates\litewall-ui\src\app.rs:L6682: if self.available_update.is_some() {
+\crates\litewall-ui\src\app.rs:L6684: self.update_modal_open = true;
+\crates\litewall-ui\src\app.rs:L6685: self.update_modal_hover = 0;
+\crates\litewall-ui\src\app.rs:L6686: self.update_modal_pressed = 0;
+\crates\litewall-ui\src\app.rs:L8538: self.sync_update_badge();
+\crates\litewall-ui\src\app.rs:L9349: "Live framing update rejected",
+\crates\litewall-ui\src\app.rs:L9368: "Monitor mode update rejected",
+\crates\litewall-ui\src\app.rs:L9506: "Taskbar update failed",
+\crates\litewall-ui\src\app.rs:L9557: "Taskbar Live Stats update failed",
+\crates\litewall-ui\src\app.rs:L9603: "Start Menu update failed",
+\crates\litewall-ui\src\app.rs:L9671: "Radial wheel update failed",
+\crates\litewall-ui\src\app.rs:L9729: "Desktop Widgets update failed",
+\crates\litewall-ui\src\app.rs:L9796: if std::env::var_os("LITEWALLPAPER_UPDATE_URL").is_some() {
+\crates\litewall-ui\src\app.rs:L9797: self.available_update = updates::check_for_update(true);
+\crates\litewall-ui\src\app.rs:L9798: if self.available_update.is_some()
+\crates\litewall-ui\src\app.rs:L9799: && std::env::var_os("LITEWALLPAPER_CAPTURE_UPDATE_MODAL").is_some()
+\crates\litewall-ui\src\app.rs:L9801: self.update_modal_open = true;
+\crates\litewall-ui\src\app.rs:L10016: UPDATE_BUTTON,
+\crates\litewall-ui\src\app.rs:L10253: fn startup_status_updates_after_toggle_and_query_without_map() {
+\crates\litewall-ui\src\layout.rs:L85: pub const UPDATE_BUTTON: i32 = 295;
+\crates\litewall-ui\src\layout.rs:L128: visible: id != UPDATE_BUTTON,
+\crates\litewall-ui\src\layout.rs:L201: // Visible App Wheel button, Support (Buy Me a Coffee) button & optional glowing update badge in top header
+\crates\litewall-ui\src\layout.rs:L218: put(UPDATE_BUTTON, Pane::Shell, main_x + main_w - 118.0, 17.0, 118.0, 26.0);
+\crates\litewall-ui\src\render.rs:L41: pub update_version: String,
+\crates\litewall-ui\src\render.rs:L42: pub update_glow: f32,
+\crates\litewall-ui\src\render.rs:L80: update_version: String::new(),
+\crates\litewall-ui\src\render.rs:L81: update_glow: 0.85,
+\crates\litewall-ui\src\render.rs:L764: let update_reserve = if v.update_version.is_empty() {
+\crates\litewall-ui\src\render.rs:L767: update_pill_w(&v.update_version) + 12.0
+\crates\litewall-ui\src\render.rs:L774: (header_right - s.center.x - pill_w - wheel_reserve - support_reserve - update_reserve - 12.0)
+\crates\litewall-ui\src\render.rs:L906: pub fn update_pill_w(version_short: &str) -> f32 {
+\crates\litewall-ui\src\render.rs:L910: pub fn update_pill(c: &mut Canvas, r: Rect, v: &Component, glow: f32) {
+\crates\litewall-ui\src\render.rs:L962: "Update ↗".to_string()
+\crates\litewall-ui\src\render.rs:L964: format!("Update {} ↗", v.label)
+\crates\litewall-ui\src\render.rs:L1530: SocialPlatform::Github => c.label("GH", tile, 8.0, color, true, true),
+\crates\litewall-ui\src\render.rs:L2236: pub struct UpdateModalLayout {
+\crates\litewall-ui\src\render.rs:L2243: pub fn update_modal_layout(win_w: f32, win_h: f32) -> UpdateModalLayout {
+\crates\litewall-ui\src\render.rs:L2255: UpdateModalLayout {
+\crates\litewall-ui\src\render.rs:L2269: pub fn update_modal_hit(x: f32, y: f32, win_w: f32, win_h: f32) -> i32 {
+\crates\litewall-ui\src\render.rs:L2270: let m = update_modal_layout(win_w, win_h);
+\crates\litewall-ui\src\render.rs:L2284: pub fn update_modal(
+\crates\litewall-ui\src\render.rs:L2288: info: &litewall_core::updates::UpdateInfo,
+\crates\litewall-ui\src\render.rs:L2292: let m = update_modal_layout(win_w, win_h);
+\crates\litewall-ui\src\render.rs:L2323: let short = litewall_core::updates::short_version(&info.version);
+\crates\litewall-ui\src\render.rs:L2363: "A newer official release of Lite Wallpaper is available on GitHub."
+\crates\litewall-ui\src\render.rs:L2390: "Download the latest installer or portable build cleanly from GitHub Releases."
+\crates\litewall-ui\src\render.rs:L2429: "Opens official GitHub Release",
+\crates\litewall-ui\src\render.rs:L2473: "Download Update ↗",
+\crates\litewall-ui\src\render.rs:L2516: fn update_modal_layout_fits_and_separates_hit_zones() {
+\crates\litewall-ui\src\render.rs:L2518: let m = super::update_modal_layout(w, h);
+\crates\litewall-ui\src\render.rs:L2526: super::update_modal_hit(m.download.x + 5.0, m.download.y + 5.0, w, h),
+\crates\litewall-ui\src\render.rs:L2530: super::update_modal_hit(m.later.x + 5.0, m.later.y + 5.0, w, h),
+\crates\litewall-ui\src\render.rs:L2534: super::update_modal_hit(m.close.x + 5.0, m.close.y + 5.0, w, h),
+\crates\litewall-ui\src\render.rs:L2537: assert_eq!(super::update_modal_hit(2.0, 2.0, w, h), -1);
+\crates\litewall-ui\src\social_links.rs:L8: Github,
+\crates\litewall-ui\src\social_links.rs:L42: subtitle: "buymeacoffee.com/Lite.Wallpaper",
+\crates\litewall-ui\src\social_links.rs:L43: url: "https://buymeacoffee.com/Lite.Wallpaper",
+\crates\litewall-ui\src\social_links.rs:L54: url: "https://wallpaperwaves.com/",
+\crates\litewall-ui\src\social_links.rs:L59: url: "https://motionbgs.com/",
+\crates\litewall-ui\src\social_links.rs:L71: platform: SocialPlatform::Github,
+\crates\litewall-ui\src\social_links.rs:L72: name: "GitHub",
+\crates\litewall-ui\src\social_links.rs:L74: url: "https://github.com/HM-dev3",
+\crates\litewall-ui\src\social_links.rs:L80: url: "https://t.me/hasib_on",
+\crates\litewall-ui\src\social_links.rs:L86: url: "https://x.com/hasib_on",
+\crates\litewall-ui\src\social_links.rs:L92: url: "https://www.instagram.com/hasib_on_?jplx=MTV6bnNvMDF1c3V1cA==",
+\crates\litewall-ui\src\social_links.rs:L98: url: "https://tiktok.com/@hasib_on",
+\crates\litewall-ui\src\social_links.rs:L104: url: "https://www.facebook.com/share/19vHjuY2Ys/",
+\crates\litewall-ui\src\social_links.rs:L120: ("GitHub", "@HM-dev3", "https://github.com/HM-dev3"),
+\crates\litewall-ui\src\social_links.rs:L121: ("Telegram", "@hasib_on", "https://t.me/hasib_on"),
+\crates\litewall-ui\src\social_links.rs:L122: ("X", "@hasib_on", "https://x.com/hasib_on"),
+\crates\litewall-ui\src\social_links.rs:L126: "https://www.instagram.com/hasib_on_?jplx=MTV6bnNvMDF1c3V1cA==",
+\crates\litewall-ui\src\social_links.rs:L128: ("TikTok", "@hasib_on", "https://tiktok.com/@hasib_on"),
+\crates\litewall-ui\src\social_links.rs:L132: "https://www.facebook.com/share/19vHjuY2Ys/",
+\crates\litewall-ui\src\social_links.rs:L180: "https://www.instagram.com/hasib_on_?jplx=MTV6bnNvMDF1c3V1cA=="
+\crates\litewall-ui\src\social_links.rs:L190: "https://wallpaperwaves.com/"
+\crates\litewall-ui\src\social_links.rs:L192: assert_eq!(WallpaperSources::all[1].url, "https://motionbgs.com/");
+\crates\litewall-ui\src\social_links.rs:L202: assert_eq!(SUPPORT_LINK.url, "https://buymeacoffee.com/Lite.Wallpaper");
+\crates\litewall-win\src\desktop.rs:L44: SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WINDOW_EX_STYLE, WM_ERASEBKGND, WM_MOUSEACTIVATE,
+\crates\litewall-win\src\desktop.rs:L173: SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+\crates\litewall-win\src\lib.rs:L31: pub mod updates;
+\crates\litewall-win\src\radial.rs:L4: //! with `UpdateLayeredWindow`. Uses ZERO GPU 3D engine, ZERO VRAM, 0 KB DIB when hidden,
+\crates\litewall-win\src\radial.rs:L58: RegisterClassExW, SetForegroundWindow, SetWindowLongPtrW, ShowWindow, UpdateLayeredWindow,
+\crates\litewall-win\src\radial.rs:L1015: self.show_or_update_trigger();
+\crates\litewall-win\src\radial.rs:L1030: self.show_or_update_trigger();
+\crates\litewall-win\src\radial.rs:L1148: self.show_or_update_trigger();
+\crates\litewall-win\src\radial.rs:L1711: let _ = UpdateLayeredWindow(
+\crates\litewall-win\src\radial.rs:L1778: fn show_or_update_trigger(&mut self) {
+\crates\litewall-win\src\radial.rs:L1929: let _ = UpdateLayeredWindow(
+\crates\litewall-win\src\shell_icons.rs:L558: shell_open(owner_hwnd, "open", "https://", "")?;
+\crates\litewall-win\src\startup_task.rs:L17: ITaskService, TASK_ACTION_EXEC, TASK_CREATE_OR_UPDATE, TASK_LOGON_INTERACTIVE_TOKEN,
+\crates\litewall-win\src\startup_task.rs:L735: TASK_CREATE_OR_UPDATE.0,
+\crates\litewall-win\src\taskbar_hud.rs:L3: //! 32bpp premultiplied DIB pushed via `UpdateLayeredWindow`. Uses ZERO GPU 3D engine, ZERO VRAM,
+\crates\litewall-win\src\taskbar_hud.rs:L48: RegisterClassExW, SetWindowPos, ShowWindow, UpdateLayeredWindow, GW_HWNDPREV, HWND_TOPMOST,
+\crates\litewall-win\src\taskbar_hud.rs:L1014: UpdateLayeredWindow(
+\crates\litewall-win\src\tray.rs:L26: OpenUpdate = 41008,
+\crates\litewall-win\src\tray.rs:L138: pub fn notify_update(&mut self, version_short: &str, notes: &str, details: &[String]) {
+\crates\litewall-win\src\tray.rs:L143: let body = format_update_balloon(notes, details);
+\crates\litewall-win\src\tray.rs:L179: update_version: Option<&str>,
+\crates\litewall-win\src\tray.rs:L202: if let Some(version) = update_version {
+\crates\litewall-win\src\tray.rs:L204: &format!("Update available (v{version}) — What's new..."),
+\crates\litewall-win\src\tray.rs:L205: Action::OpenUpdate,
+\crates\litewall-win\src\tray.rs:L318: pub(crate) fn format_update_balloon(notes: &str, details: &[String]) -> String {
+\crates\litewall-win\src\tray.rs:L320: const FOOTER: &str = "\nClick to see changes & update.";
+\crates\litewall-win\src\tray.rs:L323: return "Click to see what's new & update.".to_string();
+\crates\litewall-win\src\tray.rs:L365: fn format_update_balloon_stays_bounded_and_includes_highlights() {
+\crates\litewall-win\src\tray.rs:L366: let msg = format_update_balloon(
+\crates\litewall-win\src\tray.rs:L375: assert!(msg.contains("Click to see changes & update."));
+\crates\litewall-win\src\updates.rs:L1: //! Native WinHTTP release update fetcher, local cache store, and HTTPS browser launcher.
+\crates\litewall-win\src\updates.rs:L7: use litewall_core::updates::{
+\crates\litewall-win\src\updates.rs:L8: is_newer, parse_release_manifest, should_check, UpdateInfo, UpdateState,
+\crates\litewall-win\src\updates.rs:L15: use windows::Win32::Networking::WinHttp::{
+\crates\litewall-win\src\updates.rs:L16: WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryHeaders,
+\crates\litewall-win\src\updates.rs:L17: WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetTimeouts,
+\crates\litewall-win\src\updates.rs:L18: WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_FLAG_SECURE, WINHTTP_QUERY_FLAG_NUMBER,
+\crates\litewall-win\src\updates.rs:L19: WINHTTP_QUERY_STATUS_CODE,
+\crates\litewall-win\src\updates.rs:L27: struct WinHttpHandle(*mut c_void);
+\crates\litewall-win\src\updates.rs:L29: impl WinHttpHandle {
+\crates\litewall-win\src\updates.rs:L43: impl Drop for WinHttpHandle {
+\crates\litewall-win\src\updates.rs:L47: let _ = WinHttpCloseHandle(self.0);
+\crates\litewall-win\src\updates.rs:L64: return Err(Error::new("invalid update URL"));
+\crates\litewall-win\src\updates.rs:L66: let (secure, rest) = if let Some(r) = trimmed.strip_prefix("https://") {
+\crates\litewall-win\src\updates.rs:L68: } else if let Some(r) = trimmed.strip_prefix("http://") {
+\crates\litewall-win\src\updates.rs:L71: return Err(Error::new("unsupported update URL scheme"));
+\crates\litewall-win\src\updates.rs:L86: return Err(Error::new("invalid update host"));
+\crates\litewall-win\src\updates.rs:L91: .map_err(|_| Error::new("invalid update port"))?;
+\crates\litewall-win\src\updates.rs:L98: return Err(Error::new("empty update host"));
+\crates\litewall-win\src\updates.rs:L103: return Err(Error::new("non-HTTPS update URL rejected"));
+\crates\litewall-win\src\updates.rs:L106: return Err(Error::new("unsafe HTTPS update URL"));
+\crates\litewall-win\src\updates.rs:L118: if let Ok(overridden) = std::env::var("LITEWALLPAPER_UPDATE_URL") {
+\crates\litewall-win\src\updates.rs:L124: (build::UPDATE_URL.to_string(), false)
+\crates\litewall-win\src\updates.rs:L142: let session = WinHttpHandle::wrap(
+\crates\litewall-win\src\updates.rs:L144: WinHttpOpen(
+\crates\litewall-win\src\updates.rs:L146: WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+\crates\litewall-win\src\updates.rs:L152: "WinHttpOpen",
+\crates\litewall-win\src\updates.rs:L157: let _ = WinHttpSetTimeouts(session.get(), to, to, to, to);
+\crates\litewall-win\src\updates.rs:L160: let connect = WinHttpHandle::wrap(
+\crates\litewall-win\src\updates.rs:L161: unsafe { WinHttpConnect(session.get(), PCWSTR(host_w.as_ptr()), ep.port, 0) },
+\crates\litewall-win\src\updates.rs:L162: "WinHttpConnect",
+\crates\litewall-win\src\updates.rs:L166: WINHTTP_FLAG_SECURE
+\crates\litewall-win\src\updates.rs:L170: let request = WinHttpHandle::wrap(
+\crates\litewall-win\src\updates.rs:L172: WinHttpOpenRequest(
+\crates\litewall-win\src\updates.rs:L182: "WinHttpOpenRequest",
+\crates\litewall-win\src\updates.rs:L186: WinHttpSendRequest(
+\crates\litewall-win\src\updates.rs:L194: .map_err(|_| Error::new("WinHttpSendRequest"))?;
+\crates\litewall-win\src\updates.rs:L195: WinHttpReceiveResponse(request.get(), std::ptr::null_mut())
+\crates\litewall-win\src\updates.rs:L196: .map_err(|_| Error::new("WinHttpReceiveResponse"))?;
+\crates\litewall-win\src\updates.rs:L203: WinHttpQueryHeaders(
+\crates\litewall-win\src\updates.rs:L205: WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+\crates\litewall-win\src\updates.rs:L211: .map_err(|_| Error::new("WinHttpQueryHeaders status"))?;
+\crates\litewall-win\src\updates.rs:L222: WinHttpReadData(
+\crates\litewall-win\src\updates.rs:L228: .map_err(|_| Error::new("WinHttpReadData"))?;
+\crates\litewall-win\src\updates.rs:L240: String::from_utf8(body).map_err(|_| Error::new("invalid UTF-8 update payload"))
+\crates\litewall-win\src\updates.rs:L243: pub fn load_state() -> UpdateState {
+\crates\litewall-win\src\updates.rs:L245: return UpdateState::default();
+\crates\litewall-win\src\updates.rs:L247: let path = dir.join("update-state.json");
+\crates\litewall-win\src\updates.rs:L249: Ok(doc) => UpdateState::from_json(&doc),
+\crates\litewall-win\src\updates.rs:L250: Err(_) => UpdateState::default(),
+\crates\litewall-win\src\updates.rs:L254: pub fn save_state(state: &UpdateState) {
+\crates\litewall-win\src\updates.rs:L256: let _ = write_json(&dir.join("update-state.json"), &state.to_json());
+\crates\litewall-win\src\updates.rs:L260: pub fn check_for_update(forced: bool) -> Option<UpdateInfo> {
+\crates\litewall-win\src\updates.rs:L310: let https = parse_endpoint("https://updates.example.com/latest.json?v=1", false).unwrap();
+\crates\litewall-win\src\updates.rs:L312: assert_eq!(https.host, "updates.example.com");
+\crates\litewall-win\src\updates.rs:L316: assert!(parse_endpoint("http://127.0.0.1:8080/latest.json", false).is_err());
+\crates\litewall-win\src\updates.rs:L317: let local = parse_endpoint("http://127.0.0.1:8080/latest.json", true).unwrap();
+\crates\litewall-win\src\updates.rs:L323: assert!(parse_endpoint("http://example.com/latest.json", true).is_err());
+\crates\litewall-win\src\updates.rs:L324: assert!(parse_endpoint("https://192.168.1.10/latest.json", false).is_err());
+\crates\litewall-win\src\wallpaper.rs:L170: let mut updated = 0u32;
+\crates\litewall-win\src\wallpaper.rs:L189: updated += 1;
+\crates\litewall-win\src\wallpaper.rs:L226: require(updated > 0, "attached wallpaper monitor")?;
+\crates\litewall-win\src\widgets.rs:L57: SetWindowPos, ShowWindow, UpdateLayeredWindow, CS_DBLCLKS, GWLP_USERDATA, GWL_EXSTYLE,
+\crates\litewall-win\src\widgets.rs:L268: pub fn take_updates(&mut self, settings: &mut WidgetsSettings) -> bool {
+\crates\litewall-win\src\widgets.rs:L544: // Update atomic flags used inside wndproc
+\crates\litewall-win\src\widgets.rs:L741: UpdateLayeredWindow(
+\crates\litewall-win\src\widget_providers.rs:L6: //! - On-demand WinHTTP background worker for Open-Meteo Weather & Stock/Crypto Tickers (`#10`, `#13`, `#19`)
+\crates\litewall-win\src\widget_providers.rs:L47: use windows::Win32::Networking::WinHttp::{
+\crates\litewall-win\src\widget_providers.rs:L48: WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryHeaders,
+\crates\litewall-win\src\widget_providers.rs:L49: WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetTimeouts,
+\crates\litewall-win\src\widget_providers.rs:L50: WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_FLAG_SECURE, WINHTTP_QUERY_FLAG_NUMBER,
+\crates\litewall-win\src\widget_providers.rs:L51: WINHTTP_QUERY_STATUS_CODE,
+\crates\litewall-win\src\widget_providers.rs:L1228: // ---------------- On-Demand WinHTTP Background Worker (`#10`, `#13`, `#19`) ----------------
+\crates\litewall-win\src\widget_providers.rs:L1507: let mut updated = false;
+\crates\litewall-win\src\widget_providers.rs:L1524: updated = true;
+\crates\litewall-win\src\widget_providers.rs:L1543: updated = true;
+\crates\litewall-win\src\widget_providers.rs:L1547: if updated {
+\crates\litewall-win\src\widget_providers.rs:L1564: struct WinHttpGuard(*mut c_void);
+\crates\litewall-win\src\widget_providers.rs:L1565: impl Drop for WinHttpGuard {
+\crates\litewall-win\src\widget_providers.rs:L1569: let _ = WinHttpCloseHandle(self.0);
+\crates\litewall-win\src\widget_providers.rs:L1583: unsafe { WinHttpOpen(PCWSTR(ua_w.as_ptr()), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, PCWSTR::null(), PCWSTR::null(), 0) };
+\crates\litewall-win\src\widget_providers.rs:L1585: return Err(Error::new("WinHttpOpen"));
+\crates\litewall-win\src\widget_providers.rs:L1587: let session = WinHttpGuard(session_raw);
+\crates\litewall-win\src\widget_providers.rs:L1589: let _ = WinHttpSetTimeouts(session.0, 5000, 5000, 5000, 5000);
+\crates\litewall-win\src\widget_providers.rs:L1591: let conn_raw = unsafe { WinHttpConnect(session.0, PCWSTR(host_w.as_ptr()), 443, 0) };
+\crates\litewall-win\src\widget_providers.rs:L1593: return Err(Error::new("WinHttpConnect"));
+\crates\litewall-win\src\widget_providers.rs:L1595: let conn = WinHttpGuard(conn_raw);
+\crates\litewall-win\src\widget_providers.rs:L1597: WinHttpOpenRequest(
+\crates\litewall-win\src\widget_providers.rs:L1604: WINHTTP_FLAG_SECURE,
+\crates\litewall-win\src\widget_providers.rs:L1608: return Err(Error::new("WinHttpOpenRequest"));
+\crates\litewall-win\src\widget_providers.rs:L1610: let req = WinHttpGuard(req_raw);
+\crates\litewall-win\src\widget_providers.rs:L1612: WinHttpSendRequest(req.0, Some(&headers_w[..headers_w.len() - 1]), None, 0, 0, 0)
+\crates\litewall-win\src\widget_providers.rs:L1613: .map_err(|_| Error::new("WinHttpSendRequest"))?;
+\crates\litewall-win\src\widget_providers.rs:L1614: WinHttpReceiveResponse(req.0, std::ptr::null_mut())
+\crates\litewall-win\src\widget_providers.rs:L1615: .map_err(|_| Error::new("WinHttpReceiveResponse"))?;
+\crates\litewall-win\src\widget_providers.rs:L1621: WinHttpQueryHeaders(
+\crates\litewall-win\src\widget_providers.rs:L1623: WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+\crates\litewall-win\src\widget_providers.rs:L1629: .map_err(|_| Error::new("WinHttpQueryHeaders"))?;
+\crates\litewall-win\src\widget_providers.rs:L1639: WinHttpReadData(req.0, chunk.as_mut_ptr().cast(), chunk.len() as u32, &mut read)
+\crates\litewall-win\src\widget_providers.rs:L1640: .map_err(|_| Error::new("WinHttpReadData"))?;
+\crates\litewall-win\src\widget_providers.rs:L2596: if ql.starts_with("http://") || ql.starts_with("https://") || Path::new(q).exists() {
+\crates\litewall-win\src\widget_providers.rs:L2637: target: format!("https://www.google.com/search?q={}", percent_encode_query(q)),
+\crates\litewall-win\src\widget_providers.rs:L2654: if t.starts_with("http://") || t.starts_with("https://") {
+\crates\litewall-win\src\widget_providers.rs:L2845: } else if lower.starts_with("https://") {
+
+=== 4. NAMES / PIPES / DLL / STARTUP HOOKS ===
+\crates\litewall-core\src\updates.rs:L150: .strip_prefix("lite wallpaper")
+\crates\litewall-core\src\updates.rs:L376: let gh = r#"{"tag_name":"v3.0.0","html_url":"https://github.com/HM-dev3/lite-wallpaper/releases/tag/v3.0.0","body":"\uFEFF## Lite Wallpaper 3.0.0\nAdaptive CPU Engine, Glass Taskbar, 31 Widgets & Smooth Crossfade!\n\n### Highlights\n- **Adaptive Engine:** Auto-scales GPU/CPU budget on older laptops.\n- **Smooth Crossfade:** Hardware transition between wallpapers (#9).\n- `LiteWallpaper-3.0.0-Setup.exe` — Windows installer\n- See [CHANGELOG.md](https://github.com/HM-dev3/lite-wallpaper/blob/main/CHANGELOG.md) for more.","draft":false,"prerelease":false}"#;
+\crates\litewall-media\examples\soak_verify.rs:L499: let control = create_popup("LiteWallpaperSoakCtrl", "Ctrl", (0, 0, 16, 16), false, false)?;
+\crates\litewall-media\examples\soak_verify.rs:L500: let host1 = create_popup("LiteWallpaperSoakHost", "Host1", (0, 0, 1920, 1080), false, true)?;
+\crates\litewall-media\examples\soak_verify.rs:L548: "LiteWallpaperSoakOcc",
+\crates\litewall-media\examples\soak_verify.rs:L707: let host2 = create_popup("LiteWallpaperSoakHost", "Host2", (1920, 0, 1280, 720), false, true)?;
+\crates\litewall-media\src\audio.rs:L298: .name("litewallpaper-audio".into())
+\crates\litewall-media\src\session.rs:L770: .name("litewallpaper-media".into())
+\crates\litewall-runtime\build.rs:L33: let (description, original) = ("Lite Wallpaper runtime", "LiteWallpaper.Runtime.exe");
+\crates\litewall-runtime\build.rs:L52: VALUE \"ProductName\", \"Lite Wallpaper\\0\"\r\n\
+\crates\litewall-runtime\src\controller.rs:L475: let title = to_wide("Lite Wallpaper controller");
+\crates\litewall-runtime\src\controller.rs:L1345: .map(|parent| parent.join("LiteWallpaper.exe"))
+\crates\litewall-runtime\src\controller.rs:L1364: require(result.0 as isize > 32, "Open Lite Wallpaper controls")
+\crates\litewall-runtime\src\controller.rs:L1408: | "LiteWallpaperControl"
+\crates\litewall-runtime\src\controller.rs:L4198: .set("product", "Lite Wallpaper")
+\crates\litewall-runtime\src\controller.rs:L5586: let has_override = std::env::var_os("LITEWALLPAPER_UPDATE_URL").is_some();
+\crates\litewall-runtime\src\main.rs:L81: .set("product", "Lite Wallpaper")
+\crates\litewall-runtime\src\main.rs:L116: "Lite Wallpaper stopped after a terminal media failure. Open Lite Wallpaper and press Apply, or run LiteWallpaper.Runtime --start, to relaunch playback.",
+\crates\litewall-runtime\src\main.rs:L132: println!("Lite Wallpaper beta: --set-video LOCAL.mp4 --poster FRAME.png [--fit fill|fit|stretch] [--run-for 1..3600]\n--set-image IMAGE | --start | --pause | --resume | --stop | --restore | --status | --diagnostics | --fix-fit\n--fix-fit sets the Windows wallpaper fit to Fill when a global Span fit blocks motion (it changes the fit for all displays).");
+\crates\litewall-runtime\src\main.rs:L369: "Windows wallpaper fit is now Fill. Open Lite Wallpaper and press Apply to start motion.",
+\crates\litewall-runtime\src\main.rs:L519: eprintln!("Lite Wallpaper: {error}");
+\crates\litewall-taskbar-tap\build.rs:L46: VALUE \"FileDescription\", \"Lite Wallpaper Explorer Taskbar Helper\\0\"\r\n\
+\crates\litewall-taskbar-tap\build.rs:L47: VALUE \"ProductName\", \"Lite Wallpaper\\0\"\r\n\
+\crates\litewall-taskbar-tap\build.rs:L54: VALUE \"InternalName\", \"LiteWallpaper.TaskbarTap\\0\"\r\n\
+\crates\litewall-taskbar-tap\build.rs:L55: VALUE \"OriginalFilename\", \"LiteWallpaper.TaskbarTap.dll\\0\"\r\n\
+\crates\litewall-taskbar-tap\src\lib.rs:L291: let dir = PathBuf::from(local).join("LiteWallpaper");
+\crates\litewall-taskbar-tap\src\lib.rs:L329: &format!("=== LiteWallpaper.TaskbarTap v{TAP_SHARED_VERSION} attached ==="),
+\crates\litewall-taskbar-tap\src\lib.rs:L5937: let tap = Box::into_raw(Box::new(TaskbarTap {
+\crates\litewall-taskbar-tap\src\lib.rs:L5952: // ---------- COM Object: TaskbarTap (IObjectWithSite) ----------
+\crates\litewall-taskbar-tap\src\lib.rs:L5955: struct TaskbarTap {
+\crates\litewall-taskbar-tap\src\lib.rs:L5991: (&*(this as *const TaskbarTap))
+\crates\litewall-taskbar-tap\src\lib.rs:L5998: let obj = &*(this as *const TaskbarTap);
+\crates\litewall-taskbar-tap\src\lib.rs:L6006: drop(Box::from_raw(this as *mut TaskbarTap));
+\crates\litewall-taskbar-tap\src\lib.rs:L6013: let obj = &*(this as *const TaskbarTap);
+\crates\litewall-taskbar-tap\src\lib.rs:L6108: let obj = &*(this as *const TaskbarTap);
+\crates\litewall-taskbar-tap\src\start_menu.rs:L370: .map(|base| PathBuf::from(base).join("LiteWallpaper").join("start-tap-diag.log"))
+\crates\litewall-taskbar-tap\src\start_menu.rs:L382: let line = format!("[pid={pid}] === LiteWallpaper StartMenu TAP log ===\n");
+\crates\litewall-ui\build.rs:L33: let (description, original) = ("Lite Wallpaper control app", "LiteWallpaper.exe");
+\crates\litewall-ui\build.rs:L52: VALUE \"ProductName\", \"Lite Wallpaper\\0\"\r\n\
+\crates\litewall-ui\src\app.rs:L932: let class_name = to_wide("LiteWallpaperControl");
+\crates\litewall-ui\src\app.rs:L954: let title = to_wide("Lite Wallpaper");
+\crates\litewall-ui\src\app.rs:L973: "Open Lite Wallpaper",
+\crates\litewall-ui\src\app.rs:L1347: widget.name = "Support Lite Wallpaper (Buy Me a Coffee)".into();
+\crates\litewall-ui\src\app.rs:L1807: format!("Lite Wallpaper {short} is available · Click to see what's new & update")
+\crates\litewall-ui\src\app.rs:L1810: "Lite Wallpaper {short}: {} · Click to see changes & update",
+\crates\litewall-ui\src\app.rs:L4764: let mutex_name = to_wide("Local\\LiteWallpaperControlSingleInstance");
+\crates\litewall-ui\src\app.rs:L4770: let class_name = to_wide("LiteWallpaperControl");
+\crates\litewall-ui\src\app.rs:L5842: let title = to_wide("Lite Wallpaper");
+\crates\litewall-ui\src\app.rs:L8765: details = "Lite Wallpaper stopped after a terminal media failure".to_string();
+\crates\litewall-ui\src\app.rs:L9266: Error::new(format!("Launch Lite Wallpaper runtime: {error}"))
+\crates\litewall-ui\src\app.rs:L9276: if text(&current, "product", "") != "Lite Wallpaper" {
+\crates\litewall-ui\src\app.rs:L9796: if std::env::var_os("LITEWALLPAPER_UPDATE_URL").is_some() {
+\crates\litewall-ui\src\app.rs:L9799: && std::env::var_os("LITEWALLPAPER_CAPTURE_UPDATE_MODAL").is_some()
+\crates\litewall-ui\src\app.rs:L9866: for name in ["LiteWallpaper.Runtime.exe", "LiteWallpaperRuntime.exe"] {
+\crates\litewall-ui\src\app.rs:L9873: "LiteWallpaper.Runtime.exe is missing next to the control app",
+\crates\litewall-ui\src\app.rs:L10291: let expected = PathBuf::from(r"C:\Program Files\LiteWallpaper\LiteWallpaper.Runtime.exe");
+\crates\litewall-ui\src\app_accessibility.rs:L83: None => "Lite Wallpaper".into(),
+\crates\litewall-ui\src\main.rs:L118: eprintln!("Lite Wallpaper: invalid offline media command arguments");
+\crates\litewall-ui\src\main.rs:L124: eprintln!("Lite Wallpaper: {error}");
+\crates\litewall-ui\src\render.rs:L610: "Lite Wallpaper",
+\crates\litewall-ui\src\render.rs:L2334: &format!("Lite Wallpaper {short} is ready"),
+\crates\litewall-ui\src\render.rs:L2363: "A newer official release of Lite Wallpaper is available on GitHub."
+\crates\litewall-ui\src\social_links.rs:L40: name: "Support Lite Wallpaper",
+\crates\litewall-win\src\desktop.rs:L828: let title = to_wide("Lite Wallpaper wallpaper");
+\crates\litewall-win\src\desktop.rs:L1079: "LiteWallpaperControl",
+\crates\litewall-win\src\desktop.rs:L1189: pub const CONTROL_CLASS: &str = "LiteWallpaperControl";
+\crates\litewall-win\src\paths.rs:L28: "Launch installed Lite Wallpaper from Windows outside another app package",
+\crates\litewall-win\src\paths.rs:L42: let result = local.join("LiteWallpaper");
+\crates\litewall-win\src\paths.rs:L96: "Restore directory is redirected; launch Lite Wallpaper from Windows File Explorer",
+\crates\litewall-win\src\paths.rs:L121: known_folder_pictures().map(|path| path.join("LiteWallpaper"))
+\crates\litewall-win\src\paths.rs:L198: for name in ["LiteWallpaper.Runtime.exe", "LiteWallpaperRuntime.exe"] {
+\crates\litewall-win\src\radial.rs:L1729: let cls = to_wide("LiteWallpaperRadialWheel");
+\crates\litewall-win\src\radial.rs:L1752: PCWSTR(to_wide("Lite Wallpaper App Wheel").as_ptr()),
+\crates\litewall-win\src\radial.rs:L1780: let cls = to_wide("LiteWallpaperRadialTrigger");
+\crates\litewall-win\src\radial.rs:L1801: PCWSTR(to_wide("Lite Wallpaper Wheel Button").as_ptr()),
+\crates\litewall-win\src\shell_icons.rs:L166: .map(|p| p.join("LiteWallpaper.exe"))
+\crates\litewall-win\src\startup_task.rs:L22: const TASK_NAME: &str = "Lite Wallpaper Startup";
+\crates\litewall-win\src\startup_task.rs:L23: const TASK_SOURCE: &str = "LiteWallpaper/Startup/v1";
+\crates\litewall-win\src\startup_task.rs:L25: const LEGACY_NAMES: [&str; 3] = ["Lite Wallpaper", "LiteWallpaper", "QuietWall"];
+\crates\litewall-win\src\startup_task.rs:L364: eq_ignore_case(name, "LiteWallpaper.Runtime.exe")
+\crates\litewall-win\src\startup_task.rs:L365: || eq_ignore_case(name, "LiteWallpaperRuntime.exe")
+\crates\litewall-win\src\startup_task.rs:L763: let path_with_space = r"C:\Program Files\Lite Wallpaper\LiteWallpaper.Runtime.exe";
+\crates\litewall-win\src\startup_task.rs:L775: r"C:\Program Files\LiteWallpaper\LiteWallpaper.Runtime.exe",
+\crates\litewall-win\src\startup_task.rs:L777: r"c:\program files\litewallpaper\litewallpaper.runtime.exe"
+\crates\litewall-win\src\startup_task.rs:L790: r"D:\LiteWallpaper\LiteWallpaper.Runtime.exe",
+\crates\litewall-win\src\startup_task.rs:L791: r#""C:\Program Files\Lite Wallpaper\LiteWallpaperRuntime.exe""#,
+\crates\litewall-win\src\startup_task.rs:L799: r"D:\LiteWallpaper\LiteWallpaper.Runtime.exe",
+\crates\litewall-win\src\startup_task.rs:L811: r#""C:\Program Files\Lite Wallpaper\LiteWallpaper.Runtime.exe" --autostart"#
+\crates\litewall-win\src\startup_task.rs:L814: r"D:\LiteWallpaper\LiteWallpaperRuntime.exe --AutoStart  "
+\crates\litewall-win\src\startup_task.rs:L819: r#""D:\LiteWallpaper\LiteWallpaper.Runtime.exe" --start"#
+\crates\litewall-win\src\start_menu.rs:L2: //! (`LiteWallpaper.TaskbarTap.dll` started with `"start|<map>|<event>"`).
+\crates\litewall-win\src\start_menu.rs:L802: TapStatus::DllMissing => "LiteWallpaper.TaskbarTap.dll missing".to_string(),
+\crates\litewall-win\src\taskbar.rs:L6: //! - Windows 11 XAML Diagnostics TAP bridge (`LiteWallpaper.TaskbarTap.dll` v5) with
+\crates\litewall-win\src\taskbar.rs:L606: for name in ["LiteWallpaper.TaskbarTap.dll", "litewall_taskbar_tap.dll"] {
+\crates\litewall-win\src\taskbar.rs:L624: let target_name = format!("LiteWallpaper.TaskbarTap.v{TAP_SHARED_VERSION}-{hash:016x}.dll");
+\crates\litewall-win\src\taskbar.rs:L648: n.starts_with("LiteWallpaper.TaskbarTap.") && n.ends_with(".dll") && n != target_name
+\crates\litewall-win\src\taskbar.rs:L1230: /// `LiteWallpaper.Runtime.exe` so `Windows.UI.Xaml.dll` and WinUI runtime state
+\crates\litewall-win\src\taskbar.rs:L1257: n.eq_ignore_ascii_case("litewallpaper.runtime.exe")
+\crates\litewall-win\src\taskbar.rs:L1258: || n.eq_ignore_ascii_case("litewallpaperruntime.exe")
+\crates\litewall-win\src\taskbar.rs:L1808: "LiteWallpaper.TaskbarTap.dll missing · fallback active".to_string()
+\crates\litewall-win\src\taskbar_hud.rs:L1425: let title = to_wide("Lite Wallpaper Taskbar Stats");
+\crates\litewall-win\src\tray.rs:L81: set_tip(&mut self.icon, "Lite Wallpaper \u{00b7} Open controls");
+\crates\litewall-win\src\tray.rs:L123: "Lite Wallpaper \u{00b7} Paused"
+\crates\litewall-win\src\tray.rs:L125: "Lite Wallpaper \u{00b7} Open controls"
+\crates\litewall-win\src\tray.rs:L142: let title = format!("Lite Wallpaper {version_short} is available");
+\crates\litewall-win\src\tray.rs:L200: add("Open Lite Wallpaper", Action::Open, true);
+\crates\litewall-win\src\tray.rs:L252: add("Exit Lite Wallpaper", Action::Exit, true);
+\crates\litewall-win\src\updates.rs:L118: if let Ok(overridden) = std::env::var("LITEWALLPAPER_UPDATE_URL") {
+\crates\litewall-win\src\updates.rs:L136: let agent = to_wide(&format!("LiteWallpaper/{}", build::VERSION));
+\crates\litewall-win\src\wallpaper.rs:L243: *reason = "Windows wallpaper 'Choose a fit' is Span, which stretches a single image across all displays and blocks the per-display static wallpaper, so motion cannot start. Set it to Fill in Windows wallpaper settings, or press Apply in Lite Wallpaper and accept the prompt that sets it to Fill.".into();
+\crates\litewall-win\src\widget_providers.rs:L1576: let ua_w = to_wide("LiteWallpaper-Widgets/2.1");

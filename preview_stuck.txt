@@ -1,0 +1,361 @@
+﻿=== 1. PROCESSES & THREADS ===
+PID=23784 WallpaperEngine1.Runtime CPU=100s Start=12/21/2026 22:54:29
+  TID=27816 State=Running Wait= CPU=97.64s
+  TID=13016 State=Wait Wait=UserRequest CPU=0.41s
+  TID=22836 State=Wait Wait=EventPairLow CPU=0.2s
+  TID=14868 State=Wait Wait=EventPairLow CPU=0.19s
+  TID=25728 State=Wait Wait=EventPairLow CPU=0.19s
+  TID=25472 State=Wait Wait=EventPairLow CPU=0.16s
+
+=== 2. LIBRARY.JSON ===
+MISSING library.json
+
+=== 3. APP.RS: 'Refreshing wallpaper preview' & PREVIEW JOB ===
+
+--- line 3087 ---
+            self.preview_bitmap = None;
+            self.thumbnail = None;
+            self.selection_error.clear();
+            self.set(STATUS_TITLE, "Refreshing wallpaper preview...");
+            self.set(STATUS_DETAIL, &paths::file_name(&self.path));
+            if apply_now {
+                self.pending_action = "apply".into();
+            }
+            self.enabled();
+            self.job("preview", false);
+            return;
+        }
+        self.optimization = Json::Null;
+        self.preview = item.clone();
+        let poster = text(&item, "poster", "");
+        if !poster.is_empty() {
+            if let Some(still) = self.library_bitmaps.get(&poster) {
+                self.preview_bitmap = Some(still.clone());
+                self.thumbnail = Some(still.clone());
+            }
+            if self.preview_path != poster {
+                self.still_dirty = true;
+                self.job("preview-still", false);
+            }
+        }
+        self.job("status", false);
+        if apply_now {
+            self.job("apply", false);
+        }
+    }
+
+    fn refresh_playlists(&mut self, chosen: &str) {
+        let mut selected = if self.playlists.is_empty() { -1 } else { 0 };
+        for (index, playlist) in self.playlists.iter().enumerate() {
+            if playlist.id == chosen {
+                selected = index as i32;
+            }
+        }
+        let names: Vec<String> = self.playlists.iter().map(|p| p.name.clone()).collect();
+        if let Some(widget) = self.control_mut(PLAYLIST_COMBO) {
+            widget.items = names;
+            widget.selected = selected;
+        }
+        self.refresh_playlist();
+    }
+
+    fn selected_playlist(&self) -> Option<&Playlist> {
+        let index = self.control(PLAYLIST_COMBO)?.selected;
+        if index < 0 {
+            return None;
+        }
+        self.playlists.get(index as usize)
+    }
+
+    fn selected_playlist_mut(&mut self) -> Option<&mut Playlist> {
+        let index = self.control(PLAYLIST_COMBO)?.selected;
+
+--- line 3093 ---
+                self.pending_action = "apply".into();
+            }
+            self.enabled();
+            self.job("preview", false);
+            return;
+        }
+        self.optimization = Json::Null;
+        self.preview = item.clone();
+        let poster = text(&item, "poster", "");
+        if !poster.is_empty() {
+            if let Some(still) = self.library_bitmaps.get(&poster) {
+                self.preview_bitmap = Some(still.clone());
+                self.thumbnail = Some(still.clone());
+            }
+            if self.preview_path != poster {
+                self.still_dirty = true;
+                self.job("preview-still", false);
+            }
+        }
+        self.job("status", false);
+        if apply_now {
+            self.job("apply", false);
+        }
+    }
+
+    fn refresh_playlists(&mut self, chosen: &str) {
+        let mut selected = if self.playlists.is_empty() { -1 } else { 0 };
+        for (index, playlist) in self.playlists.iter().enumerate() {
+            if playlist.id == chosen {
+                selected = index as i32;
+            }
+        }
+        let names: Vec<String> = self.playlists.iter().map(|p| p.name.clone()).collect();
+        if let Some(widget) = self.control_mut(PLAYLIST_COMBO) {
+            widget.items = names;
+            widget.selected = selected;
+        }
+        self.refresh_playlist();
+    }
+
+    fn selected_playlist(&self) -> Option<&Playlist> {
+        let index = self.control(PLAYLIST_COMBO)?.selected;
+        if index < 0 {
+            return None;
+        }
+        self.playlists.get(index as usize)
+    }
+
+    fn selected_playlist_mut(&mut self) -> Option<&mut Playlist> {
+        let index = self.control(PLAYLIST_COMBO)?.selected;
+        if index < 0 {
+            return None;
+        }
+        self.playlists.get_mut(index as usize)
+    }
+
+
+--- line 8010 ---
+        if self.relinking.is_empty() {
+            self.save();
+        }
+        self.job("preview", false);
+    }
+
+    fn handle_drop_files(&mut self, hdrop: HDROP) {
+        let supported = |candidate: &Path| {
+            let ext = candidate
+                .extension()
+                .and_then(|value| value.to_str())
+                .map(|value| value.to_ascii_lowercase())
+                .unwrap_or_default();
+            matches!(
+                ext.as_str(),
+                "mp4"
+                    | "m4v"
+                    | "mov"
+                    | "wmv"
+                    | "avi"
+                    | "mkv"
+                    | "webm"
+                    | "gif"
+                    | "png"
+                    | "jpg"
+                    | "jpeg"
+                    | "bmp"
+                    | "webp"
+                    | "tif"
+                    | "tiff"
+            )
+        };
+        let count = unsafe { DragQueryFileW(hdrop, u32::MAX, None) };
+        let mut paths = Vec::new();
+        for index in 0..count {
+            let len = unsafe { DragQueryFileW(hdrop, index, None) };
+            if len == 0 {
+                continue;
+            }
+            let mut buffer = vec![0u16; len as usize + 1];
+            let copied = unsafe { DragQueryFileW(hdrop, index, Some(&mut buffer)) };
+            if copied == 0 {
+                continue;
+            }
+            let raw = String::from_utf16_lossy(&buffer[..copied as usize]);
+            let candidate = Path::new(&raw);
+            if candidate.is_dir() {
+                if let Ok(entries) = std::fs::read_dir(candidate) {
+                    for entry in entries.flatten().take(LIMIT) {
+                        let child = entry.path();
+                        if child.is_file() && supported(&child) {
+                            paths.push(child.to_string_lossy().to_string());
+                            if paths.len() >= LIMIT {
+                                break;
+                            }
+                        }
+
+--- line 8106 ---
+        }
+        self.preview = Json::Null;
+        self.save();
+        self.job("preview", false);
+    }
+
+    fn flush_desktop_debounce(&mut self) {
+        if !self.window.0.is_null() {
+            unsafe {
+                let _ = KillTimer(Some(self.window), TIMER_DESKTOP_DEBOUNCE);
+            }
+        }
+        if std::mem::take(&mut self.tb_pending) {
+            self.save_taskbar();
+            self.job("taskbar-config", false);
+        }
+        if std::mem::take(&mut self.sm_pending) {
+            self.save_start_menu();
+            self.job("start-menu-config", false);
+        }
+        if std::mem::take(&mut self.radial_pending) {
+            self.save_radial();
+            self.job("radial-config", false);
+        }
+        if std::mem::take(&mut self.widgets_pending) {
+            self.save_widgets();
+            self.job("widgets-config", false);
+        }
+    }
+
+    fn finish_worker(&mut self, wait: Duration) {
+        let Some(worker) = self.worker.take() else {
+            return;
+        };
+        let deadline = Instant::now() + wait;
+        while !worker.is_finished() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        if worker.is_finished() {
+            let _ = worker.join();
+        }
+    }
+
+        fn job(&mut self, action: &str, map: bool) {
+        if self.closing {
+            return;
+        }
+        // FAST_CONFIG_BYPASS: repaint UI immediately (0ms) and push live desktop edits off the busy queue
+        if !matches!(action, "status" | "startup-query" | "repair-preview") {
+            self.repaint();
+        }
+                        match action {
+            "widgets-config" => {
+                fast_config_push(self.identity.clone(), "widgets-config", self.widgets.json(), self.widgets.any_active());
+                return;
+            }
+
+--- line 8352 ---
+                    | "widgets-config"
+                    | "widgets-restore"
+            ) {
+                let title = if action == "preview" {
+                    "Reading videoâ€¦"
+                } else if action == "startup-toggle" {
+                    "Updating Windows startupâ€¦"
+                } else if auto_optimize
+                    && media_jobs::media_kind_for_path(Path::new(&self.path)) == "video"
+                {
+                    "Analyzing & applying wallpaperâ€¦"
+                } else {
+                    "Updating wallpaperâ€¦"
+                };
+                self.set(STATUS_TITLE, title);
+                self.set(STATUS_DETAIL, "This should only take a moment.");
+            }
+        }
+        let identity = self.identity.clone();
+        let repair_path = if action == "repair-preview" {
+            std::mem::take(&mut self.repair_target)
+        } else {
+            String::new()
+        };
+        let stills = if matches!(action, "status" | "preview-still") {
+            let list = self.pending_stills();
+            self.still_dirty = false;
+            list
+        } else {
+            Vec::new()
+        };
+        let startup_target = if action == "startup-toggle" {
+            self.pending_startup_target.take()
+        } else {
+            None
+        };
+        let context = JobContext {
+            path: self.path.clone(),
+            repair_path,
+            poster: text(&self.preview, "poster", ""),
+            output: self.apply_output(),
+            identity: self.apply_identity(),
+            fit: self.fit.clone(),
+            monitor_mode: self.monitor_mode.clone(),
+            settings: self.settings.clone(),
+            metadata: self.preview.clone(),
+            plan: self.optimization.clone(),
+            playlist_id: self
+                .selected_playlist()
+                .map(|playlist| playlist.id.clone())
+                .unwrap_or_default(),
+            map,
+            preset: self.optimizer_choice.clone(),
+            choice: self.fit.clone(),
+            fix_fit: std::mem::take(&mut self.fix_fit_pending),
+            auto_optimize,
+
+--- line 8588 ---
+                }
+            }
+            self.selection_error = message.clone();
+            if result.action == "preview" {
+                self.preview = Json::Null;
+                self.preview_bitmap = None;
+                self.thumbnail = None;
+            }
+            self.set(STATUS_TITLE, "Could not complete this action");
+            self.set(STATUS_DETAIL, &message);
+            if !self.relinking.is_empty() {
+                if !self.relink_selection.is_empty() {
+                    self.path = self.relink_selection.clone();
+                }
+                self.relinking.clear();
+                self.relink_selection.clear();
+            }
+            if result.action == "startup-toggle" {
+                self.queued_startup_target = None;
+            }
+            self.enabled();
+            if !self.import_queue.is_empty() {
+                self.path = self.import_queue.remove(0);
+                self.preview = Json::Null;
+                self.save();
+                self.job("preview", false);
+            } else if let Some(target) = self.queued_startup_target.take() {
+                self.pending_startup_target = Some(target);
+                self.job("startup-toggle", false);
+            }
+            return;
+        }
+        if matches!(
+            result.action.as_str(),
+            "analyze" | "apply" | "apply-playlist"
+        ) && result.plan.is_object()
+        {
+            self.optimization = result.plan.clone();
+            let description = format_optimization_summary(&self.optimization);
+            self.set(OPTIMIZATION_INFO, &description);
+        }
+        if result.action == "convert" && result.preview.is_object() {
+            if let Some(entry) = self.library.find(&self.path) {
+                let copy = text(&result.preview, "path", "");
+                let revision = text(&result.preview, "revision", "");
+                self.library.entries[entry].set("prepared_path", copy);
+                self.library.entries[entry].set("prepared_revision", revision);
+                let _ = self.library.save();
+            }
+            self.path = text(&result.preview, "path", "");
+            self.save();
+        }
+        if matches!(result.action.as_str(), "apply" | "apply-playlist") {
+            if result.prepared_preview.is_object() {
+                let mut item = result.prepared_preview.clone();
+                item.remove("error");

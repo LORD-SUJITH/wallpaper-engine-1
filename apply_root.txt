@@ -1,0 +1,776 @@
+﻿=== 1. LIVE 1-SECOND CPU DELTA & TIMESTAMPS ===
+PID=24112 WallpaperEngine1 | started=12/21/2026 20:59:41 | CPU=45.125s | 1s_delta=0s
+PID=2996 WallpaperEngine1.Runtime | started=12/21/2026 20:59:49 | CPU=539.890625s | 1s_delta=1s
+last-status.json LastWriteTime=12/21/2026 22:42:09
+
+=== 2. CONTROLLER.RS: ALL 'set-video' MATCH ARMS ===
+
+--- line 1331 ---
+                "gif" => "set-gif",
+                "image" => "set-image",
+                _ => "set-video",
+            }
+            .into();
+            command.path = target_path;
+            command.poster = target_poster;
+            command.fit = self.config.fit.clone();
+            command.monitor_mode = self.config.monitor_mode.clone();
+            command.output = String::new();
+            command.settings = self.config.settings.clone();
+            let _ = self.execute_inner(command, None);
+        }
+        self.in_auto_switch = false;
+    }
+
+    fn notify_ui(&mut self) {
+        if self
+            .last_ui_notify
+            .is_some_and(|t| t.elapsed() < Duration::from_millis(200))
+        {
+            return;
+        }
+        let name = to_wide(CONTROL_CLASS);
+        if let Ok(window) = unsafe { FindWindowW(PCWSTR(name.as_ptr()), None) } {
+            if !window.0.is_null() {
+                let _ =
+                    unsafe { PostMessageW(Some(window), UI_REFRESH_MESSAGE, WPARAM(0), LPARAM(0)) };
+                self.last_ui_notify = Some(Instant::now());
+                self.notifications_sent = self.notifications_sent.wrapping_add(1);
+            }
+        }
+    }
+
+    fn open_ui(&self) -> Result<()> {
+        let exe = paths::executable()?;
+        let ui = exe
+            .parent()
+            .map(|parent| parent.join("WallpaperEngine1.exe"))
+            .ok_or_else(|| Error::new("Runtime location"))?;
+        let operation = to_wide("open");
+        let file = to_wide(&ui.to_string_lossy());
+        let directory = to_wide(
+            &ui.parent()
+                .map(|value| value.to_string_lossy().to_string())
+                .unwrap_or_default(),
+        );
+        let result = unsafe {
+            ShellExecuteW(
+                Some(self.window),
+                PCWSTR(operation.as_ptr()),
+                PCWSTR(file.as_ptr()),
+                None,
+                PCWSTR(directory.as_ptr()),
+                windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL,
+            )
+        };
+        require(result.0 as isize > 32, "Open Wallpaper Engine 1.0 controls")
+    }
+
+    fn global_mask(&self) -> u32 {
+        self.policy.gates
+            & !(FULLSCREEN | DESKTOP_COVERED | INVALID_HOST | FOCUSED_APP | SAVER | APP_RULE)
+    }
+
+    fn foreground_app_focused(&self, foreground: HWND) -> bool {
+        if foreground.0.is_null()
+            || !unsafe { IsWindow(Some(foreground)) }.as_bool()
+            || !unsafe { IsWindowVisible(foreground) }.as_bool()
+            || unsafe { IsIconic(foreground) }.as_bool()
+        {
+            return false;
+        }
+        let mut pid = 0u32;
+        unsafe {
+            GetWindowThreadProcessId(foreground, Some(&mut pid));
+        }
+        if pid == unsafe { GetCurrentProcessId() } || is_desktop_shell_overlay(foreground) {
+            return false;
+        }
+        let ex = unsafe { GetWindowLongPtrW(foreground, GWL_EXSTYLE) };
+        if (ex & WS_EX_TRANSPARENT.0 as isize) != 0
+            || ((ex & WS_EX_TOOLWINDOW.0 as isize) != 0 && (ex & WS_EX_APPWINDOW.0 as isize) == 0)
+        {
+            return false;
+        }
+        let mut class = [0u16; 128];
+        let length = unsafe {
+            windows::Win32::UI::WindowsAndMessaging::GetClassNameW(foreground, &mut class)
+        };
+        if length <= 0 {
+
+--- line 3317 ---
+        if matches!(
+            command.verb.as_str(),
+            "set-video" | "set-gif" | "set-image"
+        ) && !command.output.is_empty()
+            && self.config.kind == "none"
+            && self.directory.join("config.json").is_file()
+        {
+            if let Ok(saved) =
+                fileio::read_json(&self.directory.join("config.json"), fileio::MESSAGE_LIMIT)
+                    .and_then(|value| Config::parse(&value))
+            {
+                self.config = saved;
+            }
+        }
+        match command.verb.as_str() {
+            "assign" => {
+                require(
+                    !command.assignments.is_empty() && command.assignments.len() <= 8,
+                    "Assignment bound",
+                )?;
+                let previous_poster = self.config.poster.clone();
+                let outputs = self.ensure_topology_outputs();
+                let (resolved_target, _) =
+                    self.resolve_command_target(&outputs, &command.output, &command.identity);
+                let mut next = self.config.clone();
+                next.output.clear();
+                next.assignments.clear();
+                for assignment in command.assignments {
+                    let mut validated = self.validate_assignment(assignment)?;
+                    let (mon, id) =
+                        self.resolve_command_target(&outputs, &validated.monitor, &validated.identity);
+                    if !mon.is_empty() {
+                        validated.monitor = mon;
+                    }
+                    if !id.is_empty() {
+                        validated.identity = id;
+                    }
+                    merge_assignment_resolved(&mut next.assignments, validated, &outputs);
+                }
+                require(
+                    !next.assignments.is_empty() && next.assignments.len() <= 8,
+                    "Assignment bound",
+                )?;
+                let authoritative_behavior = next
+                    .assignments
+                    .iter()
+                    .find(|a| {
+                        !resolved_target.is_empty() && a.monitor == resolved_target
+                    })
+                    .or_else(|| next.assignments.first())
+                    .map(|a| a.settings.behavior.clone());
+                if let Some(ref auth_b) = authoritative_behavior {
+                    for assignment in &mut next.assignments {
+                        sync_global_behavior(&mut assignment.settings.behavior, auth_b);
+                    }
+                }
+                if next.assignments.len() == 1 {
+                    next.settings = next.assignments[0].settings.clone();
+                } else if let Some(ref auth_b) = authoritative_behavior {
+                    sync_global_behavior(&mut next.settings.behavior, auth_b);
+                }
+                self.rotations.retain(|monitor, rotation| {
+                    next.assignments.iter().any(|assignment| {
+                        assignment.monitor == *monitor
+                            && assignment.playlist == rotation.playlist.id
+                    })
+                });
+                let first = next
+                    .assignments
+                    .first()
+                    .cloned()
+                    .ok_or_else(|| Error::new("Assignment bound"))?;
+                next.kind = infer_media_kind(&first.path).into();
+                next.path = first.path;
+                next.poster = first.poster;
+                next.fit = first.fit;
+                if !command.monitor_mode.is_empty() {
+                    next.monitor_mode = command.monitor_mode.clone();
+                }
+                next.active = true;
+                self.clear_resource_restore();
+                self.hibernated = false;
+                self.hibernate_due_at = None;
+                self.needs_rebuild = false;
+                self.rebuild_at = None;
+                self.recovery_attempts = 0;
+                self.config = next;
+                self.persist_config();
+                self.sync_hotkeys();
+                self.record_manual_auto_switch_slot();
+                self.retire_previous_poster(&previous_poster);
+
+--- line 3416 ---
+                Ok(self.snapshot(false))
+            }
+            "set-video" | "set-gif" | "set-image" => {
+                let outputs = self.ensure_topology_outputs();
+                self.heal_current_config(&outputs);
+                let monitor_mode = if !command.monitor_mode.is_empty() {
+                    command.monitor_mode.as_str()
+                } else {
+                    self.config.monitor_mode.as_str()
+                };
+                let per_monitor = monitor_mode == "per-monitor";
+                if !command.output.is_empty()
+                    && per_monitor
+                    && matches!(self.config.kind.as_str(), "video" | "gif" | "image")
+                {
+                    let (resolved_monitor, resolved_identity) =
+                        self.resolve_command_target(&outputs, &command.output, &command.identity);
+                    let mut assignments = self.active_assignments(&outputs);
+                    for existing in &mut assignments {
+                        sync_global_behavior(
+                            &mut existing.settings.behavior,
+                            &command.settings.behavior,
+                        );
+                    }
+                    let mut assignment = OutputAssignment::default();
+                    assignment.monitor = if resolved_monitor.is_empty() {
+                        command.output.clone()
+                    } else {
+                        resolved_monitor
+                    };
+                    assignment.identity = if resolved_identity.is_empty() {
+                        command.identity.clone()
+                    } else {
+                        resolved_identity
+                    };
+                    assignment.path = command.path.clone();
+                    assignment.poster = if command.verb != "set-video" && command.poster.is_empty()
+                    {
+                        command.path.clone()
+                    } else {
+                        command.poster.clone()
+                    };
+                    assignment.fit = command.fit.clone();
+                    assignment.settings = command.settings.clone();
+                    merge_assignment_resolved(&mut assignments, assignment, &outputs);
+                    require(assignments.len() <= 8, "Output assignment bound")?;
+                    let mut assign = Command::default();
+                    assign.verb = "assign".into();
+                    assign.output = command.output;
+                    assign.identity = command.identity;
+                    assign.assignments = assignments;
+                    assign.monitor_mode = command.monitor_mode;
+                    return self.execute_inner(assign, None);
+                }
+                let mut cmd = command;
+                if !per_monitor {
+                    cmd.output.clear();
+                    cmd.identity.clear();
+                }
+                self.execute_selection(&cmd, false)?;
+                Ok(self.snapshot(false))
+            }
+            "fit" => {
+                let outputs = self.ensure_topology_outputs();
+                self.heal_current_config(&outputs);
+                let (resolved_monitor, _) =
+                    self.resolve_command_target(&outputs, &command.output, &command.identity);
+                let broadcast =
+                    command.output.is_empty() || self.config.monitor_mode != "per-monitor";
+                let matches_monitor = |monitor: &str| -> bool {
+                    broadcast
+                        || monitor == command.output
+                        || (!resolved_monitor.is_empty() && monitor == resolved_monitor)
+                };
+                if broadcast || self.config.assignments.len() <= 1 || self.targets.len() <= 1 {
+                    self.config.fit = command.fit.clone();
+                }
+                let mut target_id = None;
+                for t in &mut self.targets {
+                    if matches_monitor(&t.mapping.monitor) {
+                        t.assignment.fit = command.fit.clone();
+                        if !broadcast {
+                            target_id = Some(t.media.identity);
+                        }
+                    }
+                }
+                for assignment in &mut self.config.assignments {
+                    if matches_monitor(&assignment.monitor) {
+                        assignment.fit = command.fit.clone();
+                    }
+                }
+
+--- line 3450 ---
+                    };
+                    assignment.path = command.path.clone();
+                    assignment.poster = if command.verb != "set-video" && command.poster.is_empty()
+                    {
+                        command.path.clone()
+                    } else {
+                        command.poster.clone()
+                    };
+                    assignment.fit = command.fit.clone();
+                    assignment.settings = command.settings.clone();
+                    merge_assignment_resolved(&mut assignments, assignment, &outputs);
+                    require(assignments.len() <= 8, "Output assignment bound")?;
+                    let mut assign = Command::default();
+                    assign.verb = "assign".into();
+                    assign.output = command.output;
+                    assign.identity = command.identity;
+                    assign.assignments = assignments;
+                    assign.monitor_mode = command.monitor_mode;
+                    return self.execute_inner(assign, None);
+                }
+                let mut cmd = command;
+                if !per_monitor {
+                    cmd.output.clear();
+                    cmd.identity.clear();
+                }
+                self.execute_selection(&cmd, false)?;
+                Ok(self.snapshot(false))
+            }
+            "fit" => {
+                let outputs = self.ensure_topology_outputs();
+                self.heal_current_config(&outputs);
+                let (resolved_monitor, _) =
+                    self.resolve_command_target(&outputs, &command.output, &command.identity);
+                let broadcast =
+                    command.output.is_empty() || self.config.monitor_mode != "per-monitor";
+                let matches_monitor = |monitor: &str| -> bool {
+                    broadcast
+                        || monitor == command.output
+                        || (!resolved_monitor.is_empty() && monitor == resolved_monitor)
+                };
+                if broadcast || self.config.assignments.len() <= 1 || self.targets.len() <= 1 {
+                    self.config.fit = command.fit.clone();
+                }
+                let mut target_id = None;
+                for t in &mut self.targets {
+                    if matches_monitor(&t.mapping.monitor) {
+                        t.assignment.fit = command.fit.clone();
+                        if !broadcast {
+                            target_id = Some(t.media.identity);
+                        }
+                    }
+                }
+                for assignment in &mut self.config.assignments {
+                    if matches_monitor(&assignment.monitor) {
+                        assignment.fit = command.fit.clone();
+                    }
+                }
+                self.persist_config();
+                if let Some(media) = &self.media {
+                    media.set_fit(target_id, &command.fit);
+                }
+                self.persist_status();
+                Ok(self.snapshot(false))
+            }
+            "monitor-mode" => {
+                self.config.monitor_mode = command.monitor_mode.clone();
+                self.persist_config();
+                if self.config.active && !self.config.path.is_empty() {
+                    let all_same_media = self.targets.len() == self.topology.outputs.len().min(8)
+                        && !self.targets.is_empty()
+                        && self
+                            .targets
+                            .iter()
+                            .all(|t| t.dynamic && t.assignment.path == self.config.path);
+                    if matches!(self.config.monitor_mode.as_str(), "span" | "duplicate")
+                        && all_same_media
+                    {
+                        if let Some(media) = &self.media {
+                            if self.config.monitor_mode == "span" {
+                                let crops = self.compute_span_crops();
+                                media.set_span_crops(crops);
+                            } else {
+                                let cleared: Vec<_> = self
+                                    .targets
+                                    .iter()
+                                    .filter(|t| t.dynamic)
+                                    .map(|t| (t.media.identity, None))
+                                    .collect();
+                                media.set_span_crops(cleared);
+                            }
+                        } else {
+
+--- line 4000 ---
+        let mut candidate = Config::default();
+        candidate.kind = match command.verb.as_str() {
+            "set-video" => "video".into(),
+            "set-gif" => "gif".into(),
+            _ => "image".into(),
+        };
+        candidate.fit = command.fit.clone();
+        candidate.monitor_mode = if command.monitor_mode.is_empty() {
+            self.config.monitor_mode.clone()
+        } else {
+            command.monitor_mode.clone()
+        };
+        let outputs = self.ensure_topology_outputs();
+        let (resolved_monitor, _) =
+            self.resolve_command_target(&outputs, &command.output, &command.identity);
+        candidate.output = if candidate.monitor_mode != "per-monitor" || command.output.is_empty() {
+            String::new()
+        } else if !resolved_monitor.is_empty() {
+            resolved_monitor
+        } else {
+            command.output.clone()
+        };
+        candidate.settings = command.settings.clone();
+        let absolute = paths::absolute(std::path::Path::new(&command.path))?;
+        require(
+            !absolute.to_string_lossy().starts_with(r"\\") && absolute.is_file(),
+            "local asset file required",
+        )?;
+        candidate.path = absolute.to_string_lossy().to_string();
+        if candidate.kind == "video" {
+            let poster_source = paths::absolute(std::path::Path::new(&command.poster))?;
+            imaging::validate_image(&poster_source)?;
+            let poster_dir = paths::poster_directory()?;
+            std::fs::create_dir_all(&poster_dir)
+                .map_err(|error| Error::new(format!("poster directory: {error}")))?;
+            let id = guid_string();
+            let extension = poster_source
+                .extension()
+                .map(|value| value.to_string_lossy().to_string())
+                .unwrap_or_default();
+            let target = poster_dir.join(format!("poster-{id}.{extension}"));
+            fileio::copy_file(&poster_source, &target)?;
+            candidate.poster = target.to_string_lossy().to_string();
+        } else {
+            imaging::validate_image(&absolute)?;
+            candidate.poster = candidate.path.clone();
+        }
+        let can_hot_swap = self.media.is_some()
+            && candidate.monitor_mode == previous_config.monitor_mode
+            && candidate.output == previous_config.output;
+        if can_hot_swap {
+            candidate.active = true;
+            self.config = candidate.clone();
+            if self.try_hot_swap_media() {
+                self.persist_config();
+                self.sync_hotkeys();
+                self.record_manual_auto_switch_slot();
+                self.retire_previous_poster(&previous_poster);
+                self.record_recent();
+                self.persist_status();
+                return Ok(());
+            }
+            self.config = previous_config;
+        }
+        self.stop_domain();
+        self.clear_resource_restore();
+        self.hibernated = false;
+        self.hibernate_due_at = None;
+        self.needs_rebuild = false;
+        self.rebuild_at = None;
+        self.recovery_attempts = 0;
+        self.generations.media_changed();
+        self.generations.host += 1;
+        self.generations.graphics += 1;
+        let _ = wallpaper::restore_managed_wallpapers(
+            &candidate.output,
+            candidate.output.is_empty(),
+        );
+        candidate.active = true;
+        self.config = candidate;
+        self.persist_config();
+        self.sync_hotkeys();
+        self.record_manual_auto_switch_slot();
+        self.retire_previous_poster(&previous_poster);
+        self.session_snapshot(true);
+        self.publish_policy(false);
+        self.start_domain()?;
+        self.record_recent();
+        self.persist_status();
+        Ok(())
+    }
+
+=== 3. IPC.RS: send_command & pipe service ===
+//! Single local named-pipe channel. The runtime owns one instance; clients
+//! send one bounded JSON command and receive one bounded JSON reply.
+
+use crate::error::{error_win32, hr, require, win32_error};
+use crate::handles::{Event, OwnedHandle};
+use crate::strings::to_wide;
+use litewall_core::config::{Command, MESSAGE_LIMIT};
+use litewall_core::{Error, Json, Result};
+use std::time::{Duration, Instant};
+use windows::core::PWSTR;
+use windows::Win32::Foundation::LocalFree;
+use windows::Win32::Foundation::{HANDLE, WAIT_OBJECT_0};
+use windows::Win32::Security::Authorization::{
+    ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW,
+};
+use windows::Win32::Security::{
+    GetTokenInformation, TokenUser, SECURITY_ATTRIBUTES, TOKEN_QUERY, TOKEN_USER,
+};
+use windows::Win32::Storage::FileSystem::{
+    CreateFileW, ReadFile, WriteFile, FILE_FLAGS_AND_ATTRIBUTES, FILE_FLAG_FIRST_PIPE_INSTANCE,
+    FILE_FLAG_OVERLAPPED, FILE_SHARE_MODE, OPEN_EXISTING, PIPE_ACCESS_DUPLEX, SECURITY_ANONYMOUS,
+    SECURITY_SQOS_PRESENT,
+};
+use windows::Win32::System::Pipes::{
+    ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe, GetNamedPipeClientProcessId,
+    SetNamedPipeHandleState, WaitNamedPipeW, NAMED_PIPE_MODE, PIPE_READMODE_MESSAGE,
+    PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_MESSAGE, PIPE_WAIT,
+};
+use windows::Win32::System::RemoteDesktop::ProcessIdToSessionId;
+use windows::Win32::System::Threading::{GetCurrentProcess, GetCurrentProcessId, OpenProcessToken};
+use windows::Win32::System::IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED};
+
+#[derive(Debug, Clone)]
+pub struct Identity {
+    pub mutex: Vec<u16>,
+    pub pipe: Vec<u16>,
+    pub sddl: Vec<u16>,
+}
+
+pub fn task_user_sid() -> Result<String> {
+    sid_string()
+}
+
+fn sid_string() -> Result<String> {
+    let mut token = HANDLE::default();
+    hr(
+        unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) },
+        "user token",
+    )?;
+    let token = OwnedHandle::new(token).ok_or_else(|| Error::new("user token"))?;
+    let mut bytes = 0u32;
+    let _ = unsafe { GetTokenInformation(token.get(), TokenUser, None, 0, &mut bytes) };
+    require(bytes != 0 && bytes < 4096, "SID size")?;
+    let mut buffer = vec![0u64; (bytes as usize).div_ceil(8)];
+    hr(
+        unsafe {
+            GetTokenInformation(
+                token.get(),
+                TokenUser,
+                Some(buffer.as_mut_ptr() as *mut core::ffi::c_void),
+                bytes,
+                &mut bytes,
+            )
+        },
+        "user SID",
+    )?;
+    let token_user = unsafe { &*(buffer.as_ptr() as *const TOKEN_USER) };
+    let mut raw = PWSTR::null();
+    hr(
+        unsafe { ConvertSidToStringSidW(token_user.User.Sid, &mut raw) },
+        "SID text",
+    )?;
+    if raw.0.is_null() {
+        return Err(Error::new("SID text"));
+    }
+    let mut length = 0usize;
+    while unsafe { *raw.0.add(length) } != 0 {
+        length += 1;
+    }
+    let value = String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(raw.0, length) });
+    unsafe {
+        LocalFree(Some(windows::Win32::Foundation::HLOCAL(raw.0 as *mut _)));
+    }
+    Ok(value)
+}
+
+pub fn local_identity() -> Result<Identity> {
+    let sid = sid_string()?;
+    let mut session = 0u32;
+    hr(
+        unsafe { ProcessIdToSessionId(GetCurrentProcessId(), &mut session) },
+        "session",
+    )?;
+    let suffix = format!("{sid}-{session}");
+    Ok(Identity {
+        mutex: to_wide(&format!("Local\\QuietWall-{suffix}")),
+        pipe: to_wide(&format!("\\\\.\\pipe\\QuietWall-{suffix}")),
+        sddl: to_wide(&format!("D:P(A;;GA;;;{sid})(A;;GA;;;SY)")),
+    })
+}
+
+fn reset_overlapped(overlapped: &mut OVERLAPPED, event: HANDLE) {
+    *overlapped = OVERLAPPED {
+        hEvent: event,
+        ..Default::default()
+    };
+}
+fn finish_overlapped(
+    pipe: HANDLE,
+    event: HANDLE,
+    overlapped: &mut OVERLAPPED,
+    action: &str,
+) -> Result<u32> {
+    if unsafe { windows::Win32::System::Threading::WaitForSingleObject(event, 5000) }
+        != WAIT_OBJECT_0
+    {
+        unsafe {
+            let _ = CancelIoEx(pipe, Some(overlapped));
+        }
+        let mut bytes = 0u32;
+        unsafe {
+            let _ = GetOverlappedResult(pipe, overlapped, &mut bytes, true);
+        }
+        return Err(Error::new("IPC operation timeout"));
+    }
+    let mut bytes = 0u32;
+    hr(
+        unsafe { GetOverlappedResult(pipe, overlapped, &mut bytes, true) },
+        action,
+    )?;
+    Ok(bytes)
+}
+
+fn finish_io(
+    pipe: HANDLE,
+    event: HANDLE,
+    overlapped: &mut OVERLAPPED,
+    issued: windows::core::Result<()>,
+    action: &str,
+) -> Result<u32> {
+    match issued {
+        Ok(()) => {
+            let mut bytes = 0u32;
+            hr(
+                unsafe { GetOverlappedResult(pipe, overlapped, &mut bytes, true) },
+                action,
+            )?;
+            Ok(bytes)
+        }
+        Err(error) if error_win32(&error) == 997 => {
+            finish_overlapped(pipe, event, overlapped, action)
+        }
+        Err(error) => Err(win32_error("IPC I/O", error_win32(&error))),
+    }
+}
+
+pub fn send_command(identity: &Identity, command: &Command) -> Result<Json> {
+    let payload = command.json().dump();
+    require(payload.len() <= MESSAGE_LIMIT, "IPC size")?;
+    let availability_end = Instant::now() + Duration::from_secs(5);
+    let pipe = loop {
+        if unsafe { WaitNamedPipeW(windows::core::PCWSTR(identity.pipe.as_ptr()), 100) }.as_bool() {
+            let opened = unsafe {
+                CreateFileW(
+                    windows::core::PCWSTR(identity.pipe.as_ptr()),
+                    0x8000_0000 | 0x4000_0000,
+                    FILE_SHARE_MODE(0),
+                    None,
+                    OPEN_EXISTING,
+                    FILE_FLAGS_AND_ATTRIBUTES(
+                        FILE_FLAG_OVERLAPPED.0 | SECURITY_SQOS_PRESENT.0 | SECURITY_ANONYMOUS.0,
+                    ),
+                    None,
+                )
+            };
+            match opened {
+                Ok(handle) => {
+                    if let Some(pipe) = OwnedHandle::new(handle) {
+                        break pipe;
+                    }
+
+=== 4. DESKTOP.RS: REST OF inspect_topology & find_worker ===
+    };
+    if worker.0.is_null() && can_prepare && prepare_host && attempts < 3 {
+        PREPARED_HWND.store(topology.progman.0 as isize, Ordering::Relaxed);
+        PREPARED_BIRTH.store(topology.birth, Ordering::Relaxed);
+        PREPARED_ATTEMPTS.store(attempts + 1, Ordering::Relaxed);
+        unsafe {
+            let _ = SendMessageTimeoutW(
+                topology.progman,
+                0x052C,
+                WPARAM(0xD),
+                LPARAM(1),
+                SMTO_NORMAL | SMTO_ABORTIFHUNG,
+                1000,
+                None,
+            );
+        }
+        for _ in 0..3 {
+            std::thread::sleep(std::time::Duration::from_millis(25));
+            let (found, _, _) =
+                find_worker(&topology, progman_noredir, inventory.owner, true)
+                    .unwrap_or((HWND::default(), 0, 0));
+            if !found.0.is_null() {
+                worker = found;
+                break;
+            }
+        }
+        if worker.0.is_null() {
+            unsafe {
+                let _ = SendMessageTimeoutW(
+                    topology.progman,
+                    0x052C,
+                    WPARAM(0),
+                    LPARAM(0),
+                    SMTO_NORMAL | SMTO_ABORTIFHUNG,
+                    1000,
+                    None,
+                );
+            }
+            std::thread::sleep(std::time::Duration::from_millis(25));
+        }
+        return inspect_topology(false);
+    }
+    topology.wallpaper_window = worker;
+    topology.backend = choose_host_backend(HostSignals {
+        identity: true,
+        unique: true,
+        icons_visible: unsafe { IsWindowVisible(topology.defview) }.as_bool(),
+        icons_cover: covers,
+        direct_icons: inventory.owner == topology.progman,
+        raised: progman_noredir && (!is_rustyfiles_shell || defview_layered),
+        layered_icons: defview_layered,
+        worker_behind: !worker.0.is_null(),
+    });
+    topology.host_parent = if topology.backend == HostBackend::RaisedProgman {
+        topology.progman
+    } else {
+        worker
+    };
+    topology.shell_pending =
+        topology.backend == HostBackend::Unsupported && (!covers || worker.0.is_null());
+    topology.kind = match topology.backend {
+        HostBackend::RaisedProgman => "RaisedDesktop",
+        HostBackend::ClassicWorkerW => "ClassicDesktop",
+        HostBackend::Unsupported => "UnknownDesktop",
+    }
+    .into();
+    topology.reason = if topology.qualified() {
+        "detected Explorer host structure"
+    } else if worker.0.is_null() && !client_area_animations_enabled() {
+        "Windows desktop animations are disabled; enable 'Animate controls and elements inside windows' in Performance Options (sysdm.cpl)"
+    } else if !covers {
+        "desktop icon layer does not cover virtual screen bounds"
+    } else {
+        "desktop host structure is not ready or unsupported"
+    }
+    .into();
+    if !topology.shell_pending {
+        topology.outputs = crate::mapping::inspect_output_mapping(&topology);
+    }
+    topology
+}
+
+#[derive(Clone, Copy)]
+struct HostTag {
+    controller: HWND,
+    identity: OutputCallback,
+}
+
+unsafe extern "system" fn host_proc(
+    window: HWND,
+    message: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
+    if message == WM_NCCREATE {
+        let create = &*(lparam.0 as *const windows::Win32::UI::WindowsAndMessaging::CREATESTRUCTW);
+        // The identity is supplied by DesktopHost through a boxed tag.
+        if !create.lpCreateParams.is_null() {
+            let tag = &*(create.lpCreateParams as *const HostTag);
+            let boxed = Box::into_raw(Box::new(*tag));
+            SetWindowLongPtrW(window, GWLP_USERDATA, boxed as isize);
+        }
+    }
+    if message == WM_NCHITTEST {
+        return LRESULT(HTTRANSPARENT as isize);
+    }
+    if message == WM_ERASEBKGND {
+        return LRESULT(1);
+    }
+    if message == WM_MOUSEACTIVATE {
+        return LRESULT(MA_NOACTIVATE as isize);
+    }
+    if message == WM_NCDESTROY {
+        let pointer = GetWindowLongPtrW(window, GWLP_USERDATA) as *mut HostTag;
+        if !pointer.is_null() {
+            let tag = Box::from_raw(pointer);
+            let _ = windows::Win32::UI::WindowsAndMessaging::PostMessageW(
+                Some(tag.controller),
+                HOST_DESTROYED_MESSAGE,
+                WPARAM(tag.identity.host as usize),
+                LPARAM(tag.identity.topology as isize),

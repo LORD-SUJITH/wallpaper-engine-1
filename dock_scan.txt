@@ -1,0 +1,1661 @@
+﻿=== 1. DOCK & TASKBAR JSON ===
+--- dock.json ---
+enabled=1
+zoom=1.25
+auto_hide=1
+
+--- taskbar.json ---
+{"all_monitors":true,"corner_radius":0,"enabled":true,"floating":false,"hide_border":true,"margin_x":12,"margin_y":4,"maximized_style":"same","opacity":0,"schema":1,"start_menu_style":"same","style":"prism","tint_rgb":0,"use_accent_color":false,"win11_xaml_tap":true}
+
+
+=== 2. LIVE VISIBLE WINDOWS ===
+hwnd=0x1D05CA pid=4928 proc=WallpaperEngine1.Runtime cls=[WallpaperEngine1MacDock] title=[Wallpaper Engine 1.0 Liquid Dock] cloaked=0 owner=0x0 ex=0x8080088
+hwnd=0xE0240 pid=2908 proc=WindowsTerminal cls=[CASCADIA_HOSTING_WINDOW_CLASS] title=[Windows PowerShell] cloaked=0 owner=0x0 ex=0x200100
+hwnd=0x20536 pid=1928 proc=Gemini cls=[Chrome_WidgetWin_1] title=[Gemini] cloaked=0 owner=0x0 ex=0x200100
+hwnd=0x207BA pid=12136 proc=explorer cls=[CabinetWClass] title=[wallpaper-engine-1 - File Explorer] cloaked=0 owner=0x0 ex=0x100
+hwnd=0xD03E0 pid=18320 proc=NVIDIA Overlay cls=[CEF-OSC-WIDGET] title=[NVIDIA GeForce Overlay] cloaked=0 owner=0x0 ex=0x8080080
+hwnd=0x30046 pid=12892 proc=TextInputHost cls=[Windows.UI.Core.CoreWindow] title=[Windows Input Experience] cloaked=2 owner=0x0 ex=0x200000
+hwnd=0xB076E pid=14292 proc=msedge cls=[Chrome_WidgetWin_1] title=[CS6102_AI_Semester_Exam_Revision_Notes.pdf and 1 more page - Personal - Microsoft​ Edge] cloaked=0 owner=0x0 ex=0x200100
+hwnd=0x1E0378 pid=8980 proc=WhatsApp.Root cls=[WinUIDesktopWin32WindowClass] title=[WhatsApp] cloaked=0 owner=0x0 ex=0x100
+hwnd=0x70332 pid=2908 proc=WindowsTerminal cls=[CASCADIA_HOSTING_WINDOW_CLASS] title=[Windows PowerShell] cloaked=0 owner=0x0 ex=0x200100
+hwnd=0x120788 pid=23308 proc=Notepad cls=[Notepad] title=[*to access backup.txt - Notepad] cloaked=0 owner=0x0 ex=0x110
+hwnd=0x10190 pid=12136 proc=explorer cls=[Progman] title=[Program Manager] cloaked=0 owner=0x0 ex=0x200080
+
+=== 3. MAC_DOCK.RS ===
+   1: //! Unified Native Direct2D Taskbar & macOS Dock Engine (0% idle CPU, 100% full-screen work area).
+   2: //! Supports ALL 5 Layouts from Desktop -> Taskbar:
+   3: //!   0 = Clear   (frameless floating icons, zero box)
+   4: //!   1 = Pill    (wide sleek floating rounded pill bar)
+   5: //!   2 = Islands (3 separate floating glass islands: Start | Apps | Search+Clock)
+   6: //!   3 = Shelf   (bottom-anchored architectural shelf flush to screen edge)
+   7: //!   4 = Prism   (floating macOS parabolic magnifying dock)
+   8: //! And ALL 4 Global Themes simultaneously on every layout:
+   9: //!   0 = Obsidian (pure Black & White dark mode + monochrome B&W app icons)
+  10: //!   1 = Nitro    (demon crimson-ember glass, glowing red streaks & crimson-stylized icons)
+  11: //!   2 = Mica     (live Windows accent frosted glass)
+  12: //!   3 = Prism    (crystal optical glass with angled light rays & flowing rainbow glow)
+  13: 
+  14: use crate::app_icons::{target_exists, IconAtlas};
+  15: use crate::d2d_shared;
+  16: use crate::fileio;
+  17: use crate::search_hub::{
+  18:     color_f, data_dir, draw_nitro_demon_effects, draw_optical_prism_animated, load_theme,
+  19:     windows_accent_rgb, THEME_MICA, THEME_NITRO, THEME_OBSIDIAN, THEME_PRISM,
+  20: };
+  21: use crate::shell_icons::shell_open;
+  22: use crate::strings::to_wide;
+  23: use std::collections::{HashMap, HashSet};
+  24: use std::ffi::c_void;
+  25: use std::path::Path;
+  26: use std::sync::atomic::{AtomicBool, Ordering};
+  27: use std::sync::Mutex;
+  28: use std::time::{Duration, Instant};
+  29: use windows::core::{BOOL, PCWSTR, PWSTR};
+  30: use windows::Win32::Foundation::{
+  31:     CloseHandle, COLORREF, HINSTANCE, HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WPARAM,
+  32: };
+  33: use windows::Win32::Graphics::Direct2D::Common::{D2D1_COLOR_F, D2D_RECT_F};
+  34: use windows::Win32::Graphics::Direct2D::{
+  35:     ID2D1DCRenderTarget, ID2D1SolidColorBrush, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
+  36:     D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, D2D1_DRAW_TEXT_OPTIONS_CLIP, D2D1_ELLIPSE,
+  37:     D2D1_ROUNDED_RECT, D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE,
+  38: };
+  39: use windows::Win32::Graphics::DirectWrite::{
+  40:     IDWriteFactory, IDWriteTextFormat, DWRITE_FONT_STRETCH_NORMAL, DWRITE_FONT_STYLE_NORMAL,
+  41:     DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_MEASURING_MODE_NATURAL, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
+  42:     DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_TRIMMING, DWRITE_TRIMMING_GRANULARITY_CHARACTER,
+  43:     DWRITE_WORD_WRAPPING_NO_WRAP,
+  44: };
+  45: use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
+  46: use windows::Win32::Graphics::Gdi::{
+  47:     BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLENDFUNCTION, CreateCompatibleDC, CreateDIBSection,
+  48:     DIB_RGB_COLORS, DeleteDC, DeleteObject, GetMonitorInfoW, HBITMAP, HDC, HGDIOBJ, MONITORINFO,
+  49:     MONITOR_DEFAULTTOPRIMARY, MonitorFromPoint, SelectObject,
+  50: };
+  51: use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+  52: use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
+  53: use windows::Win32::System::SystemInformation::GetLocalTime;
+  54: use windows::Win32::System::Threading::{
+  55:     OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+  56: };
+  57: use windows::Win32::UI::HiDpi::GetDpiForWindow;
+  58: use windows::Win32::UI::Input::KeyboardAndMouse::{
+  59:     GetAsyncKeyState, keybd_event, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, TME_LEAVE, TRACKMOUSEEVENT,
+  60:     TrackMouseEvent,
+  61: };
+  62: use windows::Win32::UI::WindowsAndMessaging::{
+  63:     CreateWindowExW, DefWindowProcW, DestroyWindow, EnumWindows, FindWindowW, GetAncestor,
+  64:     GetClassNameW, GetCursorPos, GetForegroundWindow, GetWindowLongPtrW, GetWindowLongW,
+  65:     GetWindowRect, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, GA_ROOTOWNER,
+  66:     GWL_EXSTYLE, GWLP_USERDATA, HWND_TOPMOST, IDC_ARROW, IsIconic, IsWindowVisible, IsZoomed,
+  67:     KillTimer, LoadCursorW, PostMessageW, RegisterClassExW, SetForegroundWindow, SetTimer,
+  68:     SetWindowLongPtrW, SetWindowPos, ShowWindow, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SW_HIDE,
+  69:     SW_MINIMIZE, SW_RESTORE, SW_SHOW, SW_SHOWNOACTIVATE, ULW_ALPHA, UpdateLayeredWindow,
+  70:     WM_ENDSESSION, WM_ERASEBKGND, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL,
+  71:     WM_RBUTTONUP, WM_TIMER, WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+  72:     WS_EX_TOPMOST, WS_POPUP,
+  73: };
+  74: use windows_numerics::{Matrix3x2, Vector2};
+  75: 
+  76: const WM_MOUSELEAVE_CODE: u32 = 0x02A3;
+  77: const WM_DOCK_RELOAD: u32 = 0x8001;
+  78: const TIMER_ANIM: usize = 81;
+  79: const TIMER_POLL: usize = 82;
+  80: const TIMER_AMBIENT: usize = 83;
+  81: 
+  82: const CANVAS_W: f32 = 1040.0;
+  83: const CANVAS_H: f32 = 112.0;
+  84: const BASE_ICON: f32 = 34.0;
+  85: const ICON_GAP: f32 = 8.0;
+  86: const DOCK_PAD_X: f32 = 14.0;
+  87: const DOCK_H: f32 = 48.0;
+  88: const DOCK_RADIUS: f32 = 14.0;
+  89: const CLOCK_W: f32 = 82.0;
+  90: 
+  91: const LAYOUT_CLEAR: u8 = 0;
+  92: const LAYOUT_PILL: u8 = 1;
+  93: const LAYOUT_ISLANDS: u8 = 2;
+  94: const LAYOUT_SHELF: u8 = 3;
+  95: const LAYOUT_PRISM: u8 = 4;
+  96: 
+  97: const ABM_GETSTATE: u32 = 0x00000004;
+  98: const ABM_SETSTATE: u32 = 0x0000000A;
+  99: const ABS_AUTOHIDE: isize = 0x00000001;
+ 100: 
+ 101: #[repr(C)]
+ 102: struct AppBarData {
+ 103:     cb_size: u32,
+ 104:     hwnd: HWND,
+ 105:     u_callback_message: u32,
+ 106:     u_edge: u32,
+ 107:     rc: RECT,
+ 108:     l_param: isize,
+ 109: }
+ 110: const _: () = assert!(std::mem::size_of::<AppBarData>() == 48);
+ 111: 
+ 112: #[link(name = "shell32")]
+ 113: extern "system" {
+ 114:     fn SHAppBarMessage(dwMessage: u32, pData: *mut AppBarData) -> usize;
+ 115: }
+ 116: 
+ 117: static SAVED_APPBAR_STATE: Mutex<Option<isize>> = Mutex::new(None);
+ 118: pub(crate) static BOTTOM_EDGE_ACTIVE: AtomicBool = AtomicBool::new(false);
+ 119: pub(crate) static DRAG_ACTIVE_FLAG: AtomicBool = AtomicBool::new(false);
+ 120: 
+ 121: /// Reads (enabled, layout_code, opacity, corner_radius) from taskbar.json.
+ 122: fn read_taskbar_extras() -> (bool, bool, bool) {
+ 123:     let Some(dir) = data_dir() else { return (false, true, false) };
+ 124:     let Ok(j) = fileio::read_json(&dir.join("taskbar.json"), 64 * 1024) else { return (false, true, false) };
+ 125:     let floating = j.bool_field("floating").unwrap_or(false);
+ 126:     let hide_border = j.bool_field("hide_border").unwrap_or(true);
+ 127:     let solid_max = !j.str_field("maximized_style").unwrap_or("same").eq_ignore_ascii_case("same");
+ 128:     (floating, hide_border, solid_max)
+ 129: }
+ 130: 
+ 131: pub fn read_taskbar_layout() -> (bool, u8, u8, u8) {
+ 132:     let Some(dir) = data_dir() else { return (true, LAYOUT_PRISM, 0, 0) };
+ 133:     let path = dir.join("taskbar.json");
+ 134:     let Ok(json) = fileio::read_json(&path, 64 * 1024) else { return (true, LAYOUT_PRISM, 0, 0) };
+ 135:     let enabled = json.bool_field("enabled").unwrap_or(true);
+ 136:     let style = json.str_field("style").unwrap_or("prism").to_ascii_lowercase();
+ 137:     let layout = match style.as_str() {
+ 138:         "clear" => LAYOUT_CLEAR,
+ 139:         "pill" => LAYOUT_PILL,
+ 140:         "islands" => LAYOUT_ISLANDS,
+ 141:         "shelf" => LAYOUT_SHELF,
+ 142:         _ => LAYOUT_PRISM,
+ 143:     };
+ 144:     let opacity = json.num_field("opacity").unwrap_or(0.0).clamp(0.0, 100.0) as u8;
+ 145:     let radius = json.num_field("corner_radius").unwrap_or(0.0).clamp(0.0, 24.0) as u8;
+ 146:     (enabled, layout, opacity, radius)
+ 147: }
+ 148: 
+ 149: pub fn read_prism_bar_style() -> (bool, u8, u8) {
+ 150:     let (en, _, op, rad) = read_taskbar_layout();
+ 151:     (en, op, rad)
+ 152: }
+ 153: 
+ 154: pub fn is_prism_taskbar_mode() -> bool {
+ 155:     read_taskbar_layout().0
+ 156: }
+ 157: 
+ 158: pub(crate) fn is_user_dragging() -> bool { if DRAG_ACTIVE_FLAG.load(Ordering::Relaxed) { return true; }
+ 159:     unsafe {
+ 160:         if (GetAsyncKeyState(0x01) as u16 & 0x8000) != 0 {
+ 161:             let cls = to_wide("SysDragImage");
+ 162:             if let Ok(h) = FindWindowW(PCWSTR(cls.as_ptr()), PCWSTR::null()) {
+ 163:                 if !h.0.is_null() && IsWindowVisible(h).as_bool() {
+ 164:                     return true;
+ 165:                 }
+ 166:             }
+ 167:         }
+ 168:     }
+ 169:     false
+ 170: }
+ 171: 
+ 172: pub(crate) fn app_occupies_bottom(own_hwnd: HWND) -> bool {
+ 173:     unsafe {
+ 174:         let fg = GetForegroundWindow();
+ 175:         if fg.0.is_null() || fg == own_hwnd { return false; }
+ 176:         let mut cls_buf = [0u16; 64];
+ 177:         let clen = GetClassNameW(fg, &mut cls_buf) as usize;
+ 178:         let cls = String::from_utf16_lossy(&cls_buf[..clen]);
+ 179:         if matches!(
+ 180:             cls.as_str(),
+ 181:             "Progman" | "WorkerW" | "Shell_TrayWnd" | "WallpaperEngine1SearchHub"
+ 182:                 | "WallpaperEngine1SmartHud" | "WallpaperEngine1MacDock" | "WallpaperEngine1DragWheel"
+ 183:         ) {
+ 184:             return false;
+ 185:         }
+ 186:         if IsZoomed(fg).as_bool() { return true; }
+ 187:         let mut wr = RECT::default();
+ 188:         if GetWindowRect(fg, &mut wr).is_ok() {
+ 189:             let hmon = MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY);
+ 190:             let mut mi = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+ 191:             if GetMonitorInfoW(hmon, &mut mi).as_bool() {
+ 192:                 return wr.bottom >= mi.rcMonitor.bottom - 58;
+ 193:             }
+ 194:         }
+ 195:         false
+ 196:     }
+ 197: }
+ 198: 
+ 199: fn find_primary_tray() -> Option<HWND> {
+ 200:     let w = to_wide("Shell_TrayWnd");
+ 201:     unsafe {
+ 202:         FindWindowW(PCWSTR(w.as_ptr()), PCWSTR::null())
+ 203:             .ok()
+ 204:             .filter(|h| !h.0.is_null())
+ 205:     }
+ 206: }
+ 207: 
+ 208: pub fn set_windows_taskbar_hidden(hide: bool) {
+ 209:     let mut guard = SAVED_APPBAR_STATE.lock().unwrap();
+ 210:     if hide {
+ 211:         if guard.is_none() {
+ 212:             if let Some(tray) = find_primary_tray() {
+ 213:                 let mut abd = AppBarData {
+ 214:                     cb_size: std::mem::size_of::<AppBarData>() as u32,
+ 215:                     hwnd: tray,
+ 216:                     u_callback_message: 0,
+ 217:                     u_edge: 3,
+ 218:                     rc: RECT::default(),
+ 219:                     l_param: 0,
+ 220:                 };
+ 221:                 let prev = unsafe { SHAppBarMessage(ABM_GETSTATE, &mut abd) } as isize;
+ 222:                 *guard = Some(prev);
+ 223:                 if (prev & ABS_AUTOHIDE) == 0 {
+ 224:                     abd.l_param = ABS_AUTOHIDE;
+ 225:                     unsafe { let _ = SHAppBarMessage(ABM_SETSTATE, &mut abd); }
+ 226:                 }
+ 227:             }
+ 228:         }
+ 229:         for cls in ["Shell_TrayWnd", "Shell_SecondaryTrayWnd"] {
+ 230:             let w = to_wide(cls);
+ 231:             unsafe {
+ 232:                 if let Ok(h) = FindWindowW(PCWSTR(w.as_ptr()), PCWSTR::null()) {
+ 233:                     if !h.0.is_null() && IsWindowVisible(h).as_bool() {
+ 234:                         let _ = ShowWindow(h, SW_HIDE);
+ 235:                     }
+ 236:                 }
+ 237:             }
+ 238:         }
+ 239:     } else {
+ 240:         let _ = guard.take();
+ 241:         if let Some(tray) = find_primary_tray() {
+ 242:             let mut abd = AppBarData {
+ 243:                 cb_size: std::mem::size_of::<AppBarData>() as u32,
+ 244:                 hwnd: tray,
+ 245:                 u_callback_message: 0,
+ 246:                 u_edge: 3,
+ 247:                 rc: RECT::default(),
+ 248:                 l_param: 0,
+ 249:             };
+ 250:             unsafe {
+ 251:                 let _ = SHAppBarMessage(ABM_SETSTATE, &mut abd);
+ 252:                 let _ = ShowWindow(tray, SW_SHOW);
+ 253:             }
+ 254:         }
+ 255:         let sec = to_wide("Shell_SecondaryTrayWnd");
+ 256:         unsafe {
+ 257:             if let Ok(h) = FindWindowW(PCWSTR(sec.as_ptr()), PCWSTR::null()) {
+ 258:                 if !h.0.is_null() { let _ = ShowWindow(h, SW_SHOW); }
+ 259:             }
+ 260:         }
+ 261:     }
+ 262: }
+ 263: 
+ 264: fn press_win_key() {
+ 265:     unsafe {
+ 266:         keybd_event(0x5B, 0, KEYBD_EVENT_FLAGS(0), 0);
+ 267:         keybd_event(0x5B, 0, KEYEVENTF_KEYUP, 0);
+ 268:     }
+ 269: }
+ 270: 
+ 271: fn open_quick_settings() {
+ 272:     unsafe {
+ 273:         keybd_event(0x5B, 0, KEYBD_EVENT_FLAGS(0), 0);
+ 274:         keybd_event(0x41, 0, KEYBD_EVENT_FLAGS(0), 0);
+ 275:         keybd_event(0x41, 0, KEYEVENTF_KEYUP, 0);
+ 276:         keybd_event(0x5B, 0, KEYEVENTF_KEYUP, 0);
+ 277:     }
+ 278: }
+ 279: 
+ 280: #[derive(Clone, Copy)]
+ 281: pub struct DockConfig {
+ 282:     pub enabled: bool,
+ 283:     pub zoom: f32,
+ 284:     pub auto_hide: bool,
+ 285: }
+ 286: 
+ 287: impl Default for DockConfig {
+ 288:     fn default() -> Self { Self { enabled: true, zoom: 1.65, auto_hide: true } }
+ 289: }
+ 290: 
+ 291: pub fn load_dock_config() -> DockConfig {
+ 292:     let mut cfg = DockConfig::default();
+ 293:     let Some(dir) = data_dir() else { return cfg };
+ 294:     let Ok(text) = std::fs::read_to_string(dir.join("dock.json")) else { return cfg };
+ 295:     for line in text.lines() {
+ 296:         if let Some((k, v)) = line.split_once('=') {
+ 297:             match k.trim() {
+ 298:                 "enabled" => cfg.enabled = v.trim() != "0",
+ 299:                 "auto_hide" => cfg.auto_hide = v.trim() != "0",
+ 300:                 "zoom" => if let Ok(z) = v.trim().parse::<f32>() { cfg.zoom = z.clamp(1.0, 2.0); },
+ 301:                 _ => {}
+ 302:             }
+ 303:         }
+ 304:     }
+ 305:     cfg
+ 306: }
+ 307: 
+ 308: pub fn save_dock_config(cfg: &DockConfig) {
+ 309:     let Some(dir) = data_dir() else { return };
+ 310:     let _ = std::fs::create_dir_all(&dir);
+ 311:     let body = format!(
+ 312:         "enabled={}\nzoom={:.2}\nauto_hide={}\n",
+ 313:         if cfg.enabled { 1 } else { 0 },
+ 314:         cfg.zoom.clamp(1.0, 2.0),
+ 315:         if cfg.auto_hide { 1 } else { 0 }
+ 316:     );
+ 317:     let _ = std::fs::write(dir.join("dock.json"), body);
+ 318:     let dock_cls = to_wide("WallpaperEngine1MacDock");
+ 319:     unsafe {
+ 320:         if let Ok(dh) = FindWindowW(PCWSTR(dock_cls.as_ptr()), PCWSTR::null()) {
+ 321:             if !dh.0.is_null() { let _ = PostMessageW(Some(dh), WM_DOCK_RELOAD, WPARAM(0), LPARAM(0)); }
+ 322:         }
+ 323:     }
+ 324: }
+ 325: 
+ 326: #[derive(Clone, Copy, Default)]
+ 327: struct Spring {
+ 328:     value: f32,
+ 329:     vel: f32,
+ 330:     target: f32,
+ 331: }
+ 332: 
+ 333: impl Spring {
+ 334:     fn at(v: f32) -> Self { Self { value: v, vel: 0.0, target: v } }
+ 335: 
+ 336:     fn step(&mut self, dt: f32, stiffness: f32, damping: f32) -> bool {
+ 337:         let dt = dt.clamp(0.001, 0.033);
+ 338:         let force = stiffness * (self.target - self.value) - damping * self.vel;
+ 339:         self.vel += force * dt;
+ 340:         self.value += self.vel * dt;
+ 341:         let settled = (self.target - self.value).abs() < 0.004 && self.vel.abs() < 0.025;
+ 342:         if settled {
+ 343:             self.value = self.target;
+ 344:             self.vel = 0.0;
+ 345:             false
+ 346:         } else {
+ 347:             true
+ 348:         }
+ 349:     }
+ 350: }
+ 351: 
+ 352: #[derive(Clone)]
+ 353: enum DockAction {
+ 354:     StartMenu,
+ 355:     App { target: String, match_exe: String, hwnd: Option<HWND> },
+ 356:     Running { hwnd: HWND },
+ 357:     SearchHub,
+ 358:     QuickSettings,
+ 359:     Divider,
+ 360: }
+ 361: 
+ 362: #[derive(Clone)]
+ 363: struct DockItem {
+ 364:     name: String,
+ 365:     icon_path: String,
+ 366:     action: DockAction,
+ 367:     running: bool,
+ 368:     focused: bool,
+ 369:     scale: Spring,
+ 370:     bounce: Spring,
+ 371: }
+ 372: 
+ 373: impl DockItem {
+ 374:     fn pinned(name: &str, target: &str, match_exe: &str) -> Self {
+ 375:         Self {
+ 376:             name: name.into(),
+ 377:             icon_path: target.into(),
+ 378:             action: DockAction::App { target: target.into(), match_exe: match_exe.to_ascii_lowercase(), hwnd: None },
+ 379:             running: false,
+ 380:             focused: false,
+ 381:             scale: Spring::at(1.0),
+ 382:             bounce: Spring::at(0.0),
+ 383:         }
+ 384:     }
+ 385: 
+ 386:     fn is_divider(&self) -> bool { matches!(self.action, DockAction::Divider) }
+ 387:     fn is_clock(&self) -> bool { matches!(self.action, DockAction::QuickSettings) }
+ 388: }
+ 389: 
+ 390: pub(crate) struct RunningWin {
+ 391:     pub hwnd: HWND,
+ 392:     pub exe_path: String,
+ 393:     pub exe_name: String,
+ 394:     pub clean_name: String,
+ 395:     pub focused: bool,
+ 396: }
+ 397: 
+ 398: fn query_exe_path(pid: u32) -> Option<String> {
+ 399:     let h = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }.ok()?;
+ 400:     let mut buf = vec![0u16; 512];
+ 401:     let mut len = buf.len() as u32;
+ 402:     let ok = unsafe { QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len) }.is_ok();
+ 403:     unsafe { let _ = CloseHandle(h); }
+ 404:     if !ok || len == 0 { return None; }
+ 405:     Some(String::from_utf16_lossy(&buf[..len as usize]))
+ 406: }
+ 407: 
+ 408: struct EnumCtx<'a> {
+ 409:     own_pid: u32,
+ 410:     fg: HWND,
+ 411:     pid_cache: &'a mut HashMap<u32, Option<(String, String, String)>>,
+ 412:     out: Vec<RunningWin>,
+ 413: }
+ 414: 
+ 415: unsafe extern "system" fn enum_windows_cb(hwnd: HWND, lparam: LPARAM) -> BOOL {
+ 416:     let ctx = &mut *(lparam.0 as *mut EnumCtx);
+ 417:     if !IsWindowVisible(hwnd).as_bool() { return BOOL(1); }
+ 418:     let ex = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
+ 419:     if (ex & WS_EX_TOOLWINDOW.0) != 0 { return BOOL(1); }
+ 420:     if GetAncestor(hwnd, GA_ROOTOWNER) != hwnd { return BOOL(1); }
+ 421:     let mut cloaked: u32 = 0;
+ 422:     if DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, (&mut cloaked as *mut u32).cast(), std::mem::size_of::<u32>() as u32).is_ok() && cloaked != 0 {
+ 423:         return BOOL(1);
+ 424:     }
+ 425:     let tlen = GetWindowTextLengthW(hwnd);
+ 426:     if tlen <= 0 { return BOOL(1); }
+ 427:     let mut pid: u32 = 0;
+ 428:     let _ = GetWindowThreadProcessId(hwnd, Some(&mut pid));
+ 429:     if pid == 0 || pid == ctx.own_pid { return BOOL(1); }
+ 430: 
+ 431:     let mut cls_buf = [0u16; 48];
+ 432:     let clen = GetClassNameW(hwnd, &mut cls_buf) as usize;
+ 433:     let cls = String::from_utf16_lossy(&cls_buf[..clen]);
+ 434:     if matches!(cls.as_str(), "Progman" | "WorkerW" | "Shell_TrayWnd" | "Windows.UI.Core.CoreWindow") {
+ 435:         return BOOL(1);
+ 436:     }
+ 437: 
+ 438:     let cached = ctx.pid_cache.entry(pid).or_insert_with(|| {
+ 439:         let exe_path = query_exe_path(pid)?;
+ 440:         let exe_name = Path::new(&exe_path).file_name().and_then(|s| s.to_str())?.to_ascii_lowercase();
+ 441:         if matches!(
+ 442:             exe_name.as_str(),
+ 443:             "textinputhost.exe" | "searchhost.exe" | "startmenuexperiencehost.exe"
+ 444:                 | "shellexperiencehost.exe" | "lockapp.exe" | "wallpaperengine1.runtime.exe"
+ 445:                 | "applicationframehost.exe"
+ 446:         ) {
+ 447:             return None;
+ 448:         }
+ 449:         let stem = Path::new(&exe_path).file_stem().and_then(|s| s.to_str()).unwrap_or("App");
+ 450:         let clean = if stem.eq_ignore_ascii_case("code") {
+ 451:             "VS Code".into()
+ 452:         } else if stem.eq_ignore_ascii_case("windowsterminal") {
+ 453:             "Terminal".into()
+ 454:         } else if stem.eq_ignore_ascii_case("wallpaperengine1") {
+ 455:             "Wallpaper Engine".into()
+ 456:         } else if stem.eq_ignore_ascii_case("explorer") {
+ 457:             "File Explorer".into()
+ 458:         } else {
+ 459:             stem.to_string()
+ 460:         };
+ 461:         Some((exe_path, exe_name, clean))
+ 462:     });
+ 463: 
+ 464:     if let Some((exe_path, exe_name, clean_name)) = cached.clone() {
+ 465:         let mut tbuf = [0u16; 32];
+ 466:         let got = GetWindowTextW(hwnd, &mut tbuf) as usize;
+ 467:         if got > 0 && String::from_utf16_lossy(&tbuf[..got]).trim() == "Program Manager" {
+ 468:             return BOOL(1);
+ 469:         }
+ 470:         ctx.out.push(RunningWin { hwnd, exe_path, exe_name, clean_name, focused: hwnd == ctx.fg });
+ 471:     }
+ 472:     BOOL(1)
+ 473: }
+ 474: 
+ 475: pub(crate) fn enumerate_open_apps() -> Vec<RunningWin> {
+ 476:     let mut cache = HashMap::with_capacity(32);
+ 477:     let mut ctx = EnumCtx {
+ 478:         own_pid: std::process::id(),
+ 479:         fg: unsafe { GetForegroundWindow() },
+ 480:         pid_cache: &mut cache,
+ 481:         out: Vec::with_capacity(16),
+ 482:     };
+ 483:     unsafe { let _ = EnumWindows(Some(enum_windows_cb), LPARAM((&mut ctx as *mut EnumCtx) as isize)); }
+ 484:     let mut seen = HashSet::new();
+ 485:     ctx.out.into_iter().filter(|w| seen.insert(w.exe_name.clone())).collect()
+ 486: }
+ 487: 
+ 488: fn clock_and_battery() -> (String, String) {
+ 489:     let st = unsafe { GetLocalTime() };
+ 490:     let h12 = match st.wHour % 12 { 0 => 12, h => h };
+ 491:     let ap = if st.wHour >= 12 { "PM" } else { "AM" };
+ 492:     let time = format!("{:02}:{:02} {}", h12, st.wMinute, ap);
+ 493:     let mut sps = SYSTEM_POWER_STATUS::default();
+ 494:     let bat = if unsafe { GetSystemPowerStatus(&mut sps) }.is_ok() && sps.BatteryLifePercent <= 100 {
+ 495:         format!("{}{}%", if sps.ACLineStatus == 1 { "+" } else { "" }, sps.BatteryLifePercent)
+ 496:     } else {
+ 497:         "AC".into()
+ 498:     };
+ 499:     (time, bat)
+ 500: }
+ 501: 
+ 502: fn draw_themed_capsule(
+ 503:     target: &ID2D1DCRenderTarget,
+ 504:     brush: &ID2D1SolidColorBrush,
+ 505:     rect: D2D_RECT_F,
+ 506:     rad: f32,
+ 507:     theme: u8,
+ 508:     glass_bg: u32,
+ 509:     glass_a: f32,
+ 510:     accent: u32,
+ 511:     rim: u32,
+ 512:     rev: f32,
+ 513:     hovering: bool,
+ 514:     mouse_x: f32,
+ 515:     phase: f32,
+ 516:     shadow: bool,
+ 517: ) {
+ 518:     if shadow {
+ 519:         fill_rr(
+ 520:             target,
+ 521:             brush,
+ 522:             D2D_RECT_F { left: rect.left + 2.0, top: rect.top + 3.0, right: rect.right - 2.0, bottom: rect.bottom + 4.0 },
+ 523:             rad,
+ 524:             if theme == THEME_NITRO { 0x330008 } else { 0x000000 },
+ 525:             (if theme == THEME_NITRO { 0.56 } else { 0.42 }) * rev,
+ 526:         );
+ 527:     }
+ 528:     fill_rr(target, brush, rect, rad, glass_bg, glass_a * rev);
+ 529:     let w = (rect.right - rect.left).max(1.0);
+ 530:     let norm = ((mouse_x - rect.left) / w).clamp(0.0, 1.0);
+ 531:     match theme {
+ 532:         THEME_PRISM => {
+ 533:             draw_optical_prism_animated(target, brush, rect, rad, rev, if hovering { norm } else { 0.5 }, phase);
+ 534:         }
+ 535:         THEME_NITRO => {
+ 536:             draw_nitro_demon_effects(target, brush, rect, rad, rev, if hovering { norm } else { 0.5 }, phase);
+ 537:         }
+ 538:         _ => {
+ 539:             stroke_rr(target, brush, rect, rad, rim, (if theme == THEME_OBSIDIAN { 0.34 } else { 0.30 }) * rev, 1.1);
+ 540:             let cx = if hovering { mouse_x.clamp(rect.left + 16.0, rect.right - 16.0) } else { (rect.left + rect.right) * 0.5 };
+ 541:             let c = color_f(accent, (if hovering { 0.72 } else { 0.34 }) * rev);
+ 542:             unsafe {
+ 543:                 brush.SetColor(&c);
+ 544:                 target.DrawLine(
+ 545:                     Vector2 { X: (cx - 48.0).max(rect.left + rad.min(16.0)), Y: rect.top + 1.0 },
+ 546:                     Vector2 { X: (cx + 48.0).min(rect.right - rad.min(16.0)), Y: rect.top + 1.0 },
+ 547:                     brush,
+ 548:                     1.3,
+ 549:                     None,
+ 550:                 );
+ 551:             }
+ 552:         }
+ 553:     }
+ 554: }
+ 555: 
+ 556: struct DockInner {
+ 557:     hwnd: HWND,
+ 558:     cfg: DockConfig,
+ 559:     dock_active: bool,
+ 560:     bar_layout: u8,
+ 561:     bar_opacity: u8,
+ 562:     bar_radius: u8,
+ 563:     bar_floating: bool,
+ 564:     bar_hide_line: bool,
+ 565:     bar_solid_max: bool,
+ 566:     win_shown: bool,
+ 567:     theme: u8,
+ 568:     mica_accent: u32,
+ 569:     dpi: u32,
+ 570:     pinned_cache: Vec<DockItem>,
+ 571:     pid_cache: HashMap<u32, Option<(String, String, String)>>,
+ 572:     items: Vec<DockItem>,
+ 573:     icons: IconAtlas,
+ 574:     label_fmt: Option<IDWriteTextFormat>,
+ 575:     clock_fmt: Option<IDWriteTextFormat>,
+ 576:     hovering: bool,
+ 577:     mouse_x: f32,
+ 578:     hovered_idx: Option<usize>,
+ 579:     drag_hover_idx: Option<usize>,
+ 580:     drag_hover_since: Option<Instant>,
+ 581:     prism_phase: f32,
+ 582:     reveal: Spring,
+ 583:     label_alpha: Spring,
+ 584:     toast_text: String,
+ 585:     toast_until: Option<Instant>,
+ 586:     last_sig: u64,
+ 587:     last_minute: u16,
+ 588:     last_list_poll: Instant,
+ 589:     last_tick: Instant,
+ 590:     anim_on: bool,
+ 591:     ambient_on: bool,
+ 592:     mem_dc: HDC,
+ 593:     hbmp: HBITMAP,
+ 594:     dib_w: i32,
+ 595:     dib_h: i32,
+ 596:     win_x: i32,
+ 597:     win_y: i32,
+ 598:     mon_bottom: i32,
+ 599:     dock_bounds_x: (f32, f32),
+ 600:     item_rects: Vec<(usize, D2D_RECT_F)>,
+ 601: }
+ 602: 
+ 603: impl DockInner {
+ 604:     fn new() -> Self {
+ 605:         let mut s = Self {
+ 606:             hwnd: HWND::default(),
+ 607:             cfg: load_dock_config(),
+ 608:             dock_active: false,
+ 609:             bar_layout: LAYOUT_PRISM,
+ 610:             bar_opacity: 0,
+ 611:             bar_radius: 0,
+ 612:             bar_floating: false,
+ 613:             bar_hide_line: true,
+ 614:             bar_solid_max: false,
+ 615:             win_shown: false,
+ 616:             theme: load_theme(),
+ 617:             mica_accent: windows_accent_rgb(),
+ 618:             dpi: 96,
+ 619:             pinned_cache: Vec::new(),
+ 620:             pid_cache: HashMap::with_capacity(64),
+ 621:             items: Vec::new(),
+ 622:             icons: IconAtlas::new(),
+ 623:             label_fmt: None,
+ 624:             clock_fmt: None,
+ 625:             hovering: false,
+ 626:             mouse_x: CANVAS_W * 0.5,
+ 627:             hovered_idx: None,
+ 628:             drag_hover_idx: None,
+ 629:             drag_hover_since: None,
+ 630:             prism_phase: 0.0,
+ 631:             reveal: Spring::at(1.0),
+ 632:             label_alpha: Spring::at(0.0),
+ 633:             toast_text: String::new(),
+ 634:             toast_until: None,
+ 635:             last_sig: 0,
+ 636:             last_minute: 99,
+ 637:             last_list_poll: Instant::now(),
+ 638:             last_tick: Instant::now(),
+ 639:             anim_on: false,
+ 640:             ambient_on: false,
+ 641:             mem_dc: HDC::default(),
+ 642:             hbmp: HBITMAP::default(),
+ 643:             dib_w: 0,
+ 644:             dib_h: 0,
+ 645:             win_x: 0,
+ 646:             win_y: 0,
+ 647:             mon_bottom: 1080,
+ 648:             dock_bounds_x: (100.0, 940.0),
+ 649:             item_rects: Vec::with_capacity(24),
+ 650:         };
+ 651:         s.refresh_pinned_cache();
+ 652:         s.rebuild_items();
+ 653:         s
+ 654:     }
+ 655: 
+ 656:     fn refresh_pinned_cache(&mut self) {
+ 657:         let candidates = [
+ 658:             ("Blender 5.3", r"shell:AppsFolder\{6D809377-6AF0-444B-8957-A3773F02200E}\Blender Foundation\Blender 5.3\blender-launcher.exe", "blender.exe"),
+ 659:             ("Steam", r"shell:AppsFolder\{7C5A40EF-A0FB-4BFC-874A-C0F2E0B9FA8E}\Steam\Steam.exe", "steam.exe"),
+ 660:             ("Discord", r"shell:AppsFolder\com.squirrel.Discord.Discord", "discord.exe"),
+ 661:             ("WhatsApp", r"shell:AppsFolder\5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App", "whatsapp.exe"),
+ 662:             ("Chrome", r"shell:AppsFolder\Chrome", "chrome.exe"),
+ 663:             ("Gemini", r"shell:AppsFolder\com.google.gemini.windows", "gemini.exe"),
+ 664:             ("NitroSense", r"shell:AppsFolder\ULICTekInc.NitroSenseforNotebook_nt9dgb7efx6bt!NitroSense", "nitrosense.exe"),
+ 665:             ("File Explorer", "explorer.exe", "explorer.exe"),
+ 666:         ];
+ 667:         self.pinned_cache = candidates
+ 668:             .into_iter()
+ 669:             .filter(|(_, target, _)| target_exists(target))
+ 670:             .map(|(n, t, exe)| DockItem::pinned(n, t, exe))
+ 671:             .collect();
+ 672:     }
+ 673: 
+ 674:     fn rebuild_items(&mut self) -> u64 {
+ 675:         if self.pid_cache.len() > 160 { self.pid_cache.clear(); }
+ 676:         let mut ctx = EnumCtx {
+ 677:             own_pid: std::process::id(),
+ 678:             fg: unsafe { GetForegroundWindow() },
+ 679:             pid_cache: &mut self.pid_cache,
+ 680:             out: Vec::with_capacity(24),
+ 681:         };
+ 682:         unsafe { let _ = EnumWindows(Some(enum_windows_cb), LPARAM((&mut ctx as *mut EnumCtx) as isize)); }
+ 683: 
+ 684:         let old_items = std::mem::take(&mut self.items);
+ 685:         let find_springs = |key: &str| -> (Spring, Spring) {
+ 686:             old_items
+ 687:                 .iter()
+ 688:                 .find(|it| it.icon_path == key || it.name == key)
+ 689:                 .map(|it| (it.scale, it.bounce))
+ 690:                 .unwrap_or((Spring::at(1.0), Spring::at(0.0)))
+ 691:         };
+ 692: 
+ 693:         let mut list = Vec::with_capacity(20);
+ 694:         let (ssc, sbn) = find_springs("Start");
+ 695:         list.push(DockItem {
+ 696:             name: "Start".into(),
+ 697:             icon_path: String::new(),
+ 698:             action: DockAction::StartMenu,
+ 699:             running: false,
+ 700:             focused: false,
+ 701:             scale: ssc,
+ 702:             bounce: sbn,
+ 703:         });
+ 704:         list.push(DockItem { name: String::new(), icon_path: String::new(), action: DockAction::Divider, running: false, focused: false, scale: Spring::at(1.0), bounce: Spring::at(0.0) });
+ 705: 
+ 706:         let mut matched_exes = HashSet::new();
+ 707:         let mut sig: u64 = ((self.theme as u64) << 56) | ((self.bar_layout as u64) << 48) | ((self.cfg.zoom * 100.0) as u64) << 32;
+ 708: 
+ 709:         for mut item in self.pinned_cache.clone() {
+ 710:             let (sc, bn) = find_springs(&item.icon_path);
+ 711:             item.scale = sc;
+ 712:             item.bounce = bn;
+ 713:             if let DockAction::App { match_exe, hwnd, .. } = &mut item.action {
+ 714:                 if let Some(rw) = ctx.out.iter().find(|w| w.exe_name == *match_exe) {
+ 715:                     item.running = true;
+ 716:                     item.focused = rw.focused;
+ 717:                     *hwnd = Some(rw.hwnd);
+ 718:                     matched_exes.insert(rw.exe_name.clone());
+ 719:                     sig = sig.wrapping_mul(31).wrapping_add(rw.hwnd.0 as usize as u64 ^ if rw.focused { 1 } else { 0 });
+ 720:                 }
+ 721:             }
+ 722:             list.push(item);
+ 723:         }
+ 724: 
+ 725:         let mut extras: Vec<DockItem> = Vec::new();
+ 726:         let mut seen_extra = HashSet::new();
+ 727:         for rw in ctx.out {
+ 728:             if matched_exes.contains(&rw.exe_name) || !seen_extra.insert(rw.exe_name.clone()) { continue; }
+ 729:             if extras.len() >= 6 { break; }
+ 730:             sig = sig.wrapping_mul(31).wrapping_add(rw.hwnd.0 as usize as u64 ^ if rw.focused { 3 } else { 0 });
+ 731:             let (sc, bn) = find_springs(&rw.exe_path);
+ 732:             extras.push(DockItem {
+ 733:                 name: rw.clean_name,
+ 734:                 icon_path: rw.exe_path,
+ 735:                 action: DockAction::Running { hwnd: rw.hwnd },
+ 736:                 running: true,
+ 737:                 focused: rw.focused,
+ 738:                 scale: sc,
+ 739:                 bounce: bn,
+ 740:             });
+ 741:         }
+ 742:         if !extras.is_empty() {
+ 743:             list.push(DockItem { name: String::new(), icon_path: String::new(), action: DockAction::Divider, running: false, focused: false, scale: Spring::at(1.0), bounce: Spring::at(0.0) });
+ 744:             list.extend(extras);
+ 745:         }
+ 746: 
+ 747:         list.push(DockItem { name: String::new(), icon_path: String::new(), action: DockAction::Divider, running: false, focused: false, scale: Spring::at(1.0), bounce: Spring::at(0.0) });
+ 748:         let (qsc, qbn) = find_springs("Search Hub");
+ 749:         list.push(DockItem { name: "Search Hub".into(), icon_path: String::new(), action: DockAction::SearchHub, running: false, focused: false, scale: qsc, bounce: qbn });
+ 750:         list.push(DockItem { name: "Quick Settings".into(), icon_path: String::new(), action: DockAction::QuickSettings, running: false, focused: false, scale: Spring::at(1.0), bounce: Spring::at(0.0) });
+ 751: 
+ 752:         self.items = list;
+ 753:         sig
+ 754:     }
+ 755: 
+ 756:     fn position_window(&mut self) {
+ 757:         self.dpi = unsafe { GetDpiForWindow(self.hwnd) }.max(96);
+ 758:         let scale = self.dpi as f32 / 96.0;
+ 759:         let hmon = unsafe { MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY) };
+ 760:         let mut mi = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+ 761:         let _ = unsafe { GetMonitorInfoW(hmon, &mut mi) };
+ 762:         let mon_w = mi.rcMonitor.right - mi.rcMonitor.left;
+ 763:         let px_w = (CANVAS_W * scale).round() as i32;
+ 764:         let px_h = (CANVAS_H * scale).round() as i32;
+ 765:         self.mon_bottom = mi.rcMonitor.bottom;
+ 766:         self.win_x = mi.rcMonitor.left + (mon_w - px_w) / 2;
+ 767:         self.win_y = mi.rcMonitor.bottom - px_h;
+ 768:     }
+ 769: 
+ 770:     fn show_win(&mut self) {
+ 771:         if !self.win_shown && !self.hwnd.0.is_null() {
+ 772:             self.win_shown = true;
+ 773:             unsafe {
+ 774:                 let _ = ShowWindow(self.hwnd, SW_SHOWNOACTIVATE);
+ 775:                 let _ = SetWindowPos(self.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+ 776:             }
+ 777:             self.sync_ambient();
+ 778:         }
+ 779:     }
+ 780: 
+ 781:     fn hide_win(&mut self) {
+ 782:         if self.win_shown && !self.hwnd.0.is_null() {
+ 783:             self.win_shown = false;
+ 784:             self.sync_ambient();
+ 785:             unsafe { let _ = ShowWindow(self.hwnd, SW_HIDE); }
+ 786:         }
+ 787:     }
+ 788: 
+ 789:     fn free_dib(&mut self) {
+ 790:         self.icons.release_bitmaps();
+ 791:         unsafe {
+ 792:             if !self.hbmp.0.is_null() { let _ = DeleteObject(HGDIOBJ(self.hbmp.0)); self.hbmp = HBITMAP::default(); }
+ 793:             if !self.mem_dc.0.is_null() { let _ = DeleteDC(self.mem_dc); self.mem_dc = HDC::default(); }
+ 794:         }
+ 795:         self.dib_w = 0;
+ 796:         self.dib_h = 0;
+ 797:     }
+ 798: 
+ 799:     fn ensure_dib(&mut self, w: i32, h: i32) -> bool {
+ 800:         if self.dib_w == w && self.dib_h == h && !self.mem_dc.0.is_null() && !self.hbmp.0.is_null() { return true; }
+ 801:         self.free_dib();
+ 802:         let dc = unsafe { CreateCompatibleDC(None) };
+ 803:         if dc.0.is_null() { return false; }
+ 804:         let bmi = BITMAPINFO {
+ 805:             bmiHeader: BITMAPINFOHEADER {
+ 806:                 biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+ 807:                 biWidth: w, biHeight: -h, biPlanes: 1, biBitCount: 32, biCompression: BI_RGB.0,
+ 808:                 ..Default::default()
+ 809:             },
+ 810:             ..Default::default()
+ 811:         };
+ 812:         let mut bits: *mut c_void = std::ptr::null_mut();
+ 813:         let Ok(hbmp) = (unsafe { CreateDIBSection(Some(dc), &bmi, DIB_RGB_COLORS, &mut bits, None, 0) }) else {
+ 814:             unsafe { let _ = DeleteDC(dc); }
+ 815:             return false;
+ 816:         };
+ 817:         unsafe { let _ = SelectObject(dc, HGDIOBJ(hbmp.0)); }
+ 818:         self.mem_dc = dc;
+ 819:         self.hbmp = hbmp;
+ 820:         self.dib_w = w;
+ 821:         self.dib_h = h;
+ 822:         true
+ 823:     }
+ 824: 
+ 825:     fn start_anim(&mut self) {
+ 826:         if !self.anim_on && !self.hwnd.0.is_null() {
+ 827:             self.last_tick = Instant::now();
+ 828:             unsafe { let _ = SetTimer(Some(self.hwnd), TIMER_ANIM, 16, None); }
+ 829:             self.anim_on = true;
+ 830:         }
+ 831:     }
+ 832: 
+ 833:     fn stop_anim(&mut self) {
+ 834:         if self.anim_on && !self.hwnd.0.is_null() {
+ 835:             unsafe { let _ = KillTimer(Some(self.hwnd), TIMER_ANIM); }
+ 836:             self.anim_on = false;
+ 837:         }
+ 838:     }
+ 839: 
+ 840:     fn sync_ambient(&mut self) {
+ 841:         let want = self.dock_active && self.win_shown && (self.theme == THEME_PRISM || self.theme == THEME_NITRO);
+ 842:         if want && !self.ambient_on && !self.hwnd.0.is_null() {
+ 843:             unsafe { let _ = SetTimer(Some(self.hwnd), TIMER_AMBIENT, 40, None); }
+ 844:             self.ambient_on = true;
+ 845:         } else if !want && self.ambient_on && !self.hwnd.0.is_null() {
+ 846:             unsafe { let _ = KillTimer(Some(self.hwnd), TIMER_AMBIENT); }
+ 847:             self.ambient_on = false;
+ 848:         }
+ 849:     }
+ 850: 
+ 851:     fn reload_config(&mut self) {
+ 852:         self.cfg = load_dock_config();
+ 853:         self.theme = load_theme();
+ 854:         self.mica_accent = windows_accent_rgb();
+ 855:         let (tb_enabled, layout, op, rad) = read_taskbar_layout();
+ 856:         self.bar_layout = layout;
+ 857:         self.bar_opacity = op;
+ 858:         self.bar_radius = rad;
+ 859:         let (fl, hl, sm) = read_taskbar_extras();
+ 860:         self.bar_floating = fl; self.bar_hide_line = hl; self.bar_solid_max = sm;
+ 861:         let should_run = self.cfg.enabled && tb_enabled;
+ 862:         if !should_run {
+ 863:             self.dock_active = false;
+ 864:             BOTTOM_EDGE_ACTIVE.store(false, Ordering::Relaxed);
+ 865:             self.stop_anim();
+ 866:             self.hide_win();
+ 867:             set_windows_taskbar_hidden(false);
+ 868:             self.free_dib();
+ 869:         } else {
+ 870:             self.dock_active = true;
+ 871:             set_windows_taskbar_hidden(true);
+ 872:             self.position_window();
+ 873:             self.refresh_pinned_cache();
+ 874:             self.last_sig = self.rebuild_items();
+ 875:             let covered = app_occupies_bottom(self.hwnd) && !is_user_dragging();
+ 876:             self.reveal.target = if self.cfg.auto_hide && covered { 0.0 } else { 1.0 };
+ 877:             if self.reveal.target > 0.5 {
+ 878:                 self.show_win();
+ 879:             }
+ 880:             self.sync_ambient();
+ 881:             self.start_anim();
+ 882:         }
+ 883:     }
+ 884: 
+ 885:     fn show_toast(&mut self, msg: String) {
+ 886:         self.toast_text = msg;
+ 887:         self.toast_until = Some(Instant::now() + Duration::from_millis(1200));
+ 888:         self.show_win();
+ 889:         self.start_anim();
+ 890:     }
+ 891: 
+ 892:     fn poll_housekeeping(&mut self) {
+ 893:         let now = Instant::now();
+ 894:         let do_heavy = now.duration_since(self.last_list_poll) >= Duration::from_millis(250);
+ 895:         if do_heavy {
+ 896:             self.last_list_poll = now;
+ 897:             let (tb_en, layout, op, rad) = read_taskbar_layout();
+ 898:             let should_run = load_dock_config().enabled && tb_en;
+ 899:             let new_theme = load_theme();
+ 900:             if should_run != self.dock_active
+ 901:                 || layout != self.bar_layout
+ 902:                 || op != self.bar_opacity
+ 903:                 || rad != self.bar_radius
+ 904:                 || new_theme != self.theme
+ 905:             {
+ 906:                 self.reload_config();
+ 907:                 return;
+ 908:             }
+ 909:         }
+ 910:         if !self.dock_active { return; }
+ 911: 
+ 912:         let scale = self.dpi as f32 / 96.0;
+ 913:         let mut pt = POINT::default();
+ 914:         let got_pt = unsafe { GetCursorPos(&mut pt) }.is_ok();
+ 915:         let dragging = is_user_dragging();
+ 916: 
+ 917:         let prev_edge = BOTTOM_EDGE_ACTIVE.load(Ordering::Relaxed);
+ 918:         let edge_active = if dragging {
+ 919:             true
+ 920:         } else if got_pt {
+ 921:             if prev_edge {
+ 922:                 let in_bottom_band = pt.y >= self.mon_bottom - (84.0 * scale) as i32;
+ 923:                 let in_hud_zone = pt.x <= (180.0 * scale) as i32 && pt.y >= self.mon_bottom - (250.0 * scale) as i32;
+ 924:                 in_bottom_band || in_hud_zone
+ 925:             } else {
+ 926:                 pt.y >= self.mon_bottom - (4.0 * scale).max(3.0) as i32
+ 927:             }
+ 928:         } else {
+ 929:             false
+ 930:         };
+ 931:         BOTTOM_EDGE_ACTIVE.store(edge_active, Ordering::Relaxed);
+ 932: 
+ 933:         if self.hovering && got_pt {
+ 934:             let lx = (pt.x - self.win_x) as f32 / scale;
+ 935:             let ly = (pt.y - self.win_y) as f32 / scale;
+ 936:             let inside = lx >= self.dock_bounds_x.0 - 18.0
+ 937:                 && lx <= self.dock_bounds_x.1 + 18.0
+ 938:                 && ly >= CANVAS_H - 88.0
+ 939:                 && ly <= CANVAS_H + 4.0;
+ 940:             if !inside {
+ 941:                 self.hovering = false;
+ 942:                 self.hovered_idx = None;
+ 943:                 self.start_anim();
+ 944:             }
+ 945:         }
+ 946: 
+ 947:         if dragging && got_pt && pt.y >= self.mon_bottom - (72.0 * scale) as i32 {
+ 948:             let lx = (pt.x - self.win_x) as f32 / scale;
+ 949:             let ly = (pt.y - self.win_y) as f32 / scale;
+ 950:             self.mouse_x = lx;
+ 951:             self.reveal.target = 1.0;
+ 952:             self.show_win();
+ 953:             let hit = self.hit_icon(lx, ly.max(CANVAS_H - 28.0));
+ 954:             if hit != self.drag_hover_idx {
+ 955:                 self.drag_hover_idx = hit;
+ 956:                 self.drag_hover_since = hit.map(|_| now);
+ 957:             } else if let (Some(idx), Some(since)) = (self.drag_hover_idx, self.drag_hover_since) {
+ 958:                 if since.elapsed() >= Duration::from_millis(450) {
+ 959:                     self.drag_hover_since = None;
+ 960:                     if let Some(it) = self.items.get(idx) {
+ 961:                         match it.action {
+ 962:                             DockAction::Running { hwnd } => bring_window_forward(hwnd),
+ 963:                             DockAction::App { hwnd: Some(hw), .. } => bring_window_forward(hw),
+ 964:                             _ => {}
+ 965:                         }
+ 966:                     }
+ 967:                 }
+ 968:             }
+ 969:             self.start_anim();
+ 970:             return;
+ 971:         } else {
+ 972:             self.drag_hover_idx = None;
+ 973:             self.drag_hover_since = None;
+ 974:         }
+ 975: 
+ 976:         let covered = self.cfg.auto_hide && app_occupies_bottom(self.hwnd) && !edge_active;
+ 977:         let want_rev = if covered { 0.0 } else { 1.0 };
+ 978:         if (self.reveal.target - want_rev).abs() > 0.01 {
+ 979:             self.reveal.target = want_rev;
+ 980:             if want_rev > 0.5 {
+ 981:                 self.last_sig = self.rebuild_items();
+ 982:                 self.show_win();
+ 983:             }
+ 984:             self.start_anim();
+ 985:             return;
+ 986:         }
+ 987: 
+ 988:         if !do_heavy || self.hovering { return; }
+ 989: 
+ 990:         let new_cfg = load_dock_config();
+ 991:         if (new_cfg.zoom - self.cfg.zoom).abs() > 0.01 {
+ 992:             self.reload_config();
+ 993:             return;
+ 994:         }
+ 995:         if let Some(tray) = find_primary_tray() {
+ 996:             if unsafe { IsWindowVisible(tray) }.as_bool() {
+ 997:                 unsafe { let _ = ShowWindow(tray, SW_HIDE); }
+ 998:             }
+ 999:         }
+1000: 
+1001:         let st = unsafe { GetLocalTime() };
+1002:         let minute_changed = st.wMinute != self.last_minute;
+1003:         self.last_minute = st.wMinute;
+1004: 
+1005:         let sig = self.rebuild_items() ^ if covered { 0xA5A5 } else { 0 };
+1006:         if (sig != self.last_sig || minute_changed) && self.win_shown {
+1007:             self.last_sig = sig;
+1008:             self.sync_ambient();
+1009:             self.start_anim();
+1010:         }
+1011:     }
+1012: 
+1013:     fn item_slot_width(&self, idx: usize) -> f32 {
+1014:         let n = self.items.len();
+1015:         let it = &self.items[idx];
+1016:         if it.is_divider() {
+1017:             if self.bar_layout == LAYOUT_ISLANDS && (idx == 1 || idx + 3 == n) {
+1018:                 26.0 // Clean air gap separating the 3 floating Islands!
+1019:             } else {
+1020:                 5.0
+1021:             }
+1022:         } else if it.is_clock() {
+1023:             CLOCK_W
+1024:         } else {
+1025:             BASE_ICON * it.scale.value
+1026:         }
+1027:     }
+1028: 
+1029:     fn tick_anim(&mut self) {
+1030:         if !self.dock_active { self.stop_anim(); return; }
+1031:         let now = Instant::now();
+1032:         let dt = now.duration_since(self.last_tick).as_secs_f32().clamp(0.001, 0.033);
+1033:         self.last_tick = now;
+1034: 
+1035:         let edge_active = BOTTOM_EDGE_ACTIVE.load(Ordering::Relaxed);
+1036:         if self.hovering || edge_active {
+1037:             self.reveal.target = 1.0;
+1038:             self.show_win();
+1039:         } else if self.cfg.auto_hide && app_occupies_bottom(self.hwnd) {
+1040:             self.reveal.target = 0.0;
+1041:         } else {
+1042:             self.reveal.target = 1.0;
+1043:             self.show_win();
+1044:         }
+1045: 
+1046:         if self.theme == THEME_PRISM || self.theme == THEME_NITRO {
+1047:             self.prism_phase += dt * if self.hovering { 1.45 } else { 1.12 };
+1048:         }
+1049: 
+1050:         let n = self.items.len();
+1051:         let mut base_w = DOCK_PAD_X * 2.0;
+1052:         for idx in 0..n {
+1053:             if idx > 0 { base_w += ICON_GAP; }
+1054:             base_w += if self.items[idx].is_divider() {
+1055:                 if self.bar_layout == LAYOUT_ISLANDS && (idx == 1 || idx + 3 == n) { 26.0 } else { 5.0 }
+1056:             } else if self.items[idx].is_clock() {
+1057:                 CLOCK_W
+1058:             } else {
+1059:                 BASE_ICON
+1060:             };
+1061:         }
+1062:         let start_x = (CANVAS_W - base_w) * 0.5 + DOCK_PAD_X;
+1063:         let mut cursor_x = start_x;
+1064:         let radius = 104.0_f32;
+1065:         let max_zoom = match self.bar_layout {
+1066:             LAYOUT_PILL | LAYOUT_SHELF => (1.0 + (self.cfg.zoom - 1.0) * 0.55).clamp(1.0, 1.45),
+1067:             _ => self.cfg.zoom.clamp(1.0, 2.0),
+1068:         };
+1069: 
+1070:         for idx in 0..n {
+1071:             let w = if self.items[idx].is_divider() {
+1072:                 if self.bar_layout == LAYOUT_ISLANDS && (idx == 1 || idx + 3 == n) { 26.0 } else { 5.0 }
+1073:             } else if self.items[idx].is_clock() {
+1074:                 CLOCK_W
+1075:             } else {
+1076:                 BASE_ICON
+1077:             };
+1078:             let center = cursor_x + w * 0.5;
+1079:             if self.hovering && !self.items[idx].is_divider() && !self.items[idx].is_clock() && self.reveal.value > 0.5 {
+1080:                 let dist = (self.mouse_x - center).abs();
+1081:                 if dist < radius {
+1082:                     let t = (1.0 - dist / radius).clamp(0.0, 1.0);
+1083:                     let wave = 0.5 - 0.5 * (t * std::f32::consts::PI).cos();
+1084:                     self.items[idx].scale.target = 1.0 + (max_zoom - 1.0) * wave;
+1085:                 } else {
+1086:                     self.items[idx].scale.target = 1.0;
+1087:                 }
+1088:             } else {
+1089:                 self.items[idx].scale.target = 1.0;
+1090:             }
+1091:             cursor_x += w + ICON_GAP;
+1092:         }
+1093: 
+1094:         self.label_alpha.target = if self.hovering && self.hovered_idx.is_some() && self.reveal.value > 0.7 { 1.0 } else { 0.0 };
+1095: 
+1096:         let mut moving = self.hovering && (self.theme == THEME_PRISM || self.theme == THEME_NITRO);
+1097:         moving |= self.reveal.step(dt, 380.0, 30.0);
+1098:         moving |= self.label_alpha.step(dt, 460.0, 30.0);
+1099:         for it in &mut self.items {
+1100:             moving |= it.scale.step(dt, 480.0, 30.0);
+1101:             moving |= it.bounce.step(dt, 380.0, 17.0);
+1102:         }
+1103: 
+1104:         if let Some(until) = self.toast_until {
+1105:             if now >= until { self.toast_until = None; self.toast_text.clear(); } else { moving = true; }
+1106:         }
+1107: 
+1108:         if self.reveal.target == 0.0 && self.reveal.value <= 0.02 {
+1109:             self.reveal.value = 0.0;
+1110:             self.reveal.vel = 0.0;
+1111:             self.hide_win();
+1112:             self.stop_anim();
+1113:             return;
+1114:         }
+1115: 
+1116:         self.render();
+1117:         if !moving { self.stop_anim(); }
+1118:     }
+1119: 
+1120:     fn draw_label(&mut self, target: &ID2D1DCRenderTarget, dwrite: &IDWriteFactory, brush: &ID2D1SolidColorBrush, text: &str, rect: D2D_RECT_F, rgb: u32, alpha: f32) {
+1121:         let fmt = self.label_fmt.get_or_insert_with(|| {
+1122:             let font = to_wide("Segoe UI");
+1123:             let locale = to_wide("en-us");
+1124:             let f = unsafe {
+1125:                 dwrite.CreateTextFormat(PCWSTR(font.as_ptr()), None, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, 11.0, PCWSTR(locale.as_ptr()))
+1126:             }.unwrap();
+1127:             unsafe {
+1128:                 let _ = f.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+1129:                 let _ = f.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+1130:                 let _ = f.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+1131:                 let trim = DWRITE_TRIMMING { granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER, delimiter: 0, delimiterCount: 0 };
+1132:                 let _ = f.SetTrimming(&trim, None);
+1133:             }
+1134:             f
+1135:         });
+1136:         let c = color_f(rgb, alpha);
+1137:         let wide: Vec<u16> = text.encode_utf16().collect();
+1138:         unsafe {
+1139:             brush.SetColor(&c);
+1140:             target.DrawText(&wide, &*fmt, &rect, brush, D2D1_DRAW_TEXT_OPTIONS_CLIP, DWRITE_MEASURING_MODE_NATURAL);
+1141:         }
+1142:     }
+1143: 
+1144:     fn draw_clock(&mut self, target: &ID2D1DCRenderTarget, dwrite: &IDWriteFactory, brush: &ID2D1SolidColorBrush, rect: D2D_RECT_F, fg: u32, dim: u32, alpha: f32) {
+1145:         let fmt = self.clock_fmt.get_or_insert_with(|| {
+1146:             let font = to_wide("Cascadia Mono");
+1147:             let locale = to_wide("en-us");
+1148:             let f = unsafe {
+1149:                 dwrite.CreateTextFormat(PCWSTR(font.as_ptr()), None, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, 10.6, PCWSTR(locale.as_ptr()))
+1150:             }.unwrap();
+1151:             unsafe {
+1152:                 let _ = f.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+1153:                 let _ = f.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+1154:                 let _ = f.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+1155:             }
+1156:             f
+1157:         });
+1158:         let (time_s, bat_s) = clock_and_battery();
+1159:         let top_r = D2D_RECT_F { left: rect.left, top: rect.top + 3.0, right: rect.right, bottom: rect.top + 20.0 };
+1160:         let bot_r = D2D_RECT_F { left: rect.left, top: rect.top + 20.0, right: rect.right, bottom: rect.bottom - 2.0 };
+1161:         let t_w: Vec<u16> = time_s.encode_utf16().collect();
+1162:         let b_w: Vec<u16> = bat_s.encode_utf16().collect();
+1163:         let c1 = color_f(fg, alpha);
+1164:         let c2 = color_f(dim, 0.9 * alpha);
+1165:         unsafe {
+1166:             brush.SetColor(&c1);
+1167:             target.DrawText(&t_w, &*fmt, &top_r, brush, D2D1_DRAW_TEXT_OPTIONS_CLIP, DWRITE_MEASURING_MODE_NATURAL);
+1168:             brush.SetColor(&c2);
+1169:             target.DrawText(&b_w, &*fmt, &bot_r, brush, D2D1_DRAW_TEXT_OPTIONS_CLIP, DWRITE_MEASURING_MODE_NATURAL);
+1170:         }
+1171:     }
+1172: 
+1173:     fn render(&mut self) {
+1174:         let Some((_, dwrite, target, brush, gen)) = d2d_shared::acquire() else { return };
+1175:         let scale = self.dpi as f32 / 96.0;
+1176:         let px_w = (CANVAS_W * scale).round() as i32;
+1177:         let px_h = (CANVAS_H * scale).round() as i32;
+1178:         if !self.ensure_dib(px_w, px_h) { return; }
+1179:         let bind_rect = RECT { left: 0, top: 0, right: px_w, bottom: px_h };
+1180:         if unsafe { target.BindDC(self.mem_dc, &bind_rect) }.is_err() {
+1181:             d2d_shared::invalidate_target();
+1182:             return;
+1183:         }
+1184: 
+1185:         // Theme palette applied consistently across ALL 5 layouts
+1186:         let (glass_bg, accent, rim, dim, btn_bg) = match self.theme {
+1187:             THEME_OBSIDIAN => (0x060607_u32, 0xFFFFFF_u32, 0xE5E5E5_u32, 0xA3A3A3_u32, 0x141416_u32),
+1188:             THEME_NITRO => (0x0C0305_u32, 0xFF1E32_u32, 0xFF3D3D_u32, 0xD69CA3_u32, 0x1E060A_u32),
+1189:             THEME_MICA => (0x101520_u32, self.mica_accent, self.mica_accent, 0xA3B2C4_u32, 0x182030_u32),
+1190:             _ => (0x090B10_u32, 0x38BDF8_u32, 0x93C5FD_u32, 0x94A3B8_u32, 0x161B26_u32),
+1191:         };
+1192: 
+1193:         let rev = self.reveal.value.clamp(0.0, 1.0);
+1194:         self.item_rects.clear();
+1195: 
+1196:         unsafe {
+1197:             target.BeginDraw();
+1198:             target.SetAntialiasMode(D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+1199:             target.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE);
+1200:             target.SetTransform(&Matrix3x2 { M11: scale, M12: 0.0, M21: 0.0, M22: scale, M31: 0.0, M32: 0.0 });
+1201:             target.Clear(Some(&D2D1_COLOR_F { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }));
+1202:         }
+1203: 
+1204:         let n = self.items.len();
+1205:         let mut content_w = DOCK_PAD_X * 2.0;
+1206:         for idx in 0..n {
+1207:             if idx > 0 { content_w += ICON_GAP; }
+1208:             content_w += self.item_slot_width(idx);
+1209:         }
+1210:         let total_w = match self.bar_layout {
+1211:             LAYOUT_PILL => (content_w + 56.0).min(CANVAS_W - 12.0),
+1212:             LAYOUT_SHELF => (content_w + 64.0).min(CANVAS_W - 8.0),
+1213:             _ => content_w.min(CANVAS_W - 12.0),
+1214:         };
+1215: 
+1216:         let slide_y = (1.0 - rev) * 60.0;
+1217:         let float_lift = if self.bar_floating { 11.0 } else { 6.0 };
+1218:         let dock_bottom = if self.bar_layout == LAYOUT_SHELF && !self.bar_floating {
+1219:             CANVAS_H + slide_y
+1220:         } else {
+1221:             CANVAS_H - float_lift + slide_y
+1222:         };
+1223:         let dock_top = dock_bottom - DOCK_H;
+1224:         let dock_left = (CANVAS_W - total_w) * 0.5;
+1225:         let dock_right = dock_left + total_w;
+1226:         self.dock_bounds_x = (dock_left, dock_right);
+1227: 
+1228:         // Precompute each item's x position so Islands & Pill backgrounds align pixel-perfectly
+1229:         let items_start_x = (CANVAS_W - content_w) * 0.5 + DOCK_PAD_X;
+1230:         let mut item_x = Vec::with_capacity(n);
+1231:         let mut cur_x = items_start_x;
+1232:         for idx in 0..n {
+1233:             item_x.push(cur_x);
+1234:             cur_x += self.item_slot_width(idx) + ICON_GAP;
+1235:         }
+1236: 
+1237:         let max_solid = self.bar_solid_max && app_occupies_bottom(self.hwnd);
+1238:         let glass_a = if max_solid { 0.96 } else { (0.48 + (self.bar_opacity as f32 / 100.0) * 0.46).clamp(0.48, 0.94) };
+1239: 
+1240:         // -------------------- Draw Layout Backdrop (5 Distinct Layouts) --------------------
+1241:         match self.bar_layout {
+1242:             LAYOUT_CLEAR => {
+1243:                 // Frameless Clear: zero container bar! Just a whisper-soft grounding shadow if opacity > 0
+1244:                 if self.bar_opacity > 5 {
+1245:                     let dock_r = D2D_RECT_F { left: dock_left, top: dock_top, right: dock_right, bottom: dock_bottom };
+1246:                     fill_rr(&target, &brush, dock_r, 14.0, glass_bg, (self.bar_opacity as f32 / 100.0) * 0.35 * rev);
+1247:                 }
+1248:             }
+1249:             LAYOUT_PILL => {
+1250:                 let rad = if self.bar_radius == 0 { 24.0 } else { (self.bar_radius as f32).clamp(8.0, 24.0) };
+1251:                 let dock_r = D2D_RECT_F { left: dock_left, top: dock_top, right: dock_right, bottom: dock_bottom };
+1252:                 draw_themed_capsule(&target, &brush, dock_r, rad, self.theme, glass_bg, glass_a, accent, rim, rev, self.hovering, self.mouse_x, self.prism_phase, true);
+1253:             }
+1254:             LAYOUT_ISLANDS => {
+1255:                 let rad = if self.bar_radius == 0 { 16.0 } else { (self.bar_radius as f32).clamp(6.0, 24.0) };
+1256:                 if n >= 5 {
+1257:                     // Left Island: [Start]
+1258:                     let l_r = D2D_RECT_F {
+1259:                         left: item_x[0] - 10.0,
+1260:                         top: dock_top,
+1261:                         right: item_x[0] + self.item_slot_width(0) + 10.0,
+1262:                         bottom: dock_bottom,
+1263:                     };
+1264:                     // Center Island: [Pinned + Running Apps]
+1265:                     let c_end = n - 4;
+1266:                     let c_r = D2D_RECT_F {
+1267:                         left: item_x[2] - 12.0,
+1268:                         top: dock_top,
+1269:                         right: item_x[c_end] + self.item_slot_width(c_end) + 12.0,
+1270:                         bottom: dock_bottom,
+1271:                     };
+1272:                     // Right Island: [Search + Clock/Battery]
+1273:                     let r_r = D2D_RECT_F {
+1274:                         left: item_x[n - 2] - 10.0,
+1275:                         top: dock_top,
+1276:                         right: item_x[n - 1] + self.item_slot_width(n - 1) + 10.0,
+1277:                         bottom: dock_bottom,
+1278:                     };
+1279:                     for island in [l_r, c_r, r_r] {
+1280:                         draw_themed_capsule(&target, &brush, island, rad, self.theme, glass_bg, glass_a, accent, rim, rev, self.hovering, self.mouse_x, self.prism_phase, true);
+1281:                     }
+1282:                 }
+1283:             }
+1284:             LAYOUT_SHELF => {
+1285:                 // Bottom-anchored architectural shelf flush to screen bottom, rounded top corners
+1286:                 let rad = if self.bar_radius == 0 { 16.0 } else { (self.bar_radius as f32).clamp(6.0, 22.0) };
+1287:                 let clip_r = D2D_RECT_F { left: 0.0, top: dock_top - 4.0, right: CANVAS_W, bottom: dock_bottom };
+1288:                 let shelf_r = D2D_RECT_F { left: dock_left, top: dock_top, right: dock_right, bottom: dock_bottom + rad };
+1289:                 unsafe { target.PushAxisAlignedClip(&clip_r, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE); }
+1290:                 draw_themed_capsule(&target, &brush, shelf_r, rad, self.theme, glass_bg, (glass_a + 0.08).min(0.95), accent, rim, rev, self.hovering, self.mouse_x, self.prism_phase, false);
+1291:                 unsafe { target.PopAxisAlignedClip(); }
+1292:             }
+1293:             _ => {
+1294:                 // LAYOUT_PRISM: Signature macOS floating Liquid Glass Dock
+1295:                 let rad = if self.bar_radius == 0 { DOCK_RADIUS } else { (self.bar_radius as f32).clamp(4.0, 24.0) };
+1296:                 let dock_r = D2D_RECT_F { left: dock_left, top: dock_top, right: dock_right, bottom: dock_bottom };
+1297:                 draw_themed_capsule(&target, &brush, dock_r, rad, self.theme, glass_bg, glass_a, accent, rim, rev, self.hovering, self.mouse_x, self.prism_phase, true);
+1298:             }
+1299:         }
+1300: 
+1301:         // -------------------- Draw Items & Themed App Icons --------------------
+1302:         if !self.bar_hide_line && self.bar_layout != LAYOUT_CLEAR { let tc = color_f(accent, 0.55 * rev); unsafe { brush.SetColor(&tc); target.DrawLine(Vector2 { X: dock_left + 14.0, Y: dock_top + 0.8 }, Vector2 { X: dock_right - 14.0, Y: dock_top + 0.8 }, &brush, 1.2, None); } }
+1303:         let icon_baseline = dock_bottom - 7.0;
+1304:         let mut hovered_label: Option<(String, f32, f32)> = None;
+1305: 
+1306:         for i in 0..n {
+1307:             let x = item_x[i];
+1308:             if self.items[i].is_divider() {
+1309:                 let is_island_gap = self.bar_layout == LAYOUT_ISLANDS && (i == 1 || i + 3 == n);
+1310:                 if !is_island_gap && self.bar_layout != LAYOUT_CLEAR {
+1311:                     let c = color_f(rim, 0.24 * rev);
+1312:                     unsafe {
+1313:                         brush.SetColor(&c);
+1314:                         target.DrawLine(Vector2 { X: x + 2.5, Y: dock_top + 10.0 }, Vector2 { X: x + 2.5, Y: dock_bottom - 10.0 }, &brush, 1.0, None);
+1315:                     }
+1316:                 }
+1317:                 continue;
+1318:             }
+1319:             if self.items[i].is_clock() {
+1320:                 let cr = D2D_RECT_F { left: x, top: dock_top + 5.0, right: x + CLOCK_W, bottom: dock_bottom - 5.0 };
+1321:                 self.item_rects.push((i, cr));
+1322:                 let hov = self.hovered_idx == Some(i);
+1323:                 if hov || self.bar_layout == LAYOUT_CLEAR {
+1324:                     fill_rr(&target, &brush, cr, 8.0, glass_bg, (if hov { 0.80 } else { 0.52 }) * rev);
+1325:                 }
+1326:                 self.draw_clock(&target, &dwrite, &brush, cr, 0xF8FAFC, dim, rev);
+1327:                 if hov { hovered_label = Some(("Quick Settings".into(), (cr.left + cr.right) * 0.5, dock_top - 8.0)); }
+1328:                 continue;
+1329:             }
+1330: 
+1331:             let sc = self.items[i].scale.value;
+1332:             let bounce_y = self.items[i].bounce.value.max(0.0);
+1333:             let sz = BASE_ICON * sc;
+1334:             let left = x;
+1335:             let right = x + sz;
+1336:             let bottom = icon_baseline - (sc - 1.0) * 11.0 - bounce_y;
+1337:             let top = bottom - sz;
+1338:             let ir = D2D_RECT_F { left, top, right, bottom };
+1339:             self.item_rects.push((i, D2D_RECT_F { left: left - 3.0, top: top - 4.0, right: right + 3.0, bottom: dock_bottom + 4.0 }));
+1340: 
+1341:             // In Clear mode, add subtle soft shadow disc behind each floating icon for crisp readability
+1342:             if self.bar_layout == LAYOUT_CLEAR {
+1343:                 fill_rr(&target, &brush, D2D_RECT_F { left: ir.left - 2.0, top: ir.top + 1.0, right: ir.right + 2.0, bottom: ir.bottom + 3.0 }, 9.0, 0x000000, 0.42 * rev);
+1344:             }
+1345: 
+1346:             match &self.items[i].action {
+1347:                 DockAction::StartMenu => {
+1348:                     fill_rr(&target, &brush, ir, 8.0, btn_bg, 0.96 * rev);
+1349:                     stroke_rr(&target, &brush, ir, 8.0, accent, 0.65 * rev, 1.15);
+1350:                     let pad = sz * 0.25;
+1351:                     let gap = (sz * 0.08).max(2.0);
+1352:                     let tile = (sz - pad * 2.0 - gap) * 0.5;
+1353:                     for (gx, gy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+1354:                         let px = ir.left + pad + gx as f32 * (tile + gap);
+1355:                         let py = ir.top + pad + gy as f32 * (tile + gap);
+1356:                         fill_rr(&target, &brush, D2D_RECT_F { left: px, top: py, right: px + tile, bottom: py + tile }, 2.0, accent, 0.96 * rev);
+1357:                     }
+1358:                 }
+1359:                 DockAction::SearchHub => {
+1360:                     fill_rr(&target, &brush, ir, 8.0, btn_bg, 0.96 * rev);
+1361:                     stroke_rr(&target, &brush, ir, 8.0, accent, 0.65 * rev, 1.15);
+1362:                     let cx = (ir.left + ir.right) * 0.5;
+1363:                     let cy = (ir.top + ir.bottom) * 0.5;
+1364:                     let r = sz * 0.19;
+1365:                     let wc = color_f(if self.theme == THEME_NITRO { 0xFFD0D5 } else { 0xFFFFFF }, rev);
+1366:                     unsafe {
+1367:                         brush.SetColor(&wc);
+1368:                         target.DrawEllipse(&D2D1_ELLIPSE { point: Vector2 { X: cx - r * 0.2, Y: cy - r * 0.2 }, radiusX: r, radiusY: r }, &brush, 1.6, None);
+1369:                         target.DrawLine(Vector2 { X: cx + r * 0.45, Y: cy + r * 0.45 }, Vector2 { X: cx + r * 1.15, Y: cy + r * 1.15 }, &brush, 1.8, None);
+1370:                     }
+1371:                 }
+1372:                 _ => {
+1373:                     // Subtle Nitro demon-red back-glow behind hovered icons
+1374:                     if self.theme == THEME_NITRO && sc > 1.05 {
+1375:                         fill_rr(&target, &brush, D2D_RECT_F { left: ir.left - 3.0, top: ir.top - 3.0, right: ir.right + 3.0, bottom: ir.bottom + 3.0 }, 10.0, 0xFF1744, ((sc - 1.0) * 0.45).min(0.32) * rev);
+1376:                     }
+1377:                     let icon_path = self.items[i].icon_path.clone();
+1378:                     if let Some(bmp) = self.icons.get_themed(&target, gen, &icon_path, 64, self.theme) {
+1379:                         unsafe { target.DrawBitmap(&bmp, Some(&ir), rev, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, None); }
+1380:                     } else {
+1381:                         fill_rr(&target, &brush, ir, 8.0, btn_bg, 0.92 * rev);
+1382:                         let code: String = self.items[i].name.chars().take(2).collect();
+1383:                         self.draw_label(&target, &dwrite, &brush, &code, ir, 0xFFFFFF, rev);
+1384:                     }
+1385:                 }
+1386:             }
+1387: 
+1388:             if self.items[i].running {
+1389:                 let cx = (left + right) * 0.5;
+1390:                 let dw = if self.items[i].focused { 12.0 } else { 4.5 };
+1391:                 fill_rr(&target, &brush, D2D_RECT_F { left: cx - dw * 0.5, top: dock_bottom - 4.5, right: cx + dw * 0.5, bottom: dock_bottom - 1.8 }, 1.5, if self.items[i].focused { accent } else { dim }, (if self.items[i].focused { 0.98 } else { 0.70 }) * rev);
+1392:             }
+1393:             if self.hovered_idx == Some(i) {
+1394:                 hovered_label = Some((self.items[i].name.clone(), (left + right) * 0.5, top - 7.0));
+1395:             }
+1396:         }
+1397: 
+1398:         let la = self.label_alpha.value.clamp(0.0, 1.0) * rev;
+1399:         if let Some((text, cx, bottom_y)) = hovered_label {
+1400:             if la > 0.05 && !text.is_empty() {
+1401:                 let pw = (text.len() as f32 * 7.2 + 22.0).clamp(60.0, 180.0);
+1402:                 let ph = 22.0;
+1403:                 let pr = D2D_RECT_F {
+1404:                     left: (cx - pw * 0.5).clamp(6.0, CANVAS_W - pw - 6.0),
+1405:                     top: (bottom_y - ph).max(2.0),
+1406:                     right: (cx + pw * 0.5).clamp(pw + 6.0, CANVAS_W - 6.0),
+1407:                     bottom: bottom_y.max(24.0),
+1408:                 };
+1409:                 fill_rr(&target, &brush, pr, 8.0, glass_bg, 0.94 * la);
+1410:                 stroke_rr(&target, &brush, pr, 8.0, accent, 0.45 * la, 1.0);
+1411:                 self.draw_label(&target, &dwrite, &brush, &text, pr, 0xF8FAFC, la);
+1412:             }
+1413:         }
+1414: 
+1415:         if !self.toast_text.is_empty() {
+1416:             let tw = 156.0;
+1417:             let tr = D2D_RECT_F { left: CANVAS_W * 0.5 - tw * 0.5, top: 2.0, right: CANVAS_W * 0.5 + tw * 0.5, bottom: 25.0 };
+1418:             fill_rr(&target, &brush, tr, 8.0, glass_bg, 0.95);
+1419:             stroke_rr(&target, &brush, tr, 8.0, accent, 0.65, 1.0);
+1420:             let msg = self.toast_text.clone();
+1421:             self.draw_label(&target, &dwrite, &brush, &msg, tr, 0xFFFFFF, 1.0);
+1422:         }
+1423: 
+1424:         if unsafe { target.EndDraw(None, None) }.is_err() {
+1425:             d2d_shared::invalidate_target();
+1426:             return;
+1427:         }
+1428:         let pt_dst = POINT { x: self.win_x, y: self.win_y };
+1429:         let sz = SIZE { cx: px_w, cy: px_h };
+1430:         let pt_src = POINT { x: 0, y: 0 };
+1431:         let blend = BLENDFUNCTION { BlendOp: 0, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: 1 };
+1432:         let _ = unsafe { UpdateLayeredWindow(self.hwnd, None, Some(&pt_dst), Some(&sz), Some(self.mem_dc), Some(&pt_src), COLORREF(0), Some(&blend), ULW_ALPHA) };
+1433:     }
+1434: 
+1435:     fn hit_icon(&self, x: f32, y: f32) -> Option<usize> {
+1436:         for &(idx, r) in &self.item_rects {
+1437:             if x >= r.left && x <= r.right && y >= r.top && y <= r.bottom { return Some(idx); }
+1438:         }
+1439:         None
+1440:     }
+1441: 
+1442:     fn on_mouse_move(&mut self, x: f32, y: f32) {
+1443:         let mut track = TRACKMOUSEEVENT { cbSize: std::mem::size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: self.hwnd, dwHoverTime: 0 };
+1444:         unsafe { let _ = TrackMouseEvent(&mut track); }
+1445:         if y < CANVAS_H - 86.0 {
+1446:             self.hovering = false;
+1447:             self.hovered_idx = None;
+1448:             self.start_anim();
+1449:             return;
+1450:         }
+1451:         self.hovering = true;
+1452:         self.mouse_x = x;
+1453:         self.hovered_idx = self.hit_icon(x, y);
+1454:         self.start_anim();
+1455:     }
+1456: 
+1457:     fn on_click(&mut self, x: f32, y: f32) {
+1458:         let Some(idx) = self.hit_icon(x, y) else { return };
+1459:         if let Some(it) = self.items.get_mut(idx) {
+1460:             if !it.is_clock() { it.bounce.vel = 220.0; }
+1461:         }
+1462:         let action = self.items.get(idx).map(|i| i.action.clone());
+1463:         match action {
+1464:             Some(DockAction::StartMenu) => press_win_key(),
+1465:             Some(DockAction::QuickSettings) => open_quick_settings(),
+1466:             Some(DockAction::SearchHub) => {
+1467:                 let cls = to_wide(crate::desktop::CONTROLLER_CLASS);
+1468:                 unsafe {
+1469:                     if let Ok(rt) = FindWindowW(PCWSTR(cls.as_ptr()), PCWSTR::null()) {
+1470:                         if !rt.0.is_null() {
+1471:                             let _ = PostMessageW(Some(rt), 0x0312, WPARAM(6), LPARAM(0));
+1472:                         }
+1473:                     }
+1474:                 }
+1475:             }
+1476:             Some(DockAction::Running { hwnd }) => focus_or_toggle_window(hwnd),
+1477:             Some(DockAction::App { target, hwnd, .. }) => {
+1478:                 if let Some(hw) = hwnd {
+1479:                     focus_or_toggle_window(hw);
+1480:                 } else if !target_exists(&target) {
+1481:                     self.refresh_pinned_cache();
+1482:                     self.rebuild_items();
+1483:                 } else if target.starts_with("shell:") {
+1484:                     let _ = shell_open(HWND::default(), "open", r"C:\Windows\explorer.exe", &target);
+1485:                 } else {
+1486:                     let _ = shell_open(HWND::default(), "open", &target, "");
+1487:                 }
+1488:             }
+1489:             _ => {}
+1490:         }
+1491:         self.start_anim();
+1492:     }
+1493: 
+1494:     fn on_wheel(&mut self, delta: i16) {
+1495:         self.cfg.zoom = (self.cfg.zoom + if delta > 0 { 0.10 } else { -0.10 }).clamp(1.0, 2.0);
+1496:         save_dock_config(&self.cfg);
+1497:         self.show_toast(format!("Dock Zoom {:.1}\u{00D7}", self.cfg.zoom));
+1498:     }
+1499: 
+1500:     fn on_right_click(&mut self) {
+1501:         self.cfg.zoom = if self.cfg.zoom < 1.25 { 1.35 } else if self.cfg.zoom < 1.50 { 1.65 } else if self.cfg.zoom < 1.85 { 1.95 } else { 1.00 };
+1502:         save_dock_config(&self.cfg);
+1503:         self.show_toast(format!("Dock Zoom {:.1}\u{00D7}", self.cfg.zoom));
+1504:     }
+1505: }
+1506: 
+1507: pub(crate) fn bring_window_forward(hwnd: HWND) {
+1508:     unsafe {
+1509:         if IsIconic(hwnd).as_bool() { let _ = ShowWindow(hwnd, SW_RESTORE); }
+1510:         let _ = SetForegroundWindow(hwnd);
+1511:     }
+1512: }
+1513: 
+1514: fn focus_or_toggle_window(hwnd: HWND) {
+1515:     unsafe {
+1516:         if IsIconic(hwnd).as_bool() {
+1517:             let _ = ShowWindow(hwnd, SW_RESTORE);
+1518:             let _ = SetForegroundWindow(hwnd);
+1519:         } else if GetForegroundWindow() == hwnd {
+1520:             let _ = ShowWindow(hwnd, SW_MINIMIZE);
+1521:         } else {
+1522:             let _ = SetForegroundWindow(hwnd);
+1523:         }
+1524:     }
+1525: }
+1526: 
+1527: fn fill_rr(target: &ID2D1DCRenderTarget, brush: &ID2D1SolidColorBrush, rect: D2D_RECT_F, radius: f32, rgb: u32, alpha: f32) {
+1528:     let c = color_f(rgb, alpha);
+1529:     unsafe {
+1530:         brush.SetColor(&c);
+1531:         target.FillRoundedRectangle(&D2D1_ROUNDED_RECT { rect, radiusX: radius, radiusY: radius }, brush);
+1532:     }
+1533: }
+1534: 
+1535: fn stroke_rr(target: &ID2D1DCRenderTarget, brush: &ID2D1SolidColorBrush, rect: D2D_RECT_F, radius: f32, rgb: u32, alpha: f32, width: f32) {
+1536:     let c = color_f(rgb, alpha);
+1537:     unsafe {
+1538:         brush.SetColor(&c);
+1539:         target.DrawRoundedRectangle(&D2D1_ROUNDED_RECT { rect, radiusX: radius, radiusY: radius }, brush, width, None);
+1540:     }
+1541: }
+1542: 
+1543: unsafe extern "system" fn dock_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+1544:     let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut DockInner;
+1545:     if ptr.is_null() { return DefWindowProcW(hwnd, msg, wparam, lparam); }
+1546:     let state = &mut *ptr;
+1547:     match msg {
+1548:         WM_ERASEBKGND => LRESULT(1),
+1549:         WM_ENDSESSION => { set_windows_taskbar_hidden(false); LRESULT(0) }
+1550:         WM_DOCK_RELOAD => { state.reload_config(); LRESULT(0) }
+1551:         WM_TIMER if wparam.0 == TIMER_ANIM => { state.tick_anim(); LRESULT(0) }
+1552:         WM_TIMER if wparam.0 == TIMER_POLL => { state.poll_housekeeping(); LRESULT(0) }
+1553:         WM_TIMER if wparam.0 == TIMER_AMBIENT => { if !state.anim_on && state.win_shown && state.reveal.value > 0.4 { state.prism_phase += 0.045; state.render(); } LRESULT(0) }
+1554:         WM_MOUSEMOVE => {
+1555:             let scale = state.dpi as f32 / 96.0;
+1556:             let x = (lparam.0 & 0xFFFF) as i16 as f32 / scale;
+1557:             let y = ((lparam.0 >> 16) & 0xFFFF) as i16 as f32 / scale;
+1558:             state.on_mouse_move(x, y);
+1559:             LRESULT(0)
+1560:         }
+1561:         WM_MOUSELEAVE_CODE => { state.hovering = false; state.hovered_idx = None; state.start_anim(); LRESULT(0) }
+1562:         WM_LBUTTONDOWN => LRESULT(0),
+1563:         WM_LBUTTONUP => {
+1564:             let scale = state.dpi as f32 / 96.0;
+1565:             state.on_click((lparam.0 & 0xFFFF) as i16 as f32 / scale, ((lparam.0 >> 16) & 0xFFFF) as i16 as f32 / scale);
+1566:             LRESULT(0)
+1567:         }
+1568:         WM_RBUTTONUP => { state.on_right_click(); LRESULT(0) }
+1569:         WM_MOUSEWHEEL => { state.on_wheel(((wparam.0 >> 16) as u16) as i16); LRESULT(0) }
+1570:         _ => DefWindowProcW(hwnd, msg, wparam, lparam),
+1571:     }
+1572: }
+1573: 
+1574: pub struct MacDockOverlay {
+1575:     inner: Box<DockInner>,
+1576: }
+1577: 
+1578: impl Default for MacDockOverlay {
+1579:     fn default() -> Self { Self::new() }
+1580: }
+1581: 
+1582: impl MacDockOverlay {
+1583:     pub fn new() -> Self { Self { inner: Box::new(DockInner::new()) } }
+1584: 
+1585:     pub fn notify_reload(&mut self) {
+1586:         if !self.inner.hwnd.0.is_null() {
+1587:             unsafe { let _ = PostMessageW(Some(self.inner.hwnd), WM_DOCK_RELOAD, WPARAM(0), LPARAM(0)); }
+1588:         }
+1589:     }
+1590: 
+1591:     pub fn start(&mut self) {
+1592:         if !self.inner.hwnd.0.is_null() { return; }
+1593:         let cls = to_wide("WallpaperEngine1MacDock");
+1594:         let title = to_wide("Wallpaper Engine 1.0 Liquid Dock");
+1595:         let hinst = unsafe { GetModuleHandleW(PCWSTR::null()).map(|m| HINSTANCE(m.0)).unwrap_or_default() };
+1596:         let wc = WNDCLASSEXW {
+1597:             cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
+1598:             lpfnWndProc: Some(dock_wndproc),
+1599:             hInstance: hinst,
+1600:             hCursor: unsafe { LoadCursorW(None, IDC_ARROW).unwrap_or_default() },
+1601:             lpszClassName: PCWSTR(cls.as_ptr()),
+1602:             ..Default::default()
+1603:         };
+1604:         unsafe { let _ = RegisterClassExW(&wc); }
+1605:         let Ok(hwnd) = (unsafe {
+1606:             CreateWindowExW(
+1607:                 WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
+1608:                 PCWSTR(cls.as_ptr()), PCWSTR(title.as_ptr()), WS_POPUP,
+1609:                 0, 0, 1040, 112, None, None, Some(hinst), None,
+1610:             )
+1611:         }) else { return; };
+1612:         let raw_ptr: *mut DockInner = &mut *self.inner;
+1613:         unsafe {
+1614:             SetWindowLongPtrW(hwnd, GWLP_USERDATA, raw_ptr as isize);
+1615:             let _ = SetTimer(Some(hwnd), TIMER_POLL, 110, None);
+1616:         }
+1617:         self.inner.hwnd = hwnd;
+1618:         self.inner.reload_config();
+1619:     }
+1620: }
+1621: 
+1622: impl Drop for MacDockOverlay {
+1623:     fn drop(&mut self) {
+1624:         set_windows_taskbar_hidden(false);
+1625:         self.inner.stop_anim();
+1626:         if !self.inner.hwnd.0.is_null() {
+1627:             unsafe {
+1628:                 let _ = KillTimer(Some(self.inner.hwnd), TIMER_POLL);
+1629:                 let _ = KillTimer(Some(self.inner.hwnd), TIMER_AMBIENT);
+1630:                 SetWindowLongPtrW(self.inner.hwnd, GWLP_USERDATA, 0);
+1631:                 let _ = DestroyWindow(self.inner.hwnd);
+1632:             }
+1633:             self.inner.hwnd = HWND::default();
+1634:         }
+1635:         self.inner.free_dib();
+1636:     }
+1637: }

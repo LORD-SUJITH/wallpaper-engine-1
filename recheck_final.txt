@@ -1,0 +1,72 @@
+﻿=== PROCESSES ===
+3856 | WallpaperEngine1.Runtime.exe | "C:\Apps\WallpaperEngine1\WallpaperEngine1.Runtime.exe" --autostart
+4060 | WallpaperEngine1.exe | "C:\Apps\WallpaperEngine1\WallpaperEngine1.exe" 
+WallpaperEngine1 PID=4060 CPU=6.19s
+WallpaperEngine1.Runtime PID=3856 CPU=143.8s
+
+=== CONFIG & STATUS ===
+config.json (12/21/2026 23:06:17): {"active":true,"fit":"fill","monitor_mode":"per-monitor","path":"C:\\Users\\lords\\Downloads\\6c25730cdf4e29e4f2f06f523d274eca_720w.mp4","poster":"C:\\Users\\lords\\OneDrive\\Pictures\\WallpaperEngine1\\poster-{9B3C0897-7A51-4D3C-8935-AE43BB55E77C}.png","schema":1,"settings":{"audio":{"auto_mute_fullscreen":true,"auto_mute_other_audio":true,"muted":true,"volume":50},"behavior":{"adaptive_mode":"eco","covered":"pause","focus":"keep","fullscreen":"
+last-status.json (12/21/2026 23:28:02): {"ac_dc_source":0,"adaptive":{"adaptive_fps_cap":30,"allow_crossfade":false,"governor_level":0,"hud_min_refresh_ms":5000,"last_cpu_pct":0,"max_swapchain_height":1080,"max_swapchain_width":1920,"media_eco_qos":true,"mode":"eco","partial_occlusion_pct":85,"render_scale_pct":85,"tier":"modern","tier_verified":true},"audio_muted":true,"audio_volume":50,"auto_switch_active_slot":"","battery_saver_active":false,"build":{"author":"Local Build","channel"
+
+=== IPC.RS CONNECT() ===
+393:     fn connect(&mut self) {
+394:         self.deadline = None;
+395:         self.event.reset();
+396:         reset_overlapped(&mut self.overlapped, self.event.get());
+397:         self.step = Step::Connect;
+398:         self.pending = false;
+399:         match unsafe { ConnectNamedPipe(self.pipe.get(), Some(&mut *self.overlapped)) } {
+400:             Ok(()) => self.event.set(),
+401:             Err(error) => {
+402:                 let code = error_win32(&error);
+403:                 if code == 997 {
+404:                     self.pending = true;
+405:                 } else if code == 535 {
+406:                     self.event.set();
+407:                 } else {
+408:                     let _ = unsafe { DisconnectNamedPipe(self.pipe.get()) };
+409:                     reset_overlapped(&mut self.overlapped, self.event.get());
+410:                     match unsafe { ConnectNamedPipe(self.pipe.get(), Some(&mut *self.overlapped)) } {
+411:                         Ok(()) => self.event.set(),
+412:                         Err(e) if error_win32(&e) == 997 => self.pending = true,
+413:                         Err(e) if error_win32(&e) == 535 => self.event.set(),
+414:                         Err(_) => {
+415:                             self.pending = false;
+416:                             self.deadline = Some(Instant::now() + Duration::from_millis(250));
+417:                         }
+418:                     }
+419:                 }
+420:             }
+421:         }
+422:     }
+423: 
+424:     fn read(&mut self, drain: bool) {
+425:         self.deadline = Some(Instant::now() + Duration::from_secs(5));
+426:         self.event.reset();
+427:         reset_overlapped(&mut self.overlapped, self.event.get());
+428:         self.step = if drain { Step::Drain } else { Step::Read };
+
+=== APP.RS REMOVE_ITEM ===
+108: const LIBRARY_LIST: i32 = 110;
+109: const REMOVE_ITEM: i32 = 111;
+110: const FULLSCREEN_COMBO: i32 = 114;
+111: const FOCUS_COMBO: i32 = 115;
+112: const COVERED_COMBO: i32 = 116;
+113: const POWER_COMBO: i32 = 117;
+114: const VISUAL_BRIGHTNESS: i32 = 130;
+115: const VISUAL_CONTRAST: i32 = 131;
+116: const VISUAL_SATURATION: i32 = 132;
+117: const VISUAL_HUE: i32 = 133;
+118: const VISUAL_SHARPNESS: i32 = 134;
+119: const VISUAL_RESET: i32 = 135;
+120: const SEARCH_BOX: i32 = 140;
+121: const SORT_COMBO: i32 = 141;
+122: const FAVORITE_BUTTON: i32 = 142;
+123: const PIN_BUTTON: i32 = 143;
+124: const LIBRARY_UP: i32 = 144;
+125: const LIBRARY_DOWN: i32 = 145;
+126: const PRESET_COMBO: i32 = 146;
+127: const STARTUP_BUTTON: i32 = 147;
+128: const PLAYLIST_COMBO: i32 = 148;
+129: const PLAYLIST_NAME: i32 = 149;
+130: const PLAYLIST_CREATE: i32 = 150;

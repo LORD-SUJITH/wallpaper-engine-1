@@ -1,0 +1,88 @@
+﻿=== 1. COMPILED BINARIES IN TARGET ===
+
+FullName                                                              Length LastWriteTime      
+--------                                                              ------ -------------      
+C:\dev\wallpaper-engine-1\target\release\LiteWallpaper.exe           1762304 21-12-2026 23:51:22
+C:\dev\wallpaper-engine-1\target\release\LiteWallpaperRuntime.exe    2274304 21-12-2026 23:51:20
+C:\dev\wallpaper-engine-1\target\release\litewall_taskbar_tap.dll     470528 21-12-2026 23:51:07
+C:\dev\wallpaper-engine-1\target\release\WallpaperEngine1Runtime.exe 2514944 21-12-2026 23:42:00
+C:\dev\wallpaper-engine-1\target\release\WallpaperEngine1.exe        1768960 21-12-2026 23:42:00
+
+
+
+
+=== 2. GIT REFLOG & STASH ===
+5d27927 HEAD@{0}: reset: moving to HEAD~1
+d544430 HEAD@{1}: clone: from https://github.com/HM-dev3/lite-wallpaper.git
+
+=== 3. RECYCLE BIN (Wallpaper / ps1 / rs) ===
+
+=== 4. POWERSHELL HISTORY (Wallpaper commands) ===
+History file: C:\Users\lords\AppData\Roaming\Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt (197045 bytes, LastWrite=12/22/2026 08:38:06)
+    Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime" -Force -ErrorAction SilentlyContinue`
+    Copy-Item "$repo\target\release\WallpaperEngine1.exe"        "$dist\WallpaperEngine1.exe" -Force`
+    Copy-Item "$repo\target\release\WallpaperEngine1Runtime.exe" "$dist\WallpaperEngine1.Runtime.exe" -Force`
+    Copy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -Force`
+    Start-Process "$dist\WallpaperEngine1.exe"`
+    $rt1 = Get-Process "WallpaperEngine1.Runtime" -ErrorAction SilentlyContinue | Select-Object -First 1`
+    $rt2 = Get-Process "WallpaperEngine1.Runtime" -ErrorAction SilentlyContinue | Select-Object -First 1`
+$r = "C:\dev\wallpaper-engine-1"
+$d = "$env:LOCALAPPDATA\WallpaperEngine1"
+Get-Process WallpaperEngine1* -ErrorAction SilentlyContinue | ForEach-Object {`
+Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime" -Force -ErrorAction SilentlyContinue
+Remove-Item "$env:LOCALAPPDATA\WallpaperEngine1\ui-state.json","$env:LOCALAPPDATA\WallpaperEngine1\library.json" -ErrorAction SilentlyContinue
+Start-Process "C:\Apps\WallpaperEngine1\WallpaperEngine1.exe"
+$d = "$env:LOCALAPPDATA\WallpaperEngine1"
+Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime" -Force -ErrorAction SilentlyContinue
+Start-Process "C:\Apps\WallpaperEngine1\WallpaperEngine1.exe"
+$repo = "C:\dev\wallpaper-engine-1"
+$dist = "C:\Apps\WallpaperEngine1"
+$data = "$env:LOCALAPPDATA\WallpaperEngine1"
+Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime" -Force -ErrorAction SilentlyContinue
+git -C "C:\dev\wallpaper-engine-1" checkout -- crates/litewall-ui/src/app.rs crates/litewall-win/src/ipc.rs crates/litewall-core/src/updates.rs
+Push-Location "C:\dev\wallpaper-engine-1"
+cargo build --release --workspace
+Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime" -Force -ErrorAction SilentlyContinue
+Copy-Item "C:\dev\wallpaper-engine-1\target\release\WallpaperEngine1.exe"        "C:\Apps\WallpaperEngine1\WallpaperEngine1.exe" -Force
+Copy-Item "C:\dev\wallpaper-engine-1\target\release\WallpaperEngine1Runtime.exe" "C:\Apps\WallpaperEngine1\WallpaperEngine1.Runtime.exe" -Force
+Copy-Item "C:\dev\wallpaper-engine-1\target\release\litewall_taskbar_tap.dll"    "C:\Apps\WallpaperEngine1\litewall_taskbar_tap.dll" -Force
+Start-Process "C:\Apps\WallpaperEngine1\WallpaperEngine1.exe"
+$repo = "C:\dev\wallpaper-engine-1"
+$dist = "C:\Apps\WallpaperEngine1"
+$data = "$env:LOCALAPPDATA\WallpaperEngine1"
+Get-Item "$repo\target\release\WallpaperEngine1.exe","$repo\target\release\WallpaperEngine1Runtime.exe","$repo\target\release\litewall_taskbar_tap.dll" -ErrorAction SilentlyContinue |`
+    Where-Object { $_.Message -match 'Wallpaper|litewall|runtime' -or $_.ProviderName -match 'Application Error|\.NET' } |`
+$repo = "C:\dev\wallpaper-engine-1"
+$dist = "C:\Apps\WallpaperEngine1"
+Get-Process WallpaperEngine1* -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,CPU
+Start-Process "$dist\WallpaperEngine1.exe"
+Get-Process WallpaperEngine1* -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,CPU
+$repo = "C:\dev\wallpaper-engine-1"
+$dist = "C:\Apps\WallpaperEngine1"
+$data = "$env:LOCALAPPDATA\WallpaperEngine1"
+Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime" -Force -ErrorAction SilentlyContinue
+git -C $repo checkout -- crates/litewall-ui/src/app.rs crates/litewall-win/src/ipc.rs crates/litewall-core/src/updates.rs 2>&1
+git -C "C:\dev\wallpaper-engine-1" diff --stat <COMMIT_SHA>
+$repo = "C:\dev\wallpaper-engine-1"
+set --hard HEAD~1mmPush-Location $repomcargo build --release --workspacemPop-LocationmmCopy-Item "$repo\target\release\WallpaperEngine1.exe"        "$dist\WallpaperEngine1.exe" -ForcemCopy-Item "$repo\target\release\WallpaperEngine1Runtime.exe" "$dist\WallpaperEngine1.Runtime.exe" -ForcemCopy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -ForcemmStart-Process "$dist\WallpaperEngine1.exe" -WorkingDirectory $dist
+$repo = "C:\dev\wallpaper-engine-1"
+$repo = "C:\dev\wallpaper-engine-1"
+$dist = "C:\Apps\WallpaperEngine1"
+Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime" -Force -ErrorAction SilentlyContinue
+cargo build --release --workspace
+Copy-Item "$repo\target\release\WallpaperEngine1.exe"        "$dist\WallpaperEngine1.exe" -Force
+Copy-Item "$repo\target\release\WallpaperEngine1Runtime.exe" "$dist\WallpaperEngine1.Runtime.exe" -Force
+Copy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -Force
+Start-Process "$dist\WallpaperEngine1.exe" -WorkingDirectory $dist
+$repo = "C:\dev\wallpaper-engine-1"
+$data = "$env:LOCALAPPDATA\WallpaperEngine1"
+Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime" -Force -ErrorAction SilentlyContinue
+    "`n=== 4. EXISTING WALLPAPERENGINE1 EXE COPIES ==="`
+    Get-ChildItem "C:\Apps","C:\dev","$env:USERPROFILE\Desktop","$env:USERPROFILE\Downloads" -Recurse -Depth 3 -Filter "WallpaperEngine1*.exe" -ErrorAction SilentlyContinue |`
+    "`n=== 5. EDITOR LOCAL HISTORY (app.rs / ipc.rs) ==="`
+$repo = "C:\dev\wallpaper-engine-1"
+                Where-Object { ($_.Extension -eq ".exe" -or $_.Extension -eq ".dll") -and $_.Name -match 'Wallpaper|taskbar_tap' }`
+$repo = "C:\dev\wallpaper-engine-1"
+                Where-Object { ($_.Extension -eq ".exe" -or $_.Extension -eq ".dll") -and $_.Name -match 'Wallpaper|litewall|taskbar_tap' }`
+    $sh.NameSpace(0x0a).Items() | Where-Object { $_.Name -match 'Wallpaper|litewall|\.ps1|\.rs' } | ForEach-Object {`
+        Get-Content $hist -Tail 250 | Where-Object { $_ -match 'wallpaper-engine-1|WallpaperEngine1|litewall|crates\\|cargo|taskbar|widgets|ipc\.rs|app\.rs' }`

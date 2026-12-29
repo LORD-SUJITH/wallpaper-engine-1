@@ -1,0 +1,1154 @@
+﻿
+================ CMD #11 (files: \Setup-NewLaptop.ps1) ================
+.\Setup-NewLaptop.ps1-DryRun
+
+================ CMD #15 (files: \Setup-NewLaptop.ps1) ================
+.\Setup-NewLaptop.ps1 -DryRun
+
+================ CMD #19 (files: \Setup-NewLaptop.ps1) ================
+.\Setup-NewLaptop.ps1 -DryRun
+
+================ CMD #21 (files: \Setup-NewLaptop.ps1) ================
+.\Setup-NewLaptop.ps1 -DryRun
+
+================ CMD #26 (files: \Setup-NewLaptop.ps1) ================
+.\Setup-NewLaptop.ps1 -DryRun
+
+================ CMD #29 (files: \Setup-NewLaptop.ps1) ================
+.\Setup-NewLaptop.ps1
+
+================ CMD #31 (files: \Setup-NewLaptop.ps1) ================
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process; cd C:\optimizer; .\Setup-NewLaptop.ps1
+
+================ CMD #32 (files: Setup-NewLaptop.ps1, \Setup-NewLaptop.ps1) ================
+cd (Get-ChildItem -Path "$HOME\Downloads" -Filter "Setup-NewLaptop.ps1" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1).DirectoryName; .\Setup-NewLaptop.ps1
+
+================ CMD #33 (files: \Setup-NewLaptop.ps1) ================
+Unblock-File .\*.ps1; Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force; .\Setup-NewLaptop.ps1
+
+================ CMD #37 (files: \Check-GpuWakeups.ps1) ================
+cd C:\Users\lords\Downloads\AcerNitro-BatteryOptimizer; .\Check-GpuWakeups.ps1
+
+================ CMD #38 (files: \Check-GpuWakeups.ps1) ================
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned -Force; .\Check-GpuWakeups.ps1
+
+================ CMD #39 (files: \Check-GpuWakeups.ps1) ================
+powershell -ExecutionPolicy Bypass -File .\Check-GpuWakeups.ps1
+
+================ CMD #40 (files: \Users\lords\Downloads\AcerNitro-BatteryOptimizer\Check-GpuWakeups.ps1) ================
+powershell -ExecutionPolicy Bypass -File C:\Users\lords\Downloads\AcerNitro-BatteryOptimizer\Check-GpuWakeups.ps1
+
+================ CMD #42 (files: \Setup-NewLaptop.ps1) ================
+cd C:\optimizer; .\Setup-NewLaptop.ps1
+
+================ CMD #43 (files: Setup-NewLaptop.ps1, \Setup-NewLaptop.ps1) ================
+cd (Get-ChildItem -Path "$HOME\Downloads" -Filter "Setup-NewLaptop.ps1" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1).DirectoryName; .\Setup-NewLaptop.ps1
+
+================ CMD #70 (files: Cargo.toml, build.rs, rust-toolchain.toml) ================
+Get-ChildItem "." -Recurse -Include "Cargo.toml","build.rs","rust-toolchain.toml" |
+    Where-Object { $_.FullName -notmatch "\\target\\" } | ForEach-Object {
+        "--- $($_.FullName.Replace((Get-Location).Path, '')) ---" | Add-Content $out
+        Get-Content $_.FullName | Add-Content $out
+    }
+
+================ CMD #86 (files: Cargo.toml, build.rs, rust-toolchain.toml) ================
+Get-ChildItem "." -Recurse -Include "Cargo.toml","build.rs","rust-toolchain.toml" |
+    Where-Object { $_.FullName -notmatch "\\target\\" } | ForEach-Object {
+        "--- $($_.FullName.Replace((Get-Location).Path, '')) ---" | Add-Content $out
+        Get-Content $_.FullName | Add-Content $out
+    }
+
+================ CMD #101 (files: \crates\litewall-core\build.rs) ================
+Patch ".\crates\litewall-core\build.rs" { param($t)
+    $t.Replace("https://github.com/HM-dev3/lite-wallpaper/issues", "") `
+      .Replace("https://github.com/HM-dev3/lite-wallpaper", "") `
+      .Replace("https://api.github.com/repos/HM-dev3/lite-wallpaper/releases/latest", "")
+}
+
+================ CMD #103 (files: \crates\litewall-win\src\updates.rs) ================
+Patch ".\crates\litewall-win\src\updates.rs" { param($t)
+    $t.Replace("pub fn load_state() -> UpdateState {", "pub fn load_state() -> UpdateState { if true { return UpdateState::default(); }") `
+      .Replace("pub fn save_state(state: &UpdateState) {", "pub fn save_state(state: &UpdateState) { if true { let _ = state; return; }") `
+      .Replace("pub fn check_for_update(forced: bool) -> Option<UpdateInfo> {", "pub fn check_for_update(forced: bool) -> Option<UpdateInfo> { if true { let _ = forced; return None; }")
+}
+
+================ CMD #104 (files: \crates\litewall-runtime\src\controller.rs) ================
+Patch ".\crates\litewall-runtime\src\controller.rs" { param($t)
+    $t.Replace("fn service_update_check(&mut self) {", "fn service_update_check(&mut self) { if true { return; }")
+}
+
+================ CMD #105 (files: \crates\litewall-ui\src\app.rs) ================
+Patch ".\crates\litewall-ui\src\app.rs" { param($t)
+    $t.Replace("fn spawn_update_check(&self) {", "fn spawn_update_check(&self) { if true { return; }")
+}
+
+================ CMD #107 (files: \crates\litewall-ui\src\social_links.rs) ================
+Patch ".\crates\litewall-ui\src\social_links.rs" { param($t)
+    $t.Replace("https://buymeacoffee.com/Lite.Wallpaper", "") `
+      .Replace("buymeacoffee.com/Lite.Wallpaper", "Offline Build") `
+      .Replace("https://github.com/HM-dev3", "") `
+      .Replace("https://t.me/hasib_on", "") `
+      .Replace("https://x.com/hasib_on", "") `
+      .Replace("https://www.instagram.com/hasib_on_?jplx=MTV6bnNvMDF1c3V1cA==", "") `
+      .Replace("https://tiktok.com/@hasib_on", "") `
+      .Replace("https://www.facebook.com/share/19vHjuY2Ys/", "")
+}
+
+================ CMD #120 (files: repo\crates\litewall-core\build.rs) ================
+Patch-File "$repo\crates\litewall-core\build.rs" {
+    param($t)
+    $t.Replace("https://github.com/HM-dev3/lite-wallpaper/issues", "") `
+      .Replace("https://github.com/HM-dev3/lite-wallpaper", "") `
+      .Replace("https://api.github.com/repos/HM-dev3/lite-wallpaper/releases/latest", "")
+}
+
+================ CMD #121 (files: repo\crates\litewall-win\src\updates.rs) ================
+Patch-File "$repo\crates\litewall-win\src\updates.rs" {
+    param($t)
+    $t.Replace("pub fn load_state() -> UpdateState {", "pub fn load_state() -> UpdateState { if true { return UpdateState::default(); }") `
+      .Replace("pub fn save_state(state: &UpdateState) {", "pub fn save_state(_state: &UpdateState) { if true { return; } let state = _state;") `
+      .Replace("pub fn check_for_update(forced: bool) -> Option<UpdateInfo> {", "pub fn check_for_update(_forced: bool) -> Option<UpdateInfo> { if true { return None; } let forced = _forced;")
+}
+
+================ CMD #122 (files: repo\crates\litewall-runtime\src\controller.rs) ================
+Patch-File "$repo\crates\litewall-runtime\src\controller.rs" {
+    param($t)
+    $t.Replace("fn service_update_check(&mut self) {", "fn service_update_check(&mut self) { if true { return; }")
+}
+
+================ CMD #123 (files: repo\crates\litewall-ui\src\app.rs) ================
+Patch-File "$repo\crates\litewall-ui\src\app.rs" {
+    param($t)
+    $t.Replace("fn spawn_update_check(&self) {", "fn spawn_update_check(&self) { if true { return; }")
+}
+
+================ CMD #124 (files: repo\crates\litewall-ui\src\social_links.rs) ================
+Patch-File "$repo\crates\litewall-ui\src\social_links.rs" {
+    param($t)
+    $t.Replace("https://buymeacoffee.com/Lite.Wallpaper", "") `
+      .Replace("buymeacoffee.com/Lite.Wallpaper", "Offline Build") `
+      .Replace("https://github.com/HM-dev3", "") `
+      .Replace("https://t.me/hasib_on", "") `
+      .Replace("https://x.com/hasib_on", "") `
+      .Replace("https://www.instagram.com/hasib_on_?jplx=MTV6bnNvMDF1c3V1cA==", "") `
+      .Replace("https://tiktok.com/@hasib_on", "") `
+      .Replace("https://www.facebook.com/share/19vHjuY2Ys/", "")
+}
+
+================ CMD #126 (files: repo\Cargo.toml) ================
+Patch-File "$repo\Cargo.toml" {
+    param($t)
+    $t.Replace('version = "3.0.0"', 'version = "1.0.0"')
+}
+
+================ CMD #152 (files: crates\litewall-core\build.rs) ================
+Patch "crates\litewall-core\build.rs" { param($t)
+    $t.Replace("https://github.com/HM-dev3/lite-wallpaper/issues", "") `
+      .Replace("https://github.com/HM-dev3/lite-wallpaper", "") `
+      .Replace("https://api.github.com/repos/HM-dev3/lite-wallpaper/releases/latest", "")
+}
+
+================ CMD #154 (files: crates\litewall-win\src\updates.rs) ================
+Patch "crates\litewall-win\src\updates.rs" { param($t)
+    $t.Replace("pub fn load_state() -> UpdateState {", "pub fn load_state() -> UpdateState { if std::env::var_os(`"WE1_NEVER`").is_none() { return UpdateState::default(); }") `
+      .Replace("pub fn save_state(state: &UpdateState) {", "pub fn save_state(state: &UpdateState) { if std::env::var_os(`"WE1_NEVER`").is_none() { let _ = state; return; }") `
+      .Replace("pub fn check_for_update(forced: bool) -> Option<UpdateInfo> {", "pub fn check_for_update(forced: bool) -> Option<UpdateInfo> { if std::env::var_os(`"WE1_NEVER`").is_none() { let _ = forced; return None; }")
+}
+
+================ CMD #155 (files: \dev\wallpaper-engine-1\step2.ps1) ================
+notepad C:\dev\wallpaper-engine-1\step2.ps1
+
+================ CMD #156 (files: \dev\wallpaper-engine-1\step2.ps1) ================
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\step2.ps1
+
+================ CMD #157 (files: \dev\wallpaper-engine-1\step3.ps1) ================
+notepad C:\dev\wallpaper-engine-1\step3.ps1
+
+================ CMD #158 (files: \dev\wallpaper-engine-1\step3.ps1) ================
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\step3.ps1
+
+================ CMD #166 (files: r\crates\litewall-ui\src\social_links.rs) ================
+$r="C:\dev\wallpaper-engine-1"; $o="$r\cleanup_scan.txt"; & { "=== CREATOR / SUPPORT ==="; Get-ChildItem "$r\crates" -Recurse -Filter "*.rs" | Select-String -Pattern "hasib|HM-dev|SUPPORT_BUTTON|SOCIAL_BUTTON|social_links|Support|buymeacoffee" | ForEach-Object { "$($_.Path.Replace($r,'')):L$($_.LineNumber): $($_.Line.Trim())" }; "=== SOCIAL_LINKS.RS ==="; Get-Content "$r\crates\litewall-ui\src\social_links.rs"; "=== NITROSENSE ==="; Get-StartApps | Where-Object { $_.Name -match "Nitro" } | ForEach-Object { "$($_.Name) | $($_.AppID)" } } | Out-File $o -Encoding UTF8; notepad $o
+
+================ CMD #167 (files: r\crates\litewall-core\src\radial.rs, r\crates\litewall-win\src\radial.rs, r\crates\litewall-ui\src\app.rs, r\crates\litewall-ui\src\layout.rs, r\crates\litewall-win\src\widget_providers.rs) ================
+$r="C:\dev\wallpaper-engine-1"; $o="$r\code_inspect.txt"; & { "=== RADIAL ACTIONS (core) ==="; Select-String -Path "$r\crates\litewall-core\src\radial.rs" -Pattern "drive_d|action:" -Context 2,4; "=== RADIAL EXEC (win) ==="; Select-String -Path "$r\crates\litewall-win\src\radial.rs" -Pattern "drive_d|action:|ShellExecute|shell_open" -Context 3,8; "=== APP HEADER & TIMERS (ui) ==="; Select-String -Path "$r\crates\litewall-ui\src\app.rs" -Pattern "SUPPORT_BUTTON|SOCIAL_BUTTON_BASE|WM_TIMER|hover" -Context 2,5 | Select-Object -First 35; "=== LAYOUT HEADER & SOCIAL (ui) ==="; Select-String -Path "$r\crates\litewall-ui\src\layout.rs" -Pattern "SUPPORT_BUTTON|SOCIAL_BUTTON_BASE|WHEEL_BUTTON" -Context 3,8; "=== WIDGET SEARCH PROVIDER (win) ==="; Select-String -Path "$r\crates\litewall-win\src\widget_providers.rs" -Pattern "search|AppsFolder|Start Menu|\.lnk" -Context 2,5 | Select-Object -First 25 } | Out-File $o -Encoding UTF8; notepad $o
+
+================ CMD #168 (files: \dev\wallpaper-engine-1\build1.ps1) ================
+notepad C:\dev\wallpaper-engine-1\build1.ps1
+
+================ CMD #169 (files: \dev\wallpaper-engine-1\build1.ps1) ================
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\build1.ps1
+
+================ CMD #170 (files: \dev\wallpaper-engine-1\fix_build1.ps1) ================
+notepad C:\dev\wallpaper-engine-1\fix_build1.ps1
+
+================ CMD #208 (files: \dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs) ================
+$a = "C:\dev\wallpaper-engine-1\crates\litewall-ui\src\app.rs"; $t = [IO.File]::ReadAllText($a).Replace("if id == SUPPORT_BUTTON {`r`n            return;", "if id == SUPPORT_BUTTON {`r`n            let _ = id;").Replace("if id == SUPPORT_BUTTON {`n            return;", "if id == SUPPORT_BUTTON {`n            let _ = id;"); [IO.File]::WriteAllText($a, $t, $u)
+
+================ CMD #209 (files: \dev\wallpaper-engine-1\crates\litewall-win\src\shell_icons.rs) ================
+$s = "C:\dev\wallpaper-engine-1\crates\litewall-win\src\shell_icons.rs"; $t = [IO.File]::ReadAllText($s).Replace("LiteWallpaper.exe", "WallpaperEngine1.exe").Replace("LiteWallpaper", "WallpaperEngine1").Replace("Lite Wallpaper", "Wallpaper Engine 1.0"); [IO.File]::WriteAllText($s, $t, $u)
+
+================ CMD #212 (files: \dev\wallpaper-engine-1\prep_build2.ps1) ================
+notepad C:\dev\wallpaper-engine-1\prep_build2.ps1
+
+================ CMD #213 (files: \dev\wallpaper-engine-1\prep_build2.ps1) ================
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\prep_build2.ps1
+
+================ CMD #214 (files: \dev\wallpaper-engine-1\build2.ps1) ================
+notepad C:\dev\wallpaper-engine-1\build2.ps1
+
+================ CMD #215 (files: \dev\wallpaper-engine-1\build2.ps1) ================
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\build2.ps1
+
+================ CMD #218 (files: \dev\wallpaper-engine-1\crates\litewall-win\src\desktop_icons.rs) ================
+$d = "C:\dev\wallpaper-engine-1\crates\litewall-win\src\desktop_icons.rs"; [IO.File]::WriteAllText($d, [IO.File]::ReadAllText($d).Replace('SendMessageW(dv, WM_COMMAND, WPARAM(TOGGLE_DESKTOP_ICONS_CMD), LPARAM(0))', 'SendMessageW(dv, WM_COMMAND, Some(WPARAM(TOGGLE_DESKTOP_ICONS_CMD)), Some(LPARAM(0)))'), $u)
+
+================ CMD #221 (files: \dev\wallpaper-engine-1\fix_build2.ps1) ================
+notepad C:\dev\wallpaper-engine-1\fix_build2.ps1
+
+================ CMD #222 (files: \dev\wallpaper-engine-1\fix_build2.ps1) ================
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\fix_build2.ps1
+
+================ CMD #223 (files: r\crates\litewall-win\Cargo.toml, r\crates\litewall-win\src\taskbar_hud.rs, r\crates\litewall-win\src\shell_icons.rs) ================
+$r="C:\dev\wallpaper-engine-1"; $o="$r\build3_scan.txt"; & { "=== WIN CARGO.TOML ==="; Get-Content "$r\crates\litewall-win\Cargo.toml"; "=== TAP FILES ==="; Get-ChildItem "$r\crates\litewall-taskbar-tap\src" | Select-Object -ExpandProperty Name; "=== TAP START MENU ==="; Get-ChildItem "$r\crates\litewall-taskbar-tap\src" -Filter "*.rs" | Select-String -Pattern "MainSurface|Companion|Category|AllList|CornerRadius|StartMenu|width|clip" | Select-Object -First 45; "=== HUD POSITION ==="; Select-String -Path "$r\crates\litewall-win\src\taskbar_hud.rs" -Pattern "avoid_widgets|left|width|start|tray|rect|compact" -Context 1,3 | Select-Object -First 35; "=== SHELL_ICONS EXTRACT ==="; Select-String -Path "$r\crates\litewall-win\src\shell_icons.rs" -Pattern "pub fn extract_shell_icon|SHGetFileInfo|IShellItem|CreateBitmap" -Context 1,12 | Select-Object -First 20 } | Out-File $o -Encoding UTF8; notepad $o
+
+================ CMD #224 (files: \dev\wallpaper-engine-1\build3.ps1) ================
+notepad C:\dev\wallpaper-engine-1\build3.ps1
+
+================ CMD #225 (files: \dev\wallpaper-engine-1\build3.ps1) ================
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\build3.ps1
+
+================ CMD #228 (files: \dev\wallpaper-engine-1\crates\litewall-win\src\mac_dock.rs) ================
+$m = "C:\dev\wallpaper-engine-1\crates\litewall-win\src\mac_dock.rs"; $t = [IO.File]::ReadAllText($m).Replace("use windows::core::{PCWSTR, PWSTR};", "use windows::core::{BOOL, PCWSTR, PWSTR};").Replace("BOOL, CloseHandle,", "CloseHandle,"); [IO.File]::WriteAllText($m, $t, $u)
+
+================ CMD #239 (files: \dev\wallpaper-engine-1\build4.ps1) ================
+notepad C:\dev\wallpaper-engine-1\build4.ps1
+
+================ CMD #240 (files: \dev\wallpaper-engine-1\build4a.ps1) ================
+notepad C:\dev\wallpaper-engine-1\build4a.ps1
+
+================ CMD #241 (files: \dev\wallpaper-engine-1\build4a.ps1) ================
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\build4a.ps1
+
+================ CMD #242 (files: \dev\wallpaper-engine-1\build5.ps1) ================
+notepad C:\dev\wallpaper-engine-1\build5.ps1
+
+================ CMD #243 (files: \dev\wallpaper-engine-1\build5.ps1) ================
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\build5.ps1
+
+================ CMD #246 (files: \dev\wallpaper-engine-1\crates\litewall-win\src\mac_dock.rs) ================
+$m = "C:\dev\wallpaper-engine-1\crates\litewall-win\src\mac_dock.rs"; [IO.File]::WriteAllText($m, [IO.File]::ReadAllText($m).Replace("target.DrawText(&wide, fmt, &rect,", "target.DrawText(&wide, &*fmt, &rect,"), $u)
+
+================ CMD #247 (files: \dev\wallpaper-engine-1\crates\litewall-win\src\search_hub.rs) ================
+$s = "C:\dev\wallpaper-engine-1\crates\litewall-win\src\search_hub.rs"; [IO.File]::WriteAllText($s, [IO.File]::ReadAllText($s).Replace("dwrite.CreateTextLayout(&wide, fmt, w, h)", "dwrite.CreateTextLayout(&wide, &*fmt, w, h)").Replace("                fmt,", "                &*fmt,"), $u)
+
+================ CMD #250 (files: \dev\wallpaper-engine-1\repair_step1.ps1) ================
+notepad C:\dev\wallpaper-engine-1\repair_step1.ps1
+
+================ CMD #251 (files: \dev\wallpaper-engine-1\repair_step1.ps1) ================
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\repair_step1.ps1
+
+================ CMD #252 (files: \dev\wallpaper-engine-1\repair_step2a.ps1) ================
+notepad C:\dev\wallpaper-engine-1\repair_step2a.ps1
+
+================ CMD #253 (files: \dev\wallpaper-engine-1\repair_step2a.ps1) ================
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\repair_step2a.ps1
+
+================ CMD #256 (files: \dev\wallpaper-engine-1\crates\litewall-win\src\smart_hud.rs) ================
+$f = "C:\dev\wallpaper-engine-1\crates\litewall-win\src\smart_hud.rs"; $t = [IO.File]::ReadAllText($f).Replace('j.f64_field("refresh_ms")', 'j.num_field("refresh_ms")').Replace('self.reveal.value.clamp(0.0, 1.0)', 'self.reveal.clamp(0.0, 1.0)'); [IO.File]::WriteAllText($f, $t, $u)
+
+================ CMD #259 (files: \dev\wallpaper-engine-1\fix_fullscreen_blend.ps1) ================
+notepad C:\dev\wallpaper-engine-1\fix_fullscreen_blend.ps1
+
+================ CMD #260 (files: \dev\wallpaper-engine-1\fix_fullscreen_blend.ps1) ================
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\fix_fullscreen_blend.ps1
+
+================ CMD #261 (files: \dev\wallpaper-engine-1\fix_search_now.ps1) ================
+notepad C:\dev\wallpaper-engine-1\fix_search_now.ps1
+
+================ CMD #262 (files: \dev\wallpaper-engine-1\fix_search_now.ps1) ================
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\fix_search_now.ps1
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\fix_search_now.ps1
+
+================ CMD #263 (files: \dev\wallpaper-engine-1\fix_search_replace.ps1) ================
+notepad C:\dev\wallpaper-engine-1\fix_search_replace.ps1
+
+================ CMD #264 (files: \dev\wallpaper-engine-1\fix_search_replace.ps1) ================
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\fix_search_replace.ps1
+
+================ CMD #265 (files: r\crates\litewall-ui\src\render.rs, r\crates\litewall-taskbar-tap\src\start_menu.rs, r\crates\litewall-win\src\start_menu.rs, r\crates\litewall-win\src\icon.rs) ================
+$r="C:\dev\wallpaper-engine-1"; $o="$r\step2b_scan.txt"; & { "=== RENDER.RS TOP 130 ==="; Get-Content "$r\crates\litewall-ui\src\render.rs" -TotalCount 130; "=== RENDER.RS FOOTER & EMPTY ==="; Select-String -Path "$r\crates\litewall-ui\src\render.rs" -Pattern "Empty library|Static fallback|blocker_text|UI_THEME|active_accent|draw_footer|draw_empty|draw_card" -Context 2,6 | Select-Object -First 30; "=== START_MENU TAP APPLY & DIMS ==="; Select-String -Path "$r\crates\litewall-taskbar-tap\src\start_menu.rs" -Pattern "compute_safe_start_dims|AllAppsSection|RecommendedSection|prismatic_rim_brush|liquid_glass_brush|fe_width|fe_height" -Context 2,6 | Select-Object -First 35; "=== WIN START_MENU.RS ==="; Select-String -Path "$r\crates\litewall-win\src\start_menu.rs" -Pattern "win11_xaml_tap|enabled|style|build|26" -Context 1,4 | Select-Object -First 25; "=== WIN ICON.RS ==="; Get-Content "$r\crates\litewall-win\src\icon.rs" -TotalCount 80 } | Out-File $o -Encoding UTF8; notepad $o
+
+================ CMD #266 (files: \dev\wallpaper-engine-1\step2b.ps1) ================
+notepad C:\dev\wallpaper-engine-1\step2b.ps1
+
+================ CMD #267 (files: \dev\wallpaper-engine-1\step2b.ps1) ================
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\step2b.ps1
+
+================ CMD #268 (files: \dev\wallpaper-engine-1\fix_theme_taskbar.ps1) ================
+notepad C:\dev\wallpaper-engine-1\fix_theme_taskbar.ps1
+
+================ CMD #269 (files: \dev\wallpaper-engine-1\fix_theme_taskbar.ps1) ================
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\fix_theme_taskbar.ps1
+
+================ CMD #270 (files: \dev\wallpaper-engine-1\theme_and_layouts.ps1) ================
+notepad C:\dev\wallpaper-engine-1\theme_and_layouts.ps1
+
+================ CMD #271 (files: \dev\wallpaper-engine-1\theme_and_layouts.ps1) ================
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\theme_and_layouts.ps1
+
+================ CMD #272 (files: \dev\wallpaper-engine-1\refine_prism_overglow.ps1) ================
+notepad C:\dev\wallpaper-engine-1\refine_prism_overglow.ps1
+
+================ CMD #273 (files: \dev\wallpaper-engine-1\refine_prism_overglow.ps1) ================
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\refine_prism_overglow.ps1
+
+================ CMD #274 (files: \dev\wallpaper-engine-1\finish_build.ps1) ================
+notepad C:\dev\wallpaper-engine-1\finish_build.ps1
+
+================ CMD #275 (files: \dev\wallpaper-engine-1\finish_build.ps1) ================
+powershell -ExecutionPolicy Bypass -File C:\dev\wallpaper-engine-1\finish_build.ps1
+
+================ CMD #450 (files: crates\litewall-ui\src\app.rs, crates\litewall-win\src\widgets.rs, crates\litewall-taskbar-tap\src\start_menu.rs) ================
+& {
+    "=== BUILD OK: $buildOk ==="
+    if (-not $buildOk) { $buildOut }
+    "`n=== 1. APP.RS LINES 8240-8535 (WALLPAPER ANALYZE/APPLY HANG) ==="
+    Get-Content (Join-Path $repo "crates\litewall-ui\src\app.rs") | Select-Object -Skip 8239 -First 295
+    "`n=== 2. WIDGETS.RS LINES 340-620 (BUILD 26300 Z-ORDER / SHOW) ==="
+    Get-Content (Join-Path $repo "crates\litewall-win\src\widgets.rs") | Select-Object -Skip 339 -First 280
+    "`n=== 3. DESKTOP TOPOLOGY / RAISED PROGMAN ==="
+    Select-String -Path "$repo\crates\*\src\*.rs" -Pattern "MappingDisplay|raised Progman|qualified|backend.*unsupported|WorkerW" -Context 1,5 | Select-Object -First 25 | Out-String
+    "`n=== 4. START_MENU.RS LINES 1710-2035 ==="
+    Get-Content (Join-Path $repo "crates\litewall-taskbar-tap\src\start_menu.rs") | Select-Object -Skip 1709 -First 325
+} | Out-File $tracePath -Encoding UTF8
+
+================ CMD #477 (files: crates\litewall-win\src\widgets.rs, crates\litewall-win\src\desktop.rs, crates\litewall-ui\src\app.rs) ================
+& {
+    "=== 1. WIDGETS.RS: desktop_insert_after & SetWindowPos ==="
+    Select-String -Path (Join-Path $repo "crates\litewall-win\src\widgets.rs") -Pattern "fn desktop_insert_after|fn create_widget_window|fn apply_window_ex_style|SetWindowPos\(" -Context 2,45 | Out-String
+    "=== 2. DESKTOP.RS (TOPOLOGY / RAISED PROGMAN) ==="
+    Get-Content (Join-Path $repo "crates\litewall-win\src\desktop.rs") -TotalCount 260
+    "=== 3. APP.RS: fn run_job (apply / preview) ==="
+    Select-String -Path (Join-Path $repo "crates\litewall-ui\src\app.rs") -Pattern "fn run_job\(" -Context 1,95 | Out-String
+} | Out-File $out -Encoding UTF8
+
+================ CMD #497 (files: r\crates\litewall-ui\src\app.rs, app.rs, r\crates\litewall-runtime\src\controller.rs, r\crates\litewall-win\src\widgets.rs) ================
+& {
+    "=== 1. APP.RS: BUSY/QUEUE & WIDGETS CLICK/SAVE ==="
+    Get-Content "$r\crates\litewall-ui\src\app.rs" | Select-Object -Skip 8195 -First 65
+    "`n--- app.rs widgets-config trigger & debounce ---"
+    Select-String -Path "$r\crates\litewall-ui\src\app.rs" -Pattern 'widgets-config|wgt_add|save_widgets|debounce|TIMER|WM_TIMER' -Context 2,6 | Select-Object -First 30 | Out-String
+    "`n--- app.rs run_job config branches ---"
+    Select-String -Path "$r\crates\litewall-ui\src\app.rs" -Pattern '"widgets-config"|"taskbar-config"|"start-menu-config"|"taskbar-hud-config"' -Context 1,20 | Out-String
+    "`n=== 2. CONTROLLER.RS: IPC COMMANDS & MAIN LOOP ==="
+    Select-String -Path "$r\crates\litewall-runtime\src\controller.rs" -Pattern 'widgets\.sync|widgets_dirty|SetWidgets|widgets-config|next_deadline|MsgWaitForMultipleObjects|WaitForMultipleObjects' -Context 2,12 | Select-Object -First 25 | Out-String
+    "`n=== 3. WIDGETS.RS: REDRAW GATE & DEADLINE (LINES 620-780 & 805-875) ==="
+    Get-Content "$r\crates\litewall-win\src\widgets.rs" | Select-Object -Skip 619 -First 160
+    "`n--- next_deadline rest ---"
+    Get-Content "$r\crates\litewall-win\src\widgets.rs" | Select-Object -Skip 804 -First 75
+} | Out-File $out -Encoding UTF8
+
+================ CMD #542 (files: repo\crates\litewall-win\src\widgets.rs, repo\crates\litewall-ui\src\app.rs, repo\crates\litewall-runtime\src\controller.rs) ================
+& {
+    "=== 1. PROCESSES & DEPLOYED TIMESTAMPS ==="
+    Get-Process WallpaperEngine1* -ErrorAction SilentlyContinue | ForEach-Object { "PID=$($_.Id) $($_.ProcessName) | $($_.Path)" }
+    foreach ($p in @("$dist\WallpaperEngine1.exe","$dist\WallpaperEngine1.Runtime.exe","$repo\target\release\WallpaperEngine1.exe","$repo\target\release\WallpaperEngine1Runtime.exe")) {
+        if (Test-Path $p) { $f = Get-Item $p; "$($f.LastWriteTime) | $($f.Length) | $p" } else { "MISSING | $p" }
+    }
+    "`n=== 2. LIVE Z-ORDER (Z=0 is TOPMOST) ==="
+    [WinScan]::Dump($rtPid)
+    "`n=== 3. LAST-STATUS WIDGETS & WIDGETS.JSON ==="
+    if (Test-Path "$data\last-status.json") {
+        $j = Get-Content "$data\last-status.json" -Raw | ConvertFrom-Json
+        "state=$($j.state) | widgets=$($j.widgets | ConvertTo-Json -Compress) | error=$($j.error)"
+    }
+    if (Test-Path "$data\widgets.json") { Get-Content "$data\widgets.json" -Raw } else { "MISSING widgets.json" }
+    "`n=== 4. WIDGETS.RS LINES 60-115 (BASE_EX_STYLE / CLASS) ==="
+    Get-Content "$repo\crates\litewall-win\src\widgets.rs" | Select-Object -Skip 59 -First 55
+    "`n=== 5. APP.RS LINES 7265-7315 (ADD / STARTER) & FAST_CONFIG_PUSH ==="
+    Get-Content "$repo\crates\litewall-ui\src\app.rs" | Select-Object -Skip 7264 -First 55
+    Select-String -Path "$repo\crates\litewall-ui\src\app.rs" -Pattern "FAST_CONFIG_BYPASS|fn fast_config_push" | Out-String
+    "`n=== 6. CONTROLLER.RS LINES 3850-3872 ==="
+    Get-Content "$repo\crates\litewall-runtime\src\controller.rs" | Select-Object -Skip 3849 -First 25
+} | Out-File $out -Encoding UTF8
+
+================ CMD #619 (files: r\crates\litewall-win\src\widgets.rs, r\crates\litewall-runtime\src\controller.rs) ================
+& {
+    "=== 1. LIVE STATE WHILE MINIMIZED ==="
+    [WinMinScan]::Dump()
+    if (Test-Path "$d\last-status.json") {
+        $j = Get-Content "$d\last-status.json" -Raw | ConvertFrom-Json
+        "status: fg=$($j.foreground_app) | widgets=$($j.widgets | ConvertTo-Json -Compress)"
+    }
+    if (Test-Path "$d\fast-ipc.log") { "fast-ipc.log: $(Get-Content "$d\fast-ipc.log" -Raw)" }
+    "`n=== 2. WIDGETS.RS SYNC TOP (LINES 315-380) ==="
+    Get-Content "$r\crates\litewall-win\src\widgets.rs" | Select-Object -Skip 314 -First 65
+    "`n=== 3. WIDGET_WNDPROC ==="
+    Select-String -Path "$r\crates\litewall-win\src\widgets.rs" -Pattern 'fn widget_wndproc' -Context 1,85 | Out-String
+    "`n=== 4. MONITOR_HAS_FULLSCREEN ==="
+    Select-String -Path "$r\crates\*\src\*.rs" -Pattern 'fn monitor_has_fullscreen' -Context 1,75 | Out-String
+    "`n=== 5. CONTROLLER.RS FOREGROUND / MINIMIZE HOOKS ==="
+    Select-String -Path "$r\crates\litewall-runtime\src\controller.rs" -Pattern 'fn foreground_is_desktop|EVENT_SYSTEM_FOREGROUND|EVENT_SYSTEM_MINIMIZE|QueuedMsg::Foreground|QueuedMsg::Visibility' -Context 1,25 | Out-String
+} | Out-File $out -Encoding UTF8
+
+================ CMD #628 (files: r\crates\litewall-win\src\widgets.rs, r\crates\litewall-runtime\src\controller.rs) ================
+& {
+    "=== 1. LIVE STATE WHILE MINIMIZED ==="
+    [WinMinScan]::Dump()
+    if (Test-Path "$d\last-status.json") {
+        $j = Get-Content "$d\last-status.json" -Raw | ConvertFrom-Json
+        "status: fg=$($j.foreground_app) | widgets=$($j.widgets | ConvertTo-Json -Compress)"
+    }
+    if (Test-Path "$d\fast-ipc.log") { "fast-ipc.log: $(Get-Content "$d\fast-ipc.log" -Raw)" }
+    "`n=== 2. WIDGETS.RS SYNC TOP (LINES 315-380) ==="
+    Get-Content "$r\crates\litewall-win\src\widgets.rs" | Select-Object -Skip 314 -First 65
+    "`n=== 3. WIDGET_WNDPROC ==="
+    Select-String -Path "$r\crates\litewall-win\src\widgets.rs" -Pattern 'fn widget_wndproc' -Context 1,85 | Out-String
+    "`n=== 4. MONITOR_HAS_FULLSCREEN ==="
+    Select-String -Path "$r\crates\*\src\*.rs" -Pattern 'fn monitor_has_fullscreen' -Context 1,75 | Out-String
+    "`n=== 5. CONTROLLER.RS FOREGROUND / MINIMIZE HOOKS ==="
+    Select-String -Path "$r\crates\litewall-runtime\src\controller.rs" -Pattern 'fn foreground_is_desktop|EVENT_SYSTEM_FOREGROUND|EVENT_SYSTEM_MINIMIZE|QueuedMsg::Foreground|QueuedMsg::Visibility' -Context 1,25 | Out-String
+} | Out-File $out -Encoding UTF8
+
+================ CMD #817 (files: r\crates\litewall-ui\src\app.rs, r\crates\litewall-runtime\src\controller.rs) ================
+& {
+    "=== 1. RUNTIME STATUS & LOGS ==="
+    Get-Process WallpaperEngine1* -ErrorAction SilentlyContinue | ForEach-Object { "PID=$($_.Id) $($_.ProcessName) CPU=$($_.CPU)" }
+    if (Test-Path "$d\last-status.json") { Get-Content "$d\last-status.json" -Raw }
+    Get-ChildItem $d -Filter "*.log" -ErrorAction SilentlyContinue | ForEach-Object {
+        "`n--- $($_.Name) ($($_.LastWriteTime)) ---"
+        Get-Content $_.FullName -Tail 40
+    }
+
+    "`n=== 2. APP.RS: run_job 'apply' BRANCH ==="
+    $appLines = Get-Content "$r\crates\litewall-ui\src\app.rs"
+    $m = Select-String -Path "$r\crates\litewall-ui\src\app.rs" -Pattern '^\s*"apply"' | Select-Object -Last 1
+    if ($m) {
+        $start = [Math]::Max(0, $m.LineNumber - 3)
+        $appLines[$start..([Math]::Min($appLines.Length - 1, $start + 150))]
+    }
+
+    "`n=== 3. CONTROLLER.RS: IPC 'apply' & start_domain ==="
+    $cLines = Get-Content "$r\crates\litewall-runtime\src\controller.rs"
+    $cm = Select-String -Path "$r\crates\litewall-runtime\src\controller.rs" -Pattern '^\s*"apply"\s*=>' | Select-Object -First 1
+    if ($cm) {
+        $s = [Math]::Max(0, $cm.LineNumber - 3)
+        $cLines[$s..([Math]::Min($cLines.Length - 1, $s + 95))]
+    }
+    "`n--- fn start_domain ---"
+    $sd = Select-String -Path "$r\crates\litewall-runtime\src\controller.rs" -Pattern 'fn start_domain\(' | Select-Object -First 1
+    if ($sd) {
+        $s = [Math]::Max(0, $sd.LineNumber - 2)
+        $cLines[$s..([Math]::Min($cLines.Length - 1, $s + 120))]
+    }
+} | Out-File $out -Encoding UTF8
+
+================ CMD #821 (files: r\crates\litewall-ui\src\app.rs, r\crates\litewall-runtime\src\controller.rs, r\crates\litewall-win\src\desktop.rs) ================
+& {
+    "=== 1. APP.RS: ELSE BRANCH OF APPLY (set-video IPC send) ==="
+    $app = Get-Content "$r\crates\litewall-ui\src\app.rs"
+    $m = Select-String -Path "$r\crates\litewall-ui\src\app.rs" -Pattern 'video-starting' | Select-Object -First 1
+    if ($m) {
+        $s = [Math]::Max(0, $m.LineNumber - 3)
+        $app[$s..([Math]::Min($app.Length - 1, $s + 115))]
+    }
+
+    "`n=== 2. CONTROLLER.RS: set-video HANDLER ==="
+    $c = Get-Content "$r\crates\litewall-runtime\src\controller.rs"
+    $cm = Select-String -Path "$r\crates\litewall-runtime\src\controller.rs" -Pattern '"set-video"' | Select-Object -First 1
+    if ($cm) {
+        $s = [Math]::Max(0, $cm.LineNumber - 3)
+        $c[$s..([Math]::Min($c.Length - 1, $s + 120))]
+    }
+
+    "`n=== 3. CONTROLLER.RS: REST OF start_domain_with_options ==="
+    $sd = Select-String -Path "$r\crates\litewall-runtime\src\controller.rs" -Pattern 'Ok\(\(\)\) => target\.poster_verified = true' | Select-Object -First 1
+    if ($sd) {
+        $s = [Math]::Max(0, $sd.LineNumber - 2)
+        $c[$s..([Math]::Min($c.Length - 1, $s + 130))]
+    }
+
+    "`n=== 4. DESKTOP.RS: fn inspect_topology ==="
+    $d = Get-Content "$r\crates\litewall-win\src\desktop.rs"
+    $dm = Select-String -Path "$r\crates\litewall-win\src\desktop.rs" -Pattern 'pub fn inspect_topology\(' | Select-Object -First 1
+    if ($dm) {
+        $s = [Math]::Max(0, $dm.LineNumber - 2)
+        $d[$s..([Math]::Min($d.Length - 1, $s + 120))]
+    }
+} | Out-File $out -Encoding UTF8
+
+================ CMD #826 (files: r\crates\litewall-runtime\src\controller.rs, r\crates\litewall-win\src\ipc.rs, r\crates\litewall-win\src\desktop.rs) ================
+& {
+    "=== 1. LIVE 1-SECOND CPU DELTA & TIMESTAMPS ==="
+    $p1 = Get-Process WallpaperEngine1* -ErrorAction SilentlyContinue | Select-Object Id, ProcessName, CPU, StartTime
+    Start-Sleep -Seconds 1
+    $p2 = Get-Process WallpaperEngine1* -ErrorAction SilentlyContinue | Select-Object Id, ProcessName, CPU
+    foreach ($a in $p1) {
+        $b = $p2 | Where-Object { $_.Id -eq $a.Id } | Select-Object -First 1
+        $delta = if ($b) { [Math]::Round($b.CPU - $a.CPU, 3) } else { 0 }
+        "PID=$($a.Id) $($a.ProcessName) | started=$($a.StartTime) | CPU=$($b.CPU)s | 1s_delta=${delta}s"
+    }
+    if (Test-Path "$d\last-status.json") {
+        $f = Get-Item "$d\last-status.json"
+        "last-status.json LastWriteTime=$($f.LastWriteTime)"
+    }
+
+    "`n=== 2. CONTROLLER.RS: ALL 'set-video' MATCH ARMS ==="
+    $c = Get-Content "$r\crates\litewall-runtime\src\controller.rs"
+    Select-String -Path "$r\crates\litewall-runtime\src\controller.rs" -Pattern '"set-video"' | ForEach-Object {
+        "`n--- line $($_.LineNumber) ---"
+        $s = [Math]::Max(0, $_.LineNumber - 3)
+        $c[$s..([Math]::Min($c.Length - 1, $s + 90))]
+    }
+
+    "`n=== 3. IPC.RS: send_command & pipe service ==="
+    Get-Content "$r\crates\litewall-win\src\ipc.rs" | Select-Object -First 180
+
+    "`n=== 4. DESKTOP.RS: REST OF inspect_topology & find_worker ==="
+    $dk = Get-Content "$r\crates\litewall-win\src\desktop.rs"
+    $m = Select-String -Path "$r\crates\litewall-win\src\desktop.rs" -Pattern 'if worker\.0\.is_null\(\) && can_prepare' | Select-Object -First 1
+    if ($m) {
+        $s = [Math]::Max(0, $m.LineNumber - 2)
+        $dk[$s..([Math]::Min($dk.Length - 1, $s + 120))]
+    }
+} | Out-File $out -Encoding UTF8
+
+================ CMD #831 (files: r\crates\litewall-runtime\src\controller.rs, r\crates\litewall-win\src\desktop.rs, r\crates\litewall-win\src\ipc.rs) ================
+& {
+    "=== 1. CONFIG.JSON & SPINNING THREADS ==="
+    if (Test-Path "$d\config.json") {
+        $cf = Get-Item "$d\config.json"
+        "config.json LastWriteTime=$($cf.LastWriteTime)"
+        Get-Content "$d\config.json" -Raw
+    } else { "MISSING config.json" }
+
+    foreach ($name in @("WallpaperEngine1.Runtime","WallpaperEngine1")) {
+        $p = Get-Process $name -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($p) {
+            "`n--- Threads for $name (PID=$($p.Id)) ---"
+            $p.Threads | Sort-Object TotalProcessorTime -Descending | Select-Object -First 6 | ForEach-Object {
+                "TID=$($_.Id) State=$($_.ThreadState) Wait=$($_.WaitReason) CPU=$([Math]::Round($_.TotalProcessorTime.TotalSeconds,2))s Start=$($_.StartTime)"
+            }
+        }
+    }
+
+    "`n=== 2. CONTROLLER.RS: ensure_topology_outputs & execute_inner ==="
+    $c = Get-Content "$r\crates\litewall-runtime\src\controller.rs"
+    $m1 = Select-String -Path "$r\crates\litewall-runtime\src\controller.rs" -Pattern 'fn ensure_topology_outputs\(' | Select-Object -First 1
+    if ($m1) { $s = [Math]::Max(0, $m1.LineNumber - 2); $c[$s..([Math]::Min($c.Length - 1, $s + 55))] }
+
+    "`n=== 3. DESKTOP.RS: fn find_worker ==="
+    $dk = Get-Content "$r\crates\litewall-win\src\desktop.rs"
+    $m2 = Select-String -Path "$r\crates\litewall-win\src\desktop.rs" -Pattern 'fn find_worker\(' | Select-Object -First 1
+    if ($m2) { $s = [Math]::Max(0, $m2.LineNumber - 2); $dk[$s..([Math]::Min($dk.Length - 1, $s + 95))] }
+
+    "`n=== 4. IPC.RS: LINES 180-360 ==="
+    Get-Content "$r\crates\litewall-win\src\ipc.rs" | Select-Object -Skip 179 -First 180
+} | Out-File $out -Encoding UTF8
+
+================ CMD #836 (files: r\crates\litewall-ui\src\app.rs) ================
+& {
+    "=== 1. PROCESSES & THREADS ==="
+    foreach ($name in @("WallpaperEngine1","WallpaperEngine1.Runtime")) {
+        $p = Get-Process $name -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($p) {
+            "PID=$($p.Id) $name CPU=$([Math]::Round($p.CPU,2))s Start=$($p.StartTime)"
+            $p.Threads | Sort-Object TotalProcessorTime -Descending | Select-Object -First 6 | ForEach-Object {
+                "  TID=$($_.Id) State=$($_.ThreadState) Wait=$($_.WaitReason) CPU=$([Math]::Round($_.TotalProcessorTime.TotalSeconds,2))s"
+            }
+        }
+    }
+
+    "`n=== 2. LIBRARY.JSON ==="
+    if (Test-Path "$d\library.json") { Get-Content "$d\library.json" -Raw } else { "MISSING library.json" }
+
+    "`n=== 3. APP.RS: 'Refreshing wallpaper preview' & PREVIEW JOB ==="
+    $app = Get-Content "$r\crates\litewall-ui\src\app.rs"
+    Select-String -Path "$r\crates\litewall-ui\src\app.rs" -Pattern 'Refreshing wallpaper preview|"preview"|"inspect"|make_preview' | Select-Object -First 6 | ForEach-Object {
+        "`n--- line $($_.LineNumber) ---"
+        $s = [Math]::Max(0, $_.LineNumber - 4)
+        $app[$s..([Math]::Min($app.Length - 1, $s + 55))]
+    }
+} | Out-File $out -Encoding UTF8
+
+================ CMD #838 (files: controller.rs, crates\litewall-runtime\src\controller.rs, widgets.rs, crates\litewall-win\src\widgets.rs) ================
+& {
+    $repo = "C:\dev\wallpaper-engine-1"
+    $dist = "C:\Apps\WallpaperEngine1"
+    $utf8 = [System.Text.UTF8Encoding]::new($false)
+
+    # 1) controller.rs: stop EVENT_OBJECT_REORDER feedback loop
+    $cPath = Join-Path $repo "crates\litewall-runtime\src\controller.rs"
+    $cSrc = [System.IO.File]::ReadAllText($cPath)
+    $cNew = [regex]::Replace(
+        $cSrc,
+        '(?s)if self\.widgets_settings\.any_active\(\)\s*&&(?:\s*!own_ui_hwnd\s*&&)?\s*matches!\(.*?\)\s*\{\s*self\.widgets_dirty = true;\s*\}',
+@'
+if self.widgets_settings.any_active()
+            && !own_ui_hwnd
+            && matches!(
+                event,
+                litewall_win::event_hooks::EVENT_SYSTEM_FOREGROUND
+                    | litewall_win::event_hooks::EVENT_SYSTEM_MINIMIZESTART
+                    | litewall_win::event_hooks::EVENT_SYSTEM_MINIMIZEEND
+            )
+        {
+            self.widgets_dirty = true;
+        }
+'@
+    )
+    if ($cNew -eq $cSrc) {
+        Write-Host "FAIL: Could not match widgets_dirty hook in controller.rs" -ForegroundColor Red
+        return
+    }
+    [System.IO.File]::WriteAllText($cPath, $cNew, $utf8)
+    Write-Host "[1/3] Fixed controller.rs (removed EVENT_OBJECT_REORDER feedback loop)" -ForegroundColor Cyan
+
+    # 2) widgets.rs: disable redundant 80ms recheck wakeups (150ms ensure_z_order handles it)
+    $wPath = Join-Path $repo "crates\litewall-win\src\widgets.rs"
+    $wSrc = [System.IO.File]::ReadAllText($wPath)
+    $wNew = $wSrc.Replace("arm_widget_z_recheck(240);", "// handled by 150ms ensure_z_order")
+    [System.IO.File]::WriteAllText($wPath, $wNew, $utf8)
+    Write-Host "[2/3] Cleaned widgets.rs wakeup loop" -ForegroundColor Cyan
+
+    # 3) Build, deploy & verify idle CPU
+    Write-Host "[3/3] Building & deploying..." -ForegroundColor Cyan
+    Push-Location $repo
+    cargo build --release --workspace
+    $ok = ($LASTEXITCODE -eq 0)
+    Pop-Location
+
+    if ($ok) {
+        Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime","StartMenuExperienceHost" -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Milliseconds 1000
+        Copy-Item "$repo\target\release\WallpaperEngine1.exe"        "$dist\WallpaperEngine1.exe" -Force
+        Copy-Item "$repo\target\release\WallpaperEngine1Runtime.exe" "$dist\WallpaperEngine1.Runtime.exe" -Force
+        Copy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -Force
+        Start-Process "$dist\WallpaperEngine1.exe"
+        Start-Sleep -Seconds 3
+
+        $rt1 = Get-Process "WallpaperEngine1.Runtime" -ErrorAction SilentlyContinue | Select-Object -First 1
+        Start-Sleep -Seconds 1
+        $rt2 = Get-Process "WallpaperEngine1.Runtime" -ErrorAction SilentlyContinue | Select-Object -First 1
+        $delta = if ($rt1 -and $rt2) { [Math]::Round($rt2.CPU - $rt1.CPU, 3) } else { "n/a" }
+        Write-Host "`nDEPLOYED! Runtime 1s CPU delta: ${delta}s (should be ~0.0s)" -ForegroundColor Green
+    } else {
+        Write-Host "`nBuild failed â€” paste only the red error[E...] lines above." -ForegroundColor Red
+    }
+}
+
+================ CMD #876 (files: r\crates\litewall-ui\src\app.rs, app.rs) ================
+& {
+    "=== 1. LIVE PROCESSES & PIPES ==="
+    Get-CimInstance Win32_Process -Filter "Name LIKE 'WallpaperEngine1%'" | ForEach-Object {
+        "PID=$($_.ProcessId) Name=$($_.Name) Cmd=$($_.CommandLine)"
+    }
+    Get-Process WallpaperEngine1* -ErrorAction SilentlyContinue | ForEach-Object {
+        "PID=$($_.Id) $($_.ProcessName) CPU=$([Math]::Round($_.CPU,2))s Start=$($_.StartTime)"
+    }
+    "Pipes: " + (([System.IO.Directory]::GetFiles("\\.\pipe\") | Where-Object { $_ -match "QuietWall|Wallpaper" }) -join ", ")
+
+    "`n=== 2. LIVE CONFIG & STATUS JSON ==="
+    foreach ($f in @("config.json", "last-status.json", "library.json", "ui-state.json")) {
+        $p = Join-Path $d $f
+        "`n--- $f ---"
+        if (Test-Path $p) {
+            $item = Get-Item $p
+            "Updated: $($item.LastWriteTime)"
+            $txt = Get-Content $p -Raw
+            if ($txt.Length -gt 3000) { $txt.Substring(0, 3000) + "... [truncated]" } else { $txt }
+        } else {
+            "MISSING"
+        }
+    }
+
+    "`n=== 3. WORKSPACE CHECK & TESTS ==="
+    Push-Location $r
+    "--- cargo check --workspace --all-targets ---"
+    cargo check --workspace --all-targets 2>&1
+    "`n--- cargo test --workspace ---"
+    cargo test --workspace 2>&1
+    Pop-Location
+
+    "`n=== 4. APP.RS: LIBRARY REMOVE, RESTORE & STATUS ==="
+    $app = Get-Content "$r\crates\litewall-ui\src\app.rs"
+    foreach ($pat in @('library\.entries\.remove|remove_selected|LIBRARY_REMOVE', '"restore"\s*=>|"stop"\s*=>', 'static wallpaper')) {
+        $hits = Select-String -Path "$r\crates\litewall-ui\src\app.rs" -Pattern $pat | Select-Object -First 3
+        foreach ($h in $hits) {
+            "`n--- app.rs:$($h.LineNumber) ($pat) ---"
+            $s = [Math]::Max(0, $h.LineNumber - 4)
+            $app[$s..([Math]::Min($app.Length - 1, $s + 45))]
+        }
+    }
+} | Out-File $out -Encoding UTF8
+
+================ CMD #883 (files: r\crates\litewall-runtime\src\controller.rs, r\crates\litewall-win\src\widgets.rs, widgets.rs, r\crates\litewall-core\src\updates.rs, updates.rs) ================
+& {
+    "=== 1. CONTROLLER.RS: PEEKMESSAGE LOOP (lines 4700-4800) ==="
+    Get-Content "$r\crates\litewall-runtime\src\controller.rs" | Select-Object -Skip 4699 -First 105
+
+    "`n=== 2. CONTROLLER.RS: TIMEOUT & WAIT SETUP (lines 5030-5105) ==="
+    Get-Content "$r\crates\litewall-runtime\src\controller.rs" | Select-Object -Skip 5029 -First 75
+
+    "`n=== 3. WIDGETS.RS: widget_wnd_proc ==="
+    $w = Get-Content "$r\crates\litewall-win\src\widgets.rs"
+    $wm = Select-String -Path "$r\crates\litewall-win\src\widgets.rs" -Pattern 'unsafe extern "system" fn' | Select-Object -First 2
+    foreach ($h in $wm) {
+        "`n--- widgets.rs:$($h.LineNumber) ---"
+        $s = [Math]::Max(0, $h.LineNumber - 2)
+        $w[$s..([Math]::Min($w.Length - 1, $s + 80))]
+    }
+
+    "`n=== 4. UPDATES.RS: parse_release_manifest ==="
+    $u = Get-Content "$r\crates\litewall-core\src\updates.rs"
+    $um = Select-String -Path "$r\crates\litewall-core\src\updates.rs" -Pattern 'fn parse_release_manifest|fn clean_notes|litewall' | Select-Object -First 3
+    foreach ($h in $um) {
+        "`n--- updates.rs:$($h.LineNumber) ---"
+        $s = [Math]::Max(0, $h.LineNumber - 3)
+        $u[$s..([Math]::Min($u.Length - 1, $s + 50))]
+    }
+} | Out-File $out -Encoding UTF8
+
+================ CMD #887 (files: r\crates\litewall-runtime\src\controller.rs, r\crates\litewall-win\src\widgets.rs, widgets.rs, controller.rs, r\crates\litewall-core\src\updates.rs) ================
+& {
+    "=== 1. CONTROLLER.RS: PEEKMESSAGE HEADER (lines 4675-4715) ==="
+    Get-Content "$r\crates\litewall-runtime\src\controller.rs" | Select-Object -Skip 4674 -First 40
+
+    "`n=== 2. CONTROLLER.RS: fn sync_widgets ==="
+    $c = Get-Content "$r\crates\litewall-runtime\src\controller.rs"
+    $m = Select-String -Path "$r\crates\litewall-runtime\src\controller.rs" -Pattern 'fn sync_widgets\(' | Select-Object -First 1
+    if ($m) { $s = [Math]::Max(0, $m.LineNumber - 2); $c[$s..([Math]::Min($c.Length - 1, $s + 65))] }
+
+    "`n=== 3. ALL 'while ' AND 'loop ' IN WIDGETS.RS ==="
+    Select-String -Path "$r\crates\litewall-win\src\widgets.rs" -Pattern '\b(while|loop)\b' | ForEach-Object {
+        "widgets.rs:$($_.LineNumber): $($_.Line.Trim())"
+    }
+
+    "`n=== 4. ALL 'while ' AND 'loop ' IN CONTROLLER.RS ==="
+    Select-String -Path "$r\crates\litewall-runtime\src\controller.rs" -Pattern '\b(while|loop)\b' | ForEach-Object {
+        "controller.rs:$($_.LineNumber): $($_.Line.Trim())"
+    }
+
+    "`n=== 5. UPDATES.RS: fn is_version_only_heading ==="
+    $u = Get-Content "$r\crates\litewall-core\src\updates.rs"
+    $um = Select-String -Path "$r\crates\litewall-core\src\updates.rs" -Pattern 'fn is_version_only_heading' | Select-Object -First 1
+    if ($um) { $s = [Math]::Max(0, $um.LineNumber - 2); $u[$s..([Math]::Min($u.Length - 1, $s + 35))] }
+} | Out-File $out -Encoding UTF8
+
+================ CMD #891 (files: r\crates\litewall-runtime\src\controller.rs, r\crates\litewall-win\src\ipc.rs) ================
+& {
+    "=== 1. CONTROLLER.RS: LINES 5180-5240 (while self) ==="
+    Get-Content "$r\crates\litewall-runtime\src\controller.rs" | Select-Object -Skip 5179 -First 60
+
+    "`n=== 2. IPC.RS: PipeServer::service (lines 360-520) ==="
+    Get-Content "$r\crates\litewall-win\src\ipc.rs" | Select-Object -Skip 359 -First 160
+} | Out-File $out -Encoding UTF8
+
+================ CMD #893 (files: ipc.rs, crates\litewall-win\src\ipc.rs, app.rs, crates\litewall-ui\src\app.rs, updates.rs, crates\litewall-core\src\updates.rs) ================
+& {
+    $repo = "C:\dev\wallpaper-engine-1"
+    $dist = "C:\Apps\WallpaperEngine1"
+    $utf8 = [System.Text.UTF8Encoding]::new($false)
+
+    # 1) ipc.rs: prevent infinite self-signaling spin in PipeServer::connect()
+    $ipcPath = Join-Path $repo "crates\litewall-win\src\ipc.rs"
+    $ipcSrc = [System.IO.File]::ReadAllText($ipcPath)
+    $ipcNew = $ipcSrc.Replace(
+@'
+                    if matches!(
+                        unsafe { ConnectNamedPipe(self.pipe.get(), Some(&mut *self.overlapped)) },
+                        Err(e) if error_win32(&e) == 997
+                    ) {
+                        self.pending = true;
+                    } else {
+                        self.event.set();
+                    }
+'@,
+@'
+                    match unsafe { ConnectNamedPipe(self.pipe.get(), Some(&mut *self.overlapped)) } {
+                        Ok(()) => self.event.set(),
+                        Err(e) if error_win32(&e) == 997 => self.pending = true,
+                        Err(e) if error_win32(&e) == 535 => self.event.set(),
+                        Err(_) => {
+                            self.pending = false;
+                            self.deadline = Some(Instant::now() + Duration::from_millis(250));
+                        }
+                    }
+'@
+    )
+    [System.IO.File]::WriteAllText($ipcPath, $ipcNew, $utf8)
+    Write-Host "[1/4] Patched ipc.rs (pipe spin guard: changed=$($ipcNew -ne $ipcSrc))" -ForegroundColor Cyan
+
+    # 2) app.rs: stop/restore active wallpaper when removed from library
+    $appPath = Join-Path $repo "crates\litewall-ui\src\app.rs"
+    $appSrc = [System.IO.File]::ReadAllText($appPath)
+    $appNew = $appSrc.Replace(
+@'
+                if selected {
+                    self.path.clear();
+                    self.preview = Json::Null;
+                    self.preview_bitmap = None;
+                    self.thumbnail = None;
+                    self.save();
+                }
+'@,
+@'
+                if selected {
+                    self.path.clear();
+                    self.preview = Json::Null;
+                    self.preview_bitmap = None;
+                    self.thumbnail = None;
+                    self.save();
+                    self.job("restore", false);
+                }
+'@
+    )
+    [System.IO.File]::WriteAllText($appPath, $appNew, $utf8)
+    Write-Host "[2/4] Patched app.rs (library delete stops playback: changed=$($appNew -ne $appSrc))" -ForegroundColor Cyan
+
+    # 3) updates.rs: fix is_version_only_heading for "Wallpaper Engine 1.0"
+    $updPath = Join-Path $repo "crates\litewall-core\src\updates.rs"
+    $updSrc = [System.IO.File]::ReadAllText($updPath)
+    $updNew = $updSrc.Replace(
+        '.strip_prefix("lite wallpaper")',
+        '.strip_prefix("wallpaper engine 1.0").or_else(|| lower.strip_prefix("lite wallpaper"))'
+    )
+    [System.IO.File]::WriteAllText($updPath, $updNew, $utf8)
+    Write-Host "[3/4] Patched updates.rs (30/30 test fix: changed=$($updNew -ne $updSrc))" -ForegroundColor Cyan
+
+    # 4) Test, Build, Deploy & Live Verify
+    Write-Host "[4/4] Running tests + release build..." -ForegroundColor Cyan
+    Push-Location $repo
+    cargo test --workspace
+    $testsOk = ($LASTEXITCODE -eq 0)
+    cargo build --release --workspace
+    $buildOk = ($LASTEXITCODE -eq 0)
+    Pop-Location
+
+    if ($testsOk -and $buildOk) {
+        Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime","StartMenuExperienceHost" -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Milliseconds 1000
+        Copy-Item "$repo\target\release\WallpaperEngine1.exe"        "$dist\WallpaperEngine1.exe" -Force
+        Copy-Item "$repo\target\release\WallpaperEngine1Runtime.exe" "$dist\WallpaperEngine1.Runtime.exe" -Force
+        Copy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -Force
+        Start-Process "$dist\WallpaperEngine1.exe"
+        Start-Sleep -Seconds 3
+
+        $rt1 = Get-Process "WallpaperEngine1.Runtime" -ErrorAction SilentlyContinue | Select-Object -First 1
+        Start-Sleep -Seconds 1
+        $rt2 = Get-Process "WallpaperEngine1.Runtime" -ErrorAction SilentlyContinue | Select-Object -First 1
+        $delta = if ($rt1 -and $rt2) { [Math]::Round($rt2.CPU - $rt1.CPU, 3) } else { "idle/not-started" }
+        Write-Host "`nFINAL FORM DEPLOYED! Tests: PASS | Build: PASS | Runtime 1s CPU delta: ${delta}s" -ForegroundColor Green
+    } else {
+        Write-Host "`nFailed (testsOk=$testsOk, buildOk=$buildOk) â€” check output above." -ForegroundColor Red
+    }
+}
+
+================ CMD #894 (files: ipc.rs, crates\litewall-win\src\ipc.rs, app.rs, crates\litewall-ui\src\app.rs) ================
+& {
+    $repo = "C:\dev\wallpaper-engine-1"
+    $dist = "C:\Apps\WallpaperEngine1"
+    $utf8 = [System.Text.UTF8Encoding]::new($false)
+
+    # 1) ipc.rs: line-ending-safe patch for PipeServer::connect() spin guard
+    $ipcPath = Join-Path $repo "crates\litewall-win\src\ipc.rs"
+    $ipcSrc = [System.IO.File]::ReadAllText($ipcPath)
+    $ipcNew = [regex]::Replace(
+        $ipcSrc,
+        'if matches!\(\s*unsafe \{ ConnectNamedPipe\(self\.pipe\.get\(\), Some\(&mut \*self\.overlapped\)\) \},\s*Err\(e\) if error_win32\(&e\) == 997\s*\)\s*\{\s*self\.pending = true;\s*\}\s*else\s*\{\s*self\.event\.set\(\);\s*\}',
+@'
+match unsafe { ConnectNamedPipe(self.pipe.get(), Some(&mut *self.overlapped)) } {
+                        Ok(()) => self.event.set(),
+                        Err(e) if error_win32(&e) == 997 => self.pending = true,
+                        Err(e) if error_win32(&e) == 535 => self.event.set(),
+                        Err(_) => {
+                            self.pending = false;
+                            self.deadline = Some(Instant::now() + Duration::from_millis(250));
+                        }
+                    }
+'@
+    )
+    [System.IO.File]::WriteAllText($ipcPath, $ipcNew, $utf8)
+    Write-Host "[1/3] Patched ipc.rs (changed=$($ipcNew -ne $ipcSrc))" -ForegroundColor Cyan
+
+    # 2) app.rs: line-ending-safe patch so removing selected wallpaper stops playback
+    $appPath = Join-Path $repo "crates\litewall-ui\src\app.rs"
+    $appSrc = [System.IO.File]::ReadAllText($appPath)
+    $appNew = [regex]::Replace(
+        $appSrc,
+        'if selected \{\s*self\.path\.clear\(\);\s*self\.preview = Json::Null;\s*self\.preview_bitmap = None;\s*self\.thumbnail = None;\s*self\.save\(\);\s*\}',
+@'
+if selected {
+                    self.path.clear();
+                    self.preview = Json::Null;
+                    self.preview_bitmap = None;
+                    self.thumbnail = None;
+                    self.save();
+                    self.job("restore", false);
+                }
+'@
+    )
+    [System.IO.File]::WriteAllText($appPath, $appNew, $utf8)
+    Write-Host "[2/3] Patched app.rs (changed=$($appNew -ne $appSrc))" -ForegroundColor Cyan
+
+    # 3) Build release & deploy
+    Write-Host "[3/3] Building & deploying final release..." -ForegroundColor Cyan
+    Push-Location $repo
+    cargo build --release --workspace
+    $buildOk = ($LASTEXITCODE -eq 0)
+    Pop-Location
+
+    if ($buildOk) {
+        Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime","StartMenuExperienceHost" -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Milliseconds 1000
+        Copy-Item "$repo\target\release\WallpaperEngine1.exe"        "$dist\WallpaperEngine1.exe" -Force
+        Copy-Item "$repo\target\release\WallpaperEngine1Runtime.exe" "$dist\WallpaperEngine1.Runtime.exe" -Force
+        Copy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -Force
+        Start-Process "$dist\WallpaperEngine1.exe"
+        Start-Sleep -Seconds 3
+
+        $rt1 = Get-Process "WallpaperEngine1.Runtime" -ErrorAction SilentlyContinue | Select-Object -First 1
+        Start-Sleep -Seconds 1
+        $rt2 = Get-Process "WallpaperEngine1.Runtime" -ErrorAction SilentlyContinue | Select-Object -First 1
+        $delta = if ($rt1 -and $rt2) { [Math]::Round($rt2.CPU - $rt1.CPU, 3) } else { "idle/not-started" }
+        Write-Host "`nDEPLOYED! Runtime 1s CPU delta: ${delta}s" -ForegroundColor Green
+    } else {
+        Write-Host "`nBuild failed â€” check red error lines above." -ForegroundColor Red
+    }
+}
+
+================ CMD #898 (files: r\crates\litewall-win\src\ipc.rs, r\crates\litewall-ui\src\app.rs) ================
+& {
+    "=== PROCESSES ==="
+    Get-CimInstance Win32_Process -Filter "Name LIKE 'WallpaperEngine1%'" | ForEach-Object {
+        "$($_.ProcessId) | $($_.Name) | $($_.CommandLine)"
+    }
+    Get-Process WallpaperEngine1* -ErrorAction SilentlyContinue | ForEach-Object {
+        "$($_.ProcessName) PID=$($_.Id) CPU=$([Math]::Round($_.CPU,2))s"
+    }
+
+    "`n=== CONFIG & STATUS ==="
+    foreach ($f in @("config.json","last-status.json")) {
+        $p = Join-Path $d $f
+        if (Test-Path $p) {
+            $item = Get-Item $p
+            "$f ($($item.LastWriteTime)): " + ((Get-Content $p -Raw).Substring(0, [Math]::Min(450, (Get-Content $p -Raw).Length)))
+        }
+    }
+
+    "`n=== IPC.RS CONNECT() ==="
+    $ipc = Get-Content "$r\crates\litewall-win\src\ipc.rs"
+    $m = Select-String -Path "$r\crates\litewall-win\src\ipc.rs" -Pattern 'fn connect\(' | Select-Object -First 1
+    if ($m) {
+        $s = $m.LineNumber - 1
+        ($s..[Math]::Min($ipc.Count-1, $s+35)) | ForEach-Object { "{0}: {1}" -f ($_+1), $ipc[$_] }
+    }
+
+    "`n=== APP.RS REMOVE_ITEM ==="
+    $app = Get-Content "$r\crates\litewall-ui\src\app.rs"
+    $m2 = Select-String -Path "$r\crates\litewall-ui\src\app.rs" -Pattern 'REMOVE_ITEM' | Select-Object -First 1
+    if ($m2) {
+        $s = [Math]::Max(0, $m2.LineNumber - 2)
+        ($s..[Math]::Min($app.Count-1, $s+22)) | ForEach-Object { "{0}: {1}" -f ($_+1), $app[$_] }
+    }
+} | Out-File $out -Encoding UTF8
+
+================ CMD #900 (files: app.rs, crates\litewall-ui\src\app.rs) ================
+& {
+    $repo = "C:\dev\wallpaper-engine-1"
+    $dist = "C:\Apps\WallpaperEngine1"
+    $data = "$env:LOCALAPPDATA\WallpaperEngine1"
+    $utf8 = [System.Text.UTF8Encoding]::new($false)
+
+    # 1) Patch app.rs REMOVE_ITEM handler directly by finding its line
+    $appPath = Join-Path $repo "crates\litewall-ui\src\app.rs"
+    $lines = [System.IO.File]::ReadAllLines($appPath)
+    $hitIdx = -1
+    for ($i = 0; $i -lt $lines.Length; $i++) {
+        if ($lines[$i] -match 'else if id == REMOVE_ITEM') { $hitIdx = $i; break }
+    }
+    $appChanged = $false
+    if ($hitIdx -ge 0) {
+        $endIdx = [Math]::Min($lines.Length - 1, $hitIdx + 18)
+        for ($j = $hitIdx; $j -le $endIdx; $j++) {
+            if ($lines[$j] -match '^\s*self\.save\(\);\s*$' -and ($lines[$j+1] -notmatch 'job\("restore"')) {
+                $indent = ($lines[$j] -match '^(\s*)') ? $matches[1] : '                    '
+                $before = $lines[0..$j]
+                $after = $lines[($j+1)..($lines.Length-1)]
+                $lines = @($before) + @("$indent`self.job(`"restore`", false);") + @($after)
+                [System.IO.File]::WriteAllLines($appPath, $lines, $utf8)
+                $appChanged = $true
+                break
+            }
+        }
+    }
+    Write-Host "[1/4] app.rs REMOVE_ITEM patched: $appChanged (line $($hitIdx + 1))" -ForegroundColor Cyan
+
+    # 2) Build release workspace
+    Write-Host "[2/4] Building release workspace..." -ForegroundColor Cyan
+    Push-Location $repo
+    cargo build --release --workspace
+    $buildOk = ($LASTEXITCODE -eq 0)
+    Pop-Location
+    if (-not $buildOk) { Write-Host "Build failed." -ForegroundColor Red; return }
+
+    # 3) Stop running processes, clear active video in config.json, deploy binaries
+    Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime" -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 800
+
+    $cfgPath = Join-Path $data "config.json"
+    if (Test-Path $cfgPath) {
+        Copy-Item $cfgPath "$cfgPath.bak" -Force
+        $cfg = Get-Content $cfgPath -Raw | ConvertFrom-Json
+        $cfg.active = $false
+        $cfg.path = ""
+        $cfg.poster = ""
+        $cfg.type = "none"
+        ($cfg | ConvertTo-Json -Depth 10) | Set-Content $cfgPath -Encoding UTF8
+    }
+
+    Copy-Item "$repo\target\release\WallpaperEngine1.exe"        "$dist\WallpaperEngine1.exe" -Force
+    Copy-Item "$repo\target\release\WallpaperEngine1Runtime.exe" "$dist\WallpaperEngine1.Runtime.exe" -Force
+    Copy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -Force
+    Write-Host "[3/4] Deployed binaries & reset config.json (backup at config.json.bak)" -ForegroundColor Cyan
+
+    # 4) Launch & verify idle CPU delta
+    Start-Process "$dist\WallpaperEngine1.exe"
+    Start-Sleep -Seconds 3
+    $rt1 = Get-Process "WallpaperEngine1.Runtime" -ErrorAction SilentlyContinue | Select-Object -First 1
+    Start-Sleep -Seconds 2
+    $rt2 = Get-Process "WallpaperEngine1.Runtime" -ErrorAction SilentlyContinue | Select-Object -First 1
+    $delta = if ($rt1 -and $rt2) { [Math]::Round(($rt2.CPU - $rt1.CPU) / 2, 3) } else { 0 }
+    Write-Host "[4/4] DONE. Runtime CPU/s: ${delta}s" -ForegroundColor Green
+}
+
+================ CMD #901 (files: app.rs, crates\litewall-ui\src\app.rs) ================
+& {
+    $repo = "C:\dev\wallpaper-engine-1"
+    $dist = "C:\Apps\WallpaperEngine1"
+    $data = "$env:LOCALAPPDATA\WallpaperEngine1"
+    $utf8 = [System.Text.UTF8Encoding]::new($false)
+
+    # 1) Patch app.rs REMOVE_ITEM handler directly by finding its line
+    $appPath = Join-Path $repo "crates\litewall-ui\src\app.rs"
+    $lines = [System.IO.File]::ReadAllLines($appPath)
+    $hitIdx = -1
+    for ($i = 0; $i -lt $lines.Length; $i++) {
+        if ($lines[$i] -match 'else if id == REMOVE_ITEM') { $hitIdx = $i; break }
+    }
+    $appChanged = $false
+    if ($hitIdx -ge 0) {
+        $endIdx = [Math]::Min($lines.Length - 1, $hitIdx + 18)
+        for ($j = $hitIdx; $j -le $endIdx; $j++) {
+            if ($lines[$j] -match '^\s*self\.save\(\);\s*$' -and ($lines[$j+1] -notmatch 'job\("restore"')) {
+                if ($lines[$j] -match '^(\s*)') { $indent = $matches[1] } else { $indent = '                    ' }
+                $before = $lines[0..$j]
+                $after = $lines[($j+1)..($lines.Length-1)]
+                $lines = @($before) + @("$indent`self.job(`"restore`", false);") + @($after)
+                [System.IO.File]::WriteAllLines($appPath, $lines, $utf8)
+                $appChanged = $true
+                break
+            }
+        }
+    }
+    Write-Host "[1/4] app.rs REMOVE_ITEM patched: $appChanged (line $($hitIdx + 1))" -ForegroundColor Cyan
+
+    # 2) Build release workspace
+    Write-Host "[2/4] Building release workspace..." -ForegroundColor Cyan
+    Push-Location $repo
+    cargo build --release --workspace
+    $buildOk = ($LASTEXITCODE -eq 0)
+    Pop-Location
+    if (-not $buildOk) { Write-Host "Build failed." -ForegroundColor Red; return }
+
+    # 3) Stop running processes, clear active video in config.json, deploy binaries
+    Stop-Process -Name "WallpaperEngine1","WallpaperEngine1.Runtime" -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 800
+
+    $cfgPath = Join-Path $data "config.json"
+    if (Test-Path $cfgPath) {
+        Copy-Item $cfgPath "$cfgPath.bak" -Force
+        $cfg = Get-Content $cfgPath -Raw | ConvertFrom-Json
+        $cfg.active = $false
+        $cfg.path = ""
+        $cfg.poster = ""
+        $cfg.type = "none"
+        ($cfg | ConvertTo-Json -Depth 10) | Set-Content $cfgPath -Encoding UTF8
+    }
+
+    Copy-Item "$repo\target\release\WallpaperEngine1.exe"        "$dist\WallpaperEngine1.exe" -Force
+    Copy-Item "$repo\target\release\WallpaperEngine1Runtime.exe" "$dist\WallpaperEngine1.Runtime.exe" -Force
+    Copy-Item "$repo\target\release\litewall_taskbar_tap.dll"    "$dist\WallpaperEngine1.TaskbarTap.dll" -Force
+    Write-Host "[3/4] Deployed binaries & reset config.json (backup at config.json.bak)" -ForegroundColor Cyan
+
+    # 4) Launch & verify idle CPU delta
+    Start-Process "$dist\WallpaperEngine1.exe"
+    Start-Sleep -Seconds 3
+    $rt1 = Get-Process "WallpaperEngine1.Runtime" -ErrorAction SilentlyContinue | Select-Object -First 1
+    Start-Sleep -Seconds 2
+    $rt2 = Get-Process "WallpaperEngine1.Runtime" -ErrorAction SilentlyContinue | Select-Object -First 1
+    $delta = if ($rt1 -and $rt2) { [Math]::Round(($rt2.CPU - $rt1.CPU) / 2, 3) } else { 0 }
+    Write-Host "[4/4] DONE. Runtime CPU/s: ${delta}s" -ForegroundColor Green
+}
+
+================ CMD #1004 (files: app.rs, ipc.rs, app\.rs, ipc\.rs) ================
+& {
+    "=== 1. GIT LAST 5 COMMITS ==="
+    git -C $repo log -n 5 --format="%h | %ci | %s" 2>&1
+
+    "`n=== 2. GIT STATUS ==="
+    git -C $repo status -s 2>&1
+
+    "`n=== 3. REPO PS1 SCRIPTS ==="
+    Get-ChildItem $repo -Filter "*.ps1" -ErrorAction SilentlyContinue |
+        Select-Object Name,LastWriteTime | Format-Table -AutoSize
+
+    "`n=== 4. EXISTING WALLPAPERENGINE1 EXE COPIES ==="
+    Get-ChildItem "C:\Apps","C:\dev","$env:USERPROFILE\Desktop","$env:USERPROFILE\Downloads" -Recurse -Depth 3 -Filter "WallpaperEngine1*.exe" -ErrorAction SilentlyContinue |
+        Select-Object FullName,Length,LastWriteTime | Format-Table -AutoSize
+
+    "`n=== 5. EDITOR LOCAL HISTORY (app.rs / ipc.rs) ==="
+    foreach ($ed in @("Code","Cursor","Antigravity")) {
+        $hist = "$env:APPDATA\$ed\User\History"
+        if (Test-Path $hist) {
+            Get-ChildItem $hist -Recurse -Filter "entries.json" -ErrorAction SilentlyContinue |
+                Select-String -Pattern "app\.rs|ipc\.rs" | ForEach-Object { $_.Path }
+        }
+    }
+
+    "`n=== 6. RESTORED CONFIG.JSON ==="
+    if (Test-Path "$data\config.json") { Get-Content "$data\config.json" -Raw }
+} | Out-File $out -Encoding UTF8
+
+================ CMD #1012 (files: \.ps1, \.rs, ipc\.rs, app\.rs) ================
+& {
+    "=== 1. COMPILED BINARIES IN TARGET ==="
+    $bins = foreach ($dir in @("$repo\target\release", "$repo\target\release\deps", "$repo\target\debug", "$repo\target\debug\deps")) {
+        if (Test-Path $dir) {
+            Get-ChildItem $dir -File -ErrorAction SilentlyContinue |
+                Where-Object { ($_.Extension -eq ".exe" -or $_.Extension -eq ".dll") -and $_.Name -match 'Wallpaper|litewall|taskbar_tap' }
+        }
+    }
+    $bins | Sort-Object LastWriteTime -Descending | Select-Object FullName, Length, LastWriteTime | Format-Table -AutoSize | Out-String -Width 300
+
+    "`n=== 2. GIT REFLOG & STASH ==="
+    git -C $repo reflog -n 10 2>&1
+    git -C $repo stash list 2>&1
+
+    "`n=== 3. RECYCLE BIN (Wallpaper / ps1 / rs) ==="
+    $sh = New-Object -ComObject Shell.Application
+    $sh.NameSpace(0x0a).Items() | Where-Object { $_.Name -match 'Wallpaper|litewall|\.ps1|\.rs' } | ForEach-Object {
+        "$($_.Name) | $($_.ModifyDate) | $($_.Path)"
+    }
+
+    "`n=== 4. POWERSHELL HISTORY (Wallpaper commands) ==="
+    $hist = "$env:APPDATA\Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt"
+    if (Test-Path $hist) {
+        $item = Get-Item $hist
+        "History file: $($item.FullName) ($($item.Length) bytes, LastWrite=$($item.LastWriteTime))"
+        Get-Content $hist -Tail 250 | Where-Object { $_ -match 'wallpaper-engine-1|WallpaperEngine1|litewall|crates\\|cargo|taskbar|widgets|ipc\.rs|app\.rs' }
+    } else {
+        "No PSReadLine history file found."
+    }
+} | Out-File $out -Encoding UTF8

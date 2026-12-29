@@ -1,0 +1,550 @@
+﻿=== 1. LIVE STATE WHILE MINIMIZED ===
+FOREGROUND: HWND=0x2603A2 cls=CASCADIA_HOSTING_WINDOW_CLASS
+Z= 40 HWND=0x1A05EE vis=True min=False max=True st=0x15C70000 ex=0x00200100 rect=(-7,-7)-(1543,871) [1550x878] cls=Chrome_WidgetWin_1
+Z= 41 HWND=0x5300A8 vis=True min=False max=False st=0x94000000 ex=0x08080080 rect=(612,225)-(952,341) [340x116] cls=LiteWallDesktopWidget
+Z= 42 HWND=0x1909DE vis=True min=False max=False st=0x94000000 ex=0x08080080 rect=(632,743)-(949,810) [317x67] cls=LiteWallDesktopWidget
+Z= 43 HWND=0x160B7C vis=True min=False max=False st=0x94000000 ex=0x08080080 rect=(1182,750)-(1466,864) [284x114] cls=LiteWallDesktopWidget
+Z= 44 HWND=0x2C0B40 vis=True min=False max=False st=0x94000000 ex=0x08080080 rect=(158,766)-(404,864) [246x98] cls=LiteWallDesktopWidget
+Z= 52 HWND=0x80392 vis=False min=False max=False st=0x04C00000 ex=0x00000100 rect=(0,0)-(133,38) [133x38] cls=WorkerW
+Z= 55 HWND=0x90A0A vis=False min=False max=False st=0x04C00000 ex=0x00000100 rect=(0,0)-(133,38) [133x38] cls=WorkerW
+Z= 98 HWND=0x9058C vis=False min=False max=False st=0x04C00000 ex=0x00000100 rect=(0,0)-(133,38) [133x38] cls=WorkerW
+Z= 99 HWND=0x103B4 vis=True min=False max=False st=0x94000000 ex=0x00200000 rect=(0,0)-(1536,864) [1536x864] cls=Windows.UI.Core.CoreWindow
+Z=108 HWND=0x10358 vis=False min=False max=False st=0x04C00000 ex=0x00000100 rect=(0,0)-(133,38) [133x38] cls=WorkerW
+Z=109 HWND=0x10316 vis=False min=False max=False st=0x04C00000 ex=0x00000100 rect=(0,0)-(133,38) [133x38] cls=WorkerW
+Z=111 HWND=0x102D4 vis=True min=False max=False st=0x94000000 ex=0x08080080 rect=(0,0)-(1535,864) [1535x864] cls=CEF-OSC-WIDGET
+Z=114 HWND=0x1028A vis=False min=False max=False st=0x04C00000 ex=0x00000100 rect=(0,0)-(133,38) [133x38] cls=WorkerW
+Z=126 HWND=0x170ABE vis=False min=False max=False st=0x04C00000 ex=0x00000100 rect=(0,0)-(133,38) [133x38] cls=WorkerW
+Z=127 HWND=0x330B10 vis=False min=False max=False st=0x04C00000 ex=0x00000100 rect=(0,0)-(133,38) [133x38] cls=WorkerW
+Z=139 HWND=0x10194 vis=False min=False max=False st=0x84000000 ex=0x08000080 rect=(0,0)-(0,0) [0x0] cls=WorkerW
+Z=141 HWND=0x10186 vis=False min=False max=False st=0x04C00000 ex=0x00000100 rect=(0,0)-(133,38) [133x38] cls=WorkerW
+Z=142 HWND=0x1017E vis=False min=False max=False st=0x04C00000 ex=0x00000100 rect=(0,0)-(133,38) [133x38] cls=WorkerW
+Z=143 HWND=0x10160 vis=False min=False max=False st=0x04C00000 ex=0x00000100 rect=(0,0)-(133,38) [133x38] cls=WorkerW
+Z=144 HWND=0x1015E vis=False min=False max=False st=0x04C00000 ex=0x00000100 rect=(0,0)-(133,38) [133x38] cls=WorkerW
+Z=170 HWND=0x10166 vis=True min=False max=False st=0x96000000 ex=0x00200080 rect=(0,0)-(1536,864) [1536x864] cls=Progman
+
+status: fg=explorer.exe | widgets={"audio_reactive_active":false,"enabled":true,"media_active":false,"redraw_count":637,"visible_count":4}
+
+=== 2. WIDGETS.RS SYNC TOP (LINES 315-380) ===
+            .set("redraw_count", self.redraw_count as f64)
+            .set("audio_reactive_active", self.spectrum_worker.is_active())
+            .set("media_active", self.media_worker.info().active);
+        obj
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn sync(
+        &mut self,
+        settings: &WidgetsSettings,
+        telemetry: &mut SystemTelemetry,
+        session_blocked: bool,
+        light_theme: bool,
+        wallpaper_fps: f32,
+        wallpaper_state: &str,
+        fg_is_desktop: bool,
+        active_poster: &str,
+        force_redraw: bool,
+    ) {
+        let z_order_refresh = fg_is_desktop != self.last_fg_desktop;
+        self.last_fg_desktop = fg_is_desktop;
+
+        // First drain any user interactions queued by widget window procs
+        self.drain_inputs(settings);
+
+        if !settings.any_active() || session_blocked {
+            self.restore();
+            return;
+        }
+        self.last_enabled = true;
+
+        let active_kinds: HashSet<&str> = settings
+            .widgets
+            .iter()
+            .filter(|w| w.enabled)
+            .map(|w| w.kind.as_str())
+            .collect();
+
+        // Fullscreen gate check on primary monitor
+        let own_pid = unsafe { GetCurrentProcessId() };
+        let mon = unsafe { MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY) };
+        let any_spotlight_active = self.windows.values().any(|w| w.spotlight_active);
+        let is_fs = !any_spotlight_active && monitor_has_fullscreen(HWND::default(), mon, own_pid);
+        if is_fs {
+            for win in self.windows.values_mut() {
+                if win.visible && !win.hwnd.0.is_null() {
+                    unsafe {
+                        let _ = ShowWindow(win.hwnd, SW_HIDE);
+                    }
+                    win.visible = false;
+                }
+            }
+            self.visible_count = 0;
+            self.last_sync_at = Some(Instant::now());
+            return;
+        }
+
+        // Configure lazy background workers strictly for currently enabled widgets
+        let need_weather = active_kinds.contains("nothing_weather") || active_kinds.contains("smart_summary");
+        let weather_city = settings
+            .widgets
+            .iter()
+            .find(|w| w.enabled && (w.kind == "nothing_weather" || w.kind == "smart_summary"))
+            .map(|w| w.param.as_str())
+            .unwrap_or("auto");
+
+=== 3. WIDGET_WNDPROC ===
+
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2336:
+> C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2337:unsafe extern "system" fn widget_wndproc(
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2338:    hwnd: HWND,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2339:    msg: u32,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2340:    w: WPARAM,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2341:    l: LPARAM,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2342:) -> LRESULT {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2343:    if msg == WM_NCCREATE {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2344:        let cs = &*(l.0 as *const 
+windows::Win32::UI::WindowsAndMessaging::CREATESTRUCTW);
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2345:        SetWindowLongPtrW(hwnd, GWLP_USERDATA, 
+cs.lpCreateParams as isize);
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2346:        return DefWindowProcW(hwnd, msg, w, l);
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2347:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2348:    let ptr = GetWindowLongPtrW(hwnd, 
+GWLP_USERDATA) as *const WindowAtomPayload;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2349:    if ptr.is_null() {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2350:        return DefWindowProcW(hwnd, msg, w, l);
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2351:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2352:    let payload = &*ptr;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2353:
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2354:    match msg {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2355:        WM_ERASEBKGND => LRESULT(1),
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2356:        WM_MOUSEACTIVATE => {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2357:            if 
+payload.spotlight_active.load(Ordering::Acquire) {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2358:                DefWindowProcW(hwnd, msg, w, l)
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2359:            } else {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2360:                LRESULT(MA_NOACTIVATE as isize)
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2361:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2362:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2363:        WM_SETCURSOR => {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2364:            let cursor = LoadCursorW(None, 
+IDC_ARROW).unwrap_or_default();
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2365:            
+windows::Win32::UI::WindowsAndMessaging::SetCursor(Some(cursor));
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2366:            LRESULT(1)
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2367:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2368:        WM_MOUSEMOVE => {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2369:            let x_px = (l.0 & 0xFFFF) as i16 as 
+i32;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2370:            let y_px = ((l.0 >> 16) & 0xFFFF) as 
+i16 as i32;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2371:            let is_down = 
+payload.dragging_now.load(Ordering::Acquire);
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2372:            let packed = ((u64::from(x_px as i16 
+as u16)) << 16) | u64::from(y_px as i16 as u16);
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2373:            if !is_down && 
+payload.last_move_packed.swap(packed, Ordering::AcqRel) == packed {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2374:                return LRESULT(0);
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2375:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2376:            if !is_down && 
+!payload.interactive.load(Ordering::Acquire) {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2377:                return LRESULT(0);
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2378:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2379:            let mut tme = TRACKMOUSEEVENT {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2380:                cbSize: 
+std::mem::size_of::<TRACKMOUSEEVENT>() as u32,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2381:                dwFlags: TME_LEAVE,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2382:                hwndTrack: hwnd,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2383:                dwHoverTime: 0,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2384:            };
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2385:            let _ = TrackMouseEvent(&mut tme);
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2386:            push_widget_event(
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2387:                payload,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2388:                WidgetWinInput::MouseMove {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2389:                    uid: payload.uid.clone(),
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2390:                    x_px,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2391:                    y_px,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2392:                },
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2393:            );
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2394:            LRESULT(0)
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2395:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2396:        WM_MOUSELEAVE => {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2397:            
+payload.last_move_packed.store(u64::MAX, Ordering::Release);
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2398:            if 
+!payload.interactive.load(Ordering::Acquire) {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2399:                return LRESULT(0);
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2400:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2401:            push_widget_event(
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2402:                payload,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2403:                WidgetWinInput::MouseLeave {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2404:                    uid: payload.uid.clone(),
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2405:                },
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2406:            );
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2407:            LRESULT(0)
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2408:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2409:        WM_LBUTTONDOWN => {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2410:            if 
+!payload.locked.load(Ordering::Acquire) || payload.interactive.load(Ordering::Acquire)
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2411:            {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2412:                payload.dragging_now.store(true, 
+Ordering::Release);
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2413:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2414:            let x_px = (l.0 & 0xFFFF) as i16 as 
+i32;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2415:            let y_px = ((l.0 >> 16) & 0xFFFF) as 
+i16 as i32;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2416:            push_widget_event(
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2417:                payload,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2418:                WidgetWinInput::LeftDown {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2419:                    uid: payload.uid.clone(),
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2420:                    x_px,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2421:                    y_px,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\widgets.rs:2422:                },
+
+
+
+
+=== 4. MONITOR_HAS_FULLSCREEN ===
+
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:402:
+> C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:403:pub(crate) fn monitor_has_fullscreen(bar_hwnd: 
+HWND, target_mon: HMONITOR, own_pid: u32) -> bool {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:404:    unsafe {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:405:        let fg = GetForegroundWindow();
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:406:        if 
+crate::desktop::exclusive_d3d_fullscreen_active()
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:407:            && (fg.0.is_null() || 
+MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST) == target_mon)
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:408:        {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:409:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:410:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:411:        if !fg.0.is_null() && 
+hwnd_is_fullscreen_on_monitor(fg, target_mon, own_pid) {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:412:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:413:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:414:        let mut cur = GetWindow(bar_hwnd, 
+GW_HWNDPREV).ok();
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:415:        for _ in 0..64 {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:416:            let Some(w) = cur.filter(|h| 
+!h.0.is_null()) else {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:417:                break;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:418:            };
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:419:            if hwnd_is_fullscreen_on_monitor(w, 
+target_mon, own_pid) {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:420:                return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:421:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:422:            cur = GetWindow(w, GW_HWNDPREV).ok();
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:423:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:424:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:425:    false
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:426:}
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:427:
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:428:#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:429:pub enum TapStatus {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:430:    NotNeeded,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:431:    Disabled,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:432:    Pending,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:433:    Attached,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:434:    SlotBusy,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:435:    DllMissing,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:436:    Failed(i32),
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:437:}
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:438:
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:439:impl TapStatus {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:440:    pub fn as_str(&self) -> &'static str {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:441:        match self {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:442:            Self::NotNeeded => "not-needed",
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:443:            Self::Disabled => "disabled",
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:444:            Self::Pending => "pending",
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:445:            Self::Attached => "attached",
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:446:            Self::SlotBusy => "slot-busy",
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:447:            Self::DllMissing => "dll-missing",
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:448:            Self::Failed(_) => "failed",
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:449:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:450:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:451:}
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:452:
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:453:#[derive(Clone, PartialEq, Eq)]
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:454:struct TapConfigParams {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:455:    enabled: bool,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:456:    mode: u32,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:457:    tint_argb: u32,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:458:    blur_amount_x10: u32,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:459:    floating: bool,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:460:    corner_radius: u32,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:461:    hide_border: bool,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:462:    margin_x: u32,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:463:    margin_y: u32,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:464:    paused_for_fullscreen: bool,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:465:}
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:466:
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:467:#[derive(Clone, Debug)]
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:468:struct TapTelemetry {
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:469:    status: TapStatus,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:470:    bg_fill_count: u32,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:471:    brush_mode_used: u32,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:472:    last_hr: i32,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:473:    vtc_calls: u32,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:474:    vtc_frames: u32,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:475:    vtc_bg_names: u32,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:476:    vtc_apply_ok: u32,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:477:    diag_advise_hr: i32,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\taskbar.rs:478:}
+
+
+
+
+=== 5. CONTROLLER.RS FOREGROUND / MINIMIZE HOOKS ===
+
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:873:
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:874:    fn foreground_is_desktop(&self) -> bool {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:875:        let fg = unsafe { 
+GetForegroundWindow() };
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:876:        if fg.0.is_null() || 
+is_desktop_shell_overlay(fg) {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:877:            return true;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:878:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:879:        let mut class = [0u16; 64];
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:880:        let len = unsafe { GetClassNameW(fg, 
+&mut class) };
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:881:        if len <= 0 {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:882:            return false;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:883:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:884:        let cname = 
+strings::to_utf8_lossy(&class[..len as usize]);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:885:        matches!(cname.as_str(), "Progman" | 
+"WorkerW" | "SHELLDLL_DefView")
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:886:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:887:
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:888:    fn active_poster_path(&self) -> String {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:889:        if !self.config.poster.is_empty() {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:890:            return 
+self.config.poster.clone();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:891:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:892:        self.config
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:893:            .assignments
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:894:            .first()
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:895:            .map(|a| a.poster.clone())
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:896:            .unwrap_or_default()
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:897:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:898:
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:899:    fn sync_widgets(&mut self, force_redraw: 
+bool) {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5296:            QueuedMsg::VideoRetired => {}
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5297:            QueuedMsg::Visibility => {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5298:                self.visibility_dirty = 
+true;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5299:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5300:            QueuedMsg::Coverage => {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5301:                self.coverage_msg_posted = 
+false;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5302:                self.service_coverage();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5303:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5304:            QueuedMsg::TrayCallback { 
+lparam } => {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5305:                let l = LPARAM(lparam);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5306:                if 
+litewall_win::tray::is_open_event(l) {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5307:                    let _ = self.open_ui();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5308:                } else if 
+litewall_win::tray::is_menu_event(l) {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5309:                    let muted = self
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5310:                        .media
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5311:                        .as_ref()
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5312:                        .map(|m| 
+m.audio_muted_effective())
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5313:                        
+.unwrap_or(self.config.settings.audio.muted);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5314:                    let update_ver = self
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5315:                        .available_update
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5316:                        .as_ref()
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5317:                        .map(|u| 
+litewall_core::updates::short_version(&u.version));
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5318:                    let action = 
+self.tray.menu_with_options(
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5319:                        
+self.policy.has(PAUSED),
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5320:                        muted,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5321:                        
+!self.rotations.is_empty(),
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5322:                        
+self.hotkeys.active_count() > 0,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5758:    } else if message == VISIBILITY_MESSAGE 
+{
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5759:        Some(QueuedMsg::Visibility)
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5760:    } else if message == COVERAGE_MESSAGE 
+|| message == STARTUP_HOUSEKEEPING_MESSAGE {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5761:        Some(QueuedMsg::Coverage)
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5762:    } else if message == TRAY_CALLBACK {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5763:        Some(QueuedMsg::TrayCallback { 
+lparam: l.0 })
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5764:    } else if message == WM_COMMAND {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5765:        let id = (w.0 as u32) & 0xFFFF;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5766:        if (TrayAction::Open as 
+u32..=TrayAction::ToggleTaskbar as u32).contains(&id) {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5767:            Some(QueuedMsg::TrayCommand { 
+id })
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5768:        } else {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5769:            None
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5770:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5771:    } else if message == WM_HOTKEY_MSG {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5772:        Some(QueuedMsg::Hotkey { id: w.0 as 
+i32 })
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5773:    } else if message == 
+WM_RADIAL_MOUSE_TRIGGER {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5774:        Some(QueuedMsg::RadialMouseTrigger)
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5775:    } else if message == 0x001E {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5776:        // WM_TIMECHANGE: re-evaluate 
+schedule slot immediately on clock/timezone changes.
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5777:        Some(QueuedMsg::ThemeChanged)
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5778:    } else if message == WM_SETTINGCHANGE {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5779:        let is_theme = if l.0 == 0 {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5780:            true
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5781:        } else if (l.0 as usize) > 0x10000 {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5782:            let mut len = 0usize;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5783:            let ptr = l.0 as *const u16;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5784:            unsafe {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5914:                event,
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5915:                
+litewall_win::event_hooks::EVENT_SYSTEM_FOREGROUND
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5916:                    | 
+litewall_win::event_hooks::EVENT_SYSTEM_MOVESIZEEND
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5917:                    | 
+litewall_win::event_hooks::EVENT_SYSTEM_MINIMIZESTART
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5918:                    | 
+litewall_win::event_hooks::EVENT_SYSTEM_MINIMIZEEND
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5919:                    | 
+litewall_win::event_hooks::EVENT_OBJECT_DESTROY
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5920:            ) || (object == 0
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5921:                && (matches!(
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5922:                    event,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5923:                    
+litewall_win::event_hooks::EVENT_OBJECT_LOCATIONCHANGE
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5924:                        | 
+litewall_win::event_hooks::EVENT_OBJECT_SHOW
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5925:                        | 
+litewall_win::event_hooks::EVENT_OBJECT_HIDE
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5926:                        | 
+litewall_win::event_hooks::EVENT_OBJECT_CLOAKED
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5927:                        | 
+litewall_win::event_hooks::EVENT_OBJECT_UNCLOAKED
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5928:                ) || 
+(self.taskbar_settings.maximized_style != "same"
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5929:                    && matches!(
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5930:                        event,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5931:                        
+litewall_win::event_hooks::EVENT_OBJECT_STATECHANGE
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5932:                            | 
+litewall_win::event_hooks::EVENT_OBJECT_REORDER
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5933:                    )))))
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5934:        {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5935:            self.taskbar_dirty_at
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5936:                .get_or_insert_with(|| 
+Instant::now() + Duration::from_millis(80));
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5937:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5938:        if self.start_menu_settings.enabled
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5939:            && event == 
+litewall_win::event_hooks::EVENT_SYSTEM_FOREGROUND
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5940:        {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5941:            self.start_menu_dirty = true;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5942:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5943:        if self.taskbar_hud_settings.enabled
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5944:            && matches!(
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5945:                event,
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5946:                
+litewall_win::event_hooks::EVENT_SYSTEM_FOREGROUND
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5947:                    | 
+litewall_win::event_hooks::EVENT_SYSTEM_MINIMIZEEND
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5948:                    | 
+litewall_win::event_hooks::EVENT_OBJECT_DESTROY
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5949:                    | 
+litewall_win::event_hooks::EVENT_OBJECT_HIDE
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5950:                    | 
+litewall_win::event_hooks::EVENT_OBJECT_CLOAKED
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5951:            )
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5952:        {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5953:            self.taskbar_hud_dirty = true;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5954:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5955:        if 
+self.widgets_settings.any_active()
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5956:            && !own_ui_hwnd
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5957:            && matches!(
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5958:                event,
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5959:                
+litewall_win::event_hooks::EVENT_SYSTEM_FOREGROUND
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5960:                    | 
+litewall_win::event_hooks::EVENT_SYSTEM_MINIMIZEEND
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5961:                    | 
+litewall_win::event_hooks::EVENT_OBJECT_DESTROY
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5962:            )
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5963:        {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5964:            self.widgets_dirty = true;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5965:        }
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5966:        if event == 
+litewall_win::event_hooks::EVENT_SYSTEM_FOREGROUND {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5967:            self.visibility_dirty = true;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5968:            self.visibility_dirty_at = None;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5969:        } else if !own_ui_hwnd
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5970:            && object == 0
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5971:            && (hwnd == self.foreground || 
+hwnd == unsafe { GetForegroundWindow() })
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5972:        {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5973:            self.visibility_dirty_at
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5974:                .get_or_insert_with(|| 
+Instant::now() + Duration::from_millis(60));
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5975:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5976:        if self.radial_settings.enabled
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5977:            && 
+(self.radial_settings.hide_on_overlap || self.radial_settings.hide_in_fullscreen)
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5978:        {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5979:            if matches!(
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5980:                event,
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5981:                
+litewall_win::event_hooks::EVENT_SYSTEM_FOREGROUND
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5982:                    | 
+litewall_win::event_hooks::EVENT_SYSTEM_MINIMIZESTART
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5983:                    | 
+litewall_win::event_hooks::EVENT_SYSTEM_MINIMIZEEND
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5984:                    | 
+litewall_win::event_hooks::EVENT_SYSTEM_MOVESIZEEND
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5985:                    | 
+litewall_win::event_hooks::EVENT_OBJECT_DESTROY
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5986:                    | 
+litewall_win::event_hooks::EVENT_OBJECT_HIDE
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5987:                    | 
+litewall_win::event_hooks::EVENT_OBJECT_CLOAKED
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5988:                    | 
+litewall_win::event_hooks::EVENT_OBJECT_UNCLOAKED
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5989:            ) {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5990:                self.radial_vis_dirty = 
+true;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5991:                self.radial_vis_dirty_at = 
+None;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5992:            } else if object == 0
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5993:                && matches!(
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5994:                    event,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5995:                    
+litewall_win::event_hooks::EVENT_OBJECT_LOCATIONCHANGE
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5996:                        | 
+litewall_win::event_hooks::EVENT_OBJECT_SHOW
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5997:                        | 
+litewall_win::event_hooks::EVENT_OBJECT_REORDER
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5998:                        | 
+litewall_win::event_hooks::EVENT_OBJECT_STATECHANGE
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:5999:                )
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:6000:            {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:6001:                self.radial_vis_dirty_at
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:6002:                    .get_or_insert_with(|| 
+Instant::now() + Duration::from_millis(40));
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:6003:            }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:6004:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:6005:        if event == 
+litewall_win::event_hooks::EVENT_OBJECT_DESTROY
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:6006:            && (hwnd == 
+self.topology.progman
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:6007:                || hwnd == 
+self.topology.defview
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:6008:                || hwnd == 
+self.topology.host_parent
+
+
+

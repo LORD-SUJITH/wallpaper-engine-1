@@ -1,0 +1,1082 @@
+﻿=== BUILD OK: True ===
+
+=== 1. APP.RS LINES 8240-8535 (WALLPAPER ANALYZE/APPLY HANG) ===
+                        self.pending_action = action.to_string();
+                    }
+                }
+            }
+            return;
+        }
+        if action == "status" {
+            self.last_ui_refresh_poll = Some(Instant::now());
+        }
+        if let Some(worker) = self.worker.take() {
+            let _ = worker.join();
+        }
+        self.busy = true;
+        self.active_job = action.into();
+        self.enabled();
+        let map = map || self.mapping_dirty;
+        if map {
+            self.mapping_dirty = false;
+        }
+        let skip_auto_optimize = if matches!(action, "apply" | "apply-playlist") {
+            std::mem::take(&mut self.skip_auto_optimize)
+        } else {
+            false
+        };
+        let is_already_prepared = !text(&self.preview, "original_path", "").is_empty();
+        let auto_optimize =
+            matches!(action, "apply" | "apply-playlist") && !skip_auto_optimize && !is_already_prepared;
+        let (existing_prepared_path, existing_prepared_poster) = if auto_optimize {
+            let prepared_path = text(&self.preview, "prepared_path", "");
+            let prepared_rev = text(&self.preview, "prepared_revision", "");
+            if !prepared_path.is_empty() {
+                if let Some(idx) = self.library.find(&prepared_path) {
+                    let entry = &self.library.entries[idx];
+                    let entry_preset = text(entry, "optimizer_preset", "");
+                    if self.library.fresh(entry)
+                        && (prepared_rev.is_empty()
+                            || text(entry, "revision", "") == prepared_rev)
+                        && (entry_preset == "efficient"
+                            || (entry_preset.is_empty() && number(entry, "fps") <= 30.5))
+                    {
+                        (prepared_path, text(entry, "poster", ""))
+                    } else {
+                        (String::new(), String::new())
+                    }
+                } else {
+                    (String::new(), String::new())
+                }
+            } else {
+                (String::new(), String::new())
+            }
+        } else {
+            (String::new(), String::new())
+        };
+        if !matches!(action, "status" | "startup-query" | "repair-preview") {
+            self.selection_error.clear();
+            if !matches!(
+                action,
+                "live"
+                    | "taskbar-config"
+                    | "taskbar-restore"
+                    | "taskbar-hud-config"
+                    | "taskbar-hud-restore"
+                    | "start-menu-config"
+                    | "start-menu-restore"
+                    | "radial-config"
+                    | "radial-config-commit"
+                    | "radial-capture-on"
+                    | "radial-capture-off"
+                    | "radial-toggle"
+                    | "widgets-config"
+                    | "widgets-restore"
+            ) {
+                let title = if action == "preview" {
+                    "Reading videoâ€¦"
+                } else if action == "startup-toggle" {
+                    "Updating Windows startupâ€¦"
+                } else if auto_optimize
+                    && media_jobs::media_kind_for_path(Path::new(&self.path)) == "video"
+                {
+                    "Analyzing & applying wallpaperâ€¦"
+                } else {
+                    "Updating wallpaperâ€¦"
+                };
+                self.set(STATUS_TITLE, title);
+                self.set(STATUS_DETAIL, "This should only take a moment.");
+            }
+        }
+        let identity = self.identity.clone();
+        let repair_path = if action == "repair-preview" {
+            std::mem::take(&mut self.repair_target)
+        } else {
+            String::new()
+        };
+        let stills = if matches!(action, "status" | "preview-still") {
+            let list = self.pending_stills();
+            self.still_dirty = false;
+            list
+        } else {
+            Vec::new()
+        };
+        let startup_target = if action == "startup-toggle" {
+            self.pending_startup_target.take()
+        } else {
+            None
+        };
+        let context = JobContext {
+            path: self.path.clone(),
+            repair_path,
+            poster: text(&self.preview, "poster", ""),
+            output: self.apply_output(),
+            identity: self.apply_identity(),
+            fit: self.fit.clone(),
+            monitor_mode: self.monitor_mode.clone(),
+            settings: self.settings.clone(),
+            metadata: self.preview.clone(),
+            plan: self.optimization.clone(),
+            playlist_id: self
+                .selected_playlist()
+                .map(|playlist| playlist.id.clone())
+                .unwrap_or_default(),
+            map,
+            preset: self.optimizer_choice.clone(),
+            choice: self.fit.clone(),
+            fix_fit: std::mem::take(&mut self.fix_fit_pending),
+            auto_optimize,
+            existing_prepared_path,
+            existing_prepared_poster,
+            display: self.analysis_display(),
+            stills,
+            taskbar: self.taskbar.clone(),
+            taskbar_hud: self.taskbar_hud.clone(),
+            start_menu: self.start_menu.clone(),
+            radial: self.radial.clone(),
+            widgets: self.widgets.clone(),
+            startup_target,
+            cancellation: self.cancel.clone(),
+        };
+        let serial = {
+            self.conversion_serial = self.conversion_serial.wrapping_add(1);
+            self.conversion_serial
+        };
+        self.cancel.store(false, Ordering::Relaxed);
+        let result = self.result.clone();
+        let window = self.window.0 as isize;
+        let directory = self.directory.clone();
+        let action_owned = action.to_string();
+        let worker = std::thread::spawn(move || {
+            let outcome = run_job(
+                &action_owned,
+                &context,
+                &identity,
+                &directory,
+                window,
+                serial,
+            );
+            *result.lock().unwrap() = Some(outcome);
+            unsafe {
+                let _ = PostMessageW(
+                    Some(HWND(window as *mut core::ffi::c_void)),
+                    COMPLETED_MESSAGE,
+                    WPARAM(0),
+                    LPARAM(0),
+                );
+            }
+        });
+        self.worker = Some(worker);
+    }
+
+    fn apply_output(&self) -> String {
+        if self.selected_output == PRIMARY_TARGET {
+            PRIMARY_TARGET.to_string()
+        } else {
+            self.selected_output.clone()
+        }
+    }
+
+    fn apply_identity(&self) -> String {
+        let key = if self.selected_output.is_empty() {
+            PRIMARY_TARGET.to_string()
+        } else {
+            self.selected_output.clone()
+        };
+        if let Some(mapping) = resolve_target(
+            &key,
+            self.drafts
+                .get(&key)
+                .map(|draft| draft.identity.as_str())
+                .unwrap_or(""),
+            &self.outputs,
+            true,
+        ) {
+            return mapping.stable_identity.clone();
+        }
+        self.drafts
+            .get(&key)
+            .map(|draft| draft.identity.clone())
+            .unwrap_or_default()
+    }
+
+    fn analysis_display(&self) -> Option<OutputMapping> {
+        if let Some(mapping) = resolve_target(
+            &self.apply_output(),
+            &self.apply_identity(),
+            &self.outputs,
+            true,
+        ) {
+            return Some(mapping.clone());
+        }
+        self.outputs
+            .iter()
+            .find(|mapping| mapping.primary)
+            .cloned()
+            .or_else(|| {
+                if self.outputs.len() == 1 {
+                    Some(self.outputs[0].clone())
+                } else {
+                    None
+                }
+            })
+    }
+
+    fn pending_stills(&self) -> Vec<(String, bool)> {
+        let mut paths = Vec::new();
+        if !self.still_dirty {
+            return paths;
+        }
+        let main = text(&self.preview, "poster", "");
+        if !main.is_empty() && Path::new(&main).is_file() && self.preview_path != main {
+            paths.push((main.clone(), true));
+        }
+        let first = self
+            .control(LIBRARY_LIST)
+            .map(|widget| widget.top.max(0) as usize)
+            .unwrap_or(0);
+        for index in first..(first + 16).min(self.library_view.len()) {
+            let poster = text(
+                &self.library.entries[self.library_view[index]],
+                "poster",
+                "",
+            );
+            if poster.is_empty() || poster == main || self.library_bitmaps.contains_key(&poster) {
+                continue;
+            }
+            if !paths.iter().any(|(path, _)| path == &poster) {
+                paths.push((poster, false));
+            }
+        }
+        paths
+    }
+
+    fn complete(&mut self) {
+        if let Some(worker) = self.worker.take() {
+            let _ = worker.join();
+        }
+        let Some(result) = self.result.lock().unwrap().take() else {
+            self.busy = false;
+            self.enabled();
+            return;
+        };
+        self.busy = false;
+        self.cancel.store(false, Ordering::Relaxed);
+        if result.mapped {
+            self.map_outputs(result.outputs.clone());
+        }
+        if let Some(enabled) = result.startup_enabled {
+            self.startup_enabled = enabled;
+        }
+        if !result.stills.is_empty() {
+            let main = text(&self.preview, "poster", "");
+            for (path, still) in &result.stills {
+                self.library_bitmaps.insert(path.clone(), still.clone());
+                if *path == main {
+                    self.preview_bitmap = Some(still.clone());
+                    self.thumbnail = Some(still.clone());
+                    self.preview_path = path.clone();
+                }
+            }
+            self.canvas.prune_images(|id| {
+                self.brand.as_ref().is_some_and(|still| still.id == id)
+                    || self.thumbnail.as_ref().is_some_and(|still| still.id == id)
+                    || self
+                        .wgt_preview_still
+                        .as_ref()
+                        .is_some_and(|still| still.id == id)
+                    || self.wgt_thumbs.values().any(|still| still.id == id)
+                    || self.library_bitmaps.values().any(|still| still.id == id)
+            });
+        }
+        if !result.error.is_empty() {
+            if result.repair_preview.is_object() {
+                let poster = text(&result.repair_preview, "poster", "");
+                if !poster.is_empty() {
+                    let _ = std::fs::remove_file(poster);
+                }
+            }
+
+=== 2. WIDGETS.RS LINES 340-620 (BUILD 26300 Z-ORDER / SHOW) ===
+        if !settings.any_active() || session_blocked {
+            self.restore();
+            return;
+        }
+        self.last_enabled = true;
+
+        let active_kinds: HashSet<&str> = settings
+            .widgets
+            .iter()
+            .filter(|w| w.enabled)
+            .map(|w| w.kind.as_str())
+            .collect();
+
+        // Fullscreen gate check on primary monitor
+        let own_pid = unsafe { GetCurrentProcessId() };
+        let mon = unsafe { MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY) };
+        let any_spotlight_active = self.windows.values().any(|w| w.spotlight_active);
+        let is_fs = !any_spotlight_active && monitor_has_fullscreen(HWND::default(), mon, own_pid);
+        if is_fs {
+            for win in self.windows.values_mut() {
+                if win.visible && !win.hwnd.0.is_null() {
+                    unsafe {
+                        let _ = ShowWindow(win.hwnd, SW_HIDE);
+                    }
+                    win.visible = false;
+                }
+            }
+            self.visible_count = 0;
+            self.last_sync_at = Some(Instant::now());
+            return;
+        }
+
+        // Configure lazy background workers strictly for currently enabled widgets
+        let need_weather = active_kinds.contains("nothing_weather") || active_kinds.contains("smart_summary");
+        let weather_city = settings
+            .widgets
+            .iter()
+            .find(|w| w.enabled && (w.kind == "nothing_weather" || w.kind == "smart_summary"))
+            .map(|w| w.param.as_str())
+            .unwrap_or("auto");
+        let need_ticker = active_kinds.contains("nothing_ticker");
+        let ticker_syms = settings
+            .widgets
+            .iter()
+            .find(|w| w.enabled && w.kind == "nothing_ticker")
+            .map(|w| w.param.as_str())
+            .unwrap_or("BTC,NVDA");
+        self.net_feed
+            .configure(need_weather, weather_city, need_ticker, ticker_syms);
+
+        let need_ping = active_kinds.contains("net_speed_ping");
+        let ping_host = settings
+            .widgets
+            .iter()
+            .find(|w| w.enabled && w.kind == "net_speed_ping")
+            .map(|w| w.param.as_str())
+            .unwrap_or("1.1.1.1");
+        self.ping_worker.configure(need_ping, ping_host);
+
+        let need_spectrum = active_kinds.contains("vis_bubble") || active_kinds.contains("monstercat_eq");
+        self.spectrum_worker.set_enabled(need_spectrum);
+
+        let need_media = active_kinds.contains("media_pill") || active_kinds.contains("vis_bubble");
+        self.media_worker.set_enabled(need_media);
+
+        // Poll only the hardware sensors needed by active widgets (shared SystemTelemetry!)
+        let need_cpu = active_kinds.iter().any(|k| {
+            matches!(
+                *k,
+                "glass_pill_clock" | "nothing_twin_dials" | "smart_summary" | "orbital_telemetry"
+                    | "sparkline_graph" | "thermal_power_pill"
+            )
+        });
+        let need_ghz = active_kinds.contains("thermal_power_pill");
+        let need_ram = active_kinds.iter().any(|k| {
+            matches!(
+                *k,
+                "nothing_twin_dials" | "smart_summary" | "orbital_telemetry" | "sparkline_graph"
+            )
+        });
+        let need_gpu = active_kinds
+            .iter()
+            .any(|k| matches!(*k, "nothing_twin_dials" | "orbital_telemetry" | "sparkline_graph"));
+        let need_net = active_kinds.contains("net_speed_ping") || active_kinds.contains("sparkline_graph");
+
+        if (need_cpu || need_ghz || need_ram || need_gpu || need_net)
+            && self
+                .last_sample_at
+                .is_none_or(|t| t.elapsed() >= Duration::from_millis(450))
+        {
+            self.last_sample =
+                telemetry.sample_mask(need_cpu, need_ghz, need_ram, need_gpu, false, need_net, false);
+            self.last_sample_at = Some(Instant::now());
+            if active_kinds.contains("sparkline_graph") {
+                self.sparkline.push(&self.last_sample);
+            }
+        }
+        if active_kinds.contains("hw_spec_card") && self.hw_specs.is_none() {
+            self.hw_specs = Some(read_hardware_specs(telemetry));
+        }
+
+        if let Some(drive_wgt) = settings.widgets.iter().find(|w| w.enabled && w.kind == "drive_vaults") {
+            let filter = drive_wgt.param.clone();
+            if self.drives_at.is_none_or(|t| t.elapsed() >= Duration::from_secs(30))
+                || self.drives_filter != filter
+            {
+                self.drives_filter = filter.clone();
+                self.drives_cache = scan_fixed_drives(&filter);
+                self.drives_at = Some(Instant::now());
+            }
+        }
+
+        if active_kinds.contains("display_fps_badge")
+            && self.display_at.is_none_or(|t| t.elapsed() >= Duration::from_secs(5))
+        {
+            self.display_cache = read_primary_display_mode();
+            self.display_at = Some(Instant::now());
+        }
+
+        let need_bt = active_kinds.contains("battery_ring");
+        let need_power = need_bt
+            || active_kinds.contains("glass_pill_clock")
+            || active_kinds.contains("thermal_power_pill")
+            || active_kinds.contains("control_center");
+        if need_power && self.power_at.is_none_or(|t| t.elapsed() >= Duration::from_secs(4)) {
+            self.power_cache = read_power_snapshot(need_bt);
+            self.power_at = Some(Instant::now());
+        }
+
+        if (active_kinds.contains("nothing_toggles") || active_kinds.contains("control_center"))
+            && self.audio_at.is_none_or(|t| t.elapsed() >= Duration::from_secs(2))
+        {
+            self.brightness.refresh();
+            self.audio_cache = read_audio_and_quick_state(&self.brightness);
+            self.audio_at = Some(Instant::now());
+        }
+
+        // Remove disabled or deleted widget windows
+        let keep_uids: HashSet<String> = settings
+            .widgets
+            .iter()
+            .filter(|w| w.enabled)
+            .map(|w| w.uid.clone())
+            .collect();
+        self.windows.retain(|uid, _| keep_uids.contains(uid));
+
+        let lt = unsafe { GetLocalTime() };
+        let st = unsafe { GetSystemTime() };
+        let uptime_secs = system_uptime_secs();
+        let net_info = telemetry.net_adapter_info();
+        let ping_ms = self.ping_worker.last_ms();
+        let media_info = self.media_worker.info();
+        let spec_active = self.spectrum_worker.is_active();
+        let spectrum_bands = if spec_active {
+            self.spectrum_worker.bands()
+        } else {
+            [0.0; SPECTRUM_BANDS]
+        };
+
+        let existing_hwnds: HashSet<isize> =
+            self.windows.values().map(|w| w.hwnd.0 as isize).collect();
+        let insert_after = desktop_insert_after(&existing_hwnds);
+        let mut visible_now = 0u32;
+
+        for inst in &settings.widgets {
+            if !inst.enabled {
+                continue;
+            }
+            let Some(entry) = find_catalog(&inst.kind) else {
+                continue;
+            };
+            let effective_locked = settings.global_locked || inst.locked;
+            let eff_inst = if let Some(ov_param) = self.pending_params.get(&inst.uid) {
+                let mut copy = inst.clone();
+                copy.param = ov_param.clone();
+                copy
+            } else {
+                inst.clone()
+            };
+            let (eff_x, eff_y) = self
+                .pending_positions
+                .get(&eff_inst.uid)
+                .copied()
+                .unwrap_or((eff_inst.x, eff_inst.y));
+
+            if !self.windows.contains_key(&eff_inst.uid) {
+                if let Some(win) = create_widget_window(
+                    &eff_inst.uid,
+                    effective_locked,
+                    entry.interactive,
+                    &self.sink,
+                    i32::from(lt.wYear),
+                    u32::from(lt.wMonth),
+                ) {
+                    self.windows.insert(eff_inst.uid.clone(), win);
+                } else {
+                    continue;
+                }
+            }
+
+            let Some(win) = self.windows.get_mut(&eff_inst.uid) else {
+                continue;
+            };
+
+            // Update atomic flags used inside wndproc
+            if !win.payload.is_null() {
+                unsafe {
+                    (*win.payload).locked.store(effective_locked, Ordering::Release);
+                    (*win.payload)
+                        .interactive
+                        .store(entry.interactive, Ordering::Release);
+                    (*win.payload)
+                        .spotlight_active
+                        .store(win.spotlight_active, Ordering::Release);
+                }
+            }
+            apply_window_ex_style(
+                win.hwnd,
+                effective_locked && !entry.interactive,
+                win.spotlight_active,
+            );
+
+            // Flip clock animation check
+            let hm = (u32::from(lt.wHour), u32::from(lt.wMinute));
+            if eff_inst.kind == "flip_clock" {
+                if let Some(prev) = win.prev_hm {
+                    if prev != hm {
+                        win.flip_started_at = Some(Instant::now());
+                    }
+                }
+                win.prev_hm = Some(hm);
+            }
+            let flip_anim_t = if let Some(started) = win.flip_started_at {
+                let el = started.elapsed().as_secs_f32() / 0.26;
+                if el >= 1.0 {
+                    win.flip_started_at = None;
+                    1.0
+                } else {
+                    el
+                }
+            } else {
+                1.0
+            };
+
+            if !win.cal_custom {
+                win.cal_year = i32::from(lt.wYear);
+                win.cal_month = u32::from(lt.wMonth);
+            }
+
+            // Focus timer computation
+            let focus_elapsed_sec = if win.focus_running {
+                win.focus_accum_sec
+                    + win
+                        .focus_started_at
+                        .map(|t| t.elapsed().as_secs() as u32)
+                        .unwrap_or(0)
+            } else {
+                win.focus_accum_sec
+            };
+
+            // Dock icons & Photo frame caching
+            let mut dock_stills = Vec::new();
+            if eff_inst.kind == "app_dock" {
+                for (i, d) in parse_dock_entries(&eff_inst.param).iter().enumerate() {
+                    let ri = dock_entry_to_radial(i, &d.label, &d.target);
+                    dock_stills.push(self.dock_icons.get_or_load(&ri));
+                }
+            }
+            let (photo_caption, photo_still) = if eff_inst.kind == "photo_frame" {
+                let auto_adv = win
+                    .last_photo_rotate_at
+                    .is_some_and(|t| t.elapsed() >= Duration::from_secs(300));
+                if auto_adv || win.photo_advance_requested || win.last_photo_rotate_at.is_none() {
+                    win.last_photo_rotate_at = Some(Instant::now());
+                }
+                let adv = std::mem::take(&mut win.photo_advance_requested) || auto_adv;
+                self.photo_cache
+                    .get_photo(&eff_inst.param, active_poster, adv)
+            } else {
+                (String::new(), None)
+
+=== 3. DESKTOP TOPOLOGY / RAISED PROGMAN ===
+
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:8:    RaisedProgman,
+> C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:9:    ClassicWorkerW,
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:10:}
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:11:
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:12:#[derive(Debug, Clone, Copy, Default)]
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:13:pub struct HostSignals {
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:14:    pub identity: bool,
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:25:    if !s.identity || !s.unique || !s.icons_cover {
+> C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:26:        return HostBackend::Unsupported;
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:27:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:28:    // Modern shell styles exist even before Explorer 
+separates the wallpaper
+> C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:29:    // from DefView. Require the verified wallpaper 
+WorkerW below the icon view
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:30:    // (or behind a hidden icon view when desktop 
+icons are toggled off).
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:31:    if s.direct_icons && s.raised && s.layered_icons 
+&& s.worker_behind {
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:32:        return HostBackend::RaisedProgman;
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:33:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:34:    if (!s.raised || !s.direct_icons) && 
+s.worker_behind {
+> C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:35:        return HostBackend::ClassicWorkerW;
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:36:    }
+> C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:37:    HostBackend::Unsupported
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:38:}
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:39:
+> C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:40:pub fn host_qualified(
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:41:    backend_supported: bool,
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:42:    monitors: u32,
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:43:    sdr: bool,
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:44:    multi_output: bool,
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:45:) -> bool {
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:124:    #[test]
+> C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:125:    fn 
+choose_host_backend_allows_classic_workerw_under_raised_progman_without_direct_icons() {
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:126:        assert_eq!(
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:127:            choose_host_backend(HostSignals {
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:128:                identity: true,
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:129:                unique: true,
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:130:                icons_visible: true,
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:136:            }),
+> C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:137:            HostBackend::ClassicWorkerW
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:138:        );
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:139:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\host.rs:140:}
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\startup_trace.rs:44:    "WaitingForShell",
+> C:\dev\wallpaper-engine-1\crates\litewall-core\src\startup_trace.rs:45:    "MappingDisplay",
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\startup_trace.rs:46:    "PreparingPlayback",
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\startup_trace.rs:47:    "FirstPresent",
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\startup_trace.rs:48:];
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\startup_trace.rs:49:
+  C:\dev\wallpaper-engine-1\crates\litewall-core\src\startup_trace.rs:50:pub struct StartupTrace {
+  C:\dev\wallpaper-engine-1\crates\litewall-media\src\session.rs:680:        if bindings.is_empty() || bindings.len() 
+> 8 {
+> C:\dev\wallpaper-engine-1\crates\litewall-media\src\session.rs:681:            return Err(Error::new("qualified 
+output budget"));
+  C:\dev\wallpaper-engine-1\crates\litewall-media\src\session.rs:682:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-media\src\session.rs:683:        let changed = Event::new(false, false)?;
+  C:\dev\wallpaper-engine-1\crates\litewall-media\src\session.rs:684:        let ack = Event::new(false, false)?;
+  C:\dev\wallpaper-engine-1\crates\litewall-media\src\session.rs:685:        let snapshot_done = Event::new(false, 
+false)?;
+  C:\dev\wallpaper-engine-1\crates\litewall-media\src\session.rs:686:        let swap_done = Event::new(true, false)?;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:884:        let cname = 
+strings::to_utf8_lossy(&class[..len as usize]);
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:885:        matches!(cname.as_str(), "Progman" | 
+"WorkerW" | "SHELLDLL_DefView")
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:886:    }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:887:
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:888:    fn active_poster_path(&self) -> String {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:889:        if !self.config.poster.is_empty() {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:890:            return 
+self.config.poster.clone();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:1425:            "Progman"
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:1426:                | "WorkerW"
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:1427:                | "Shell_TrayWnd"
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:1428:                | "Shell_SecondaryTrayWnd"
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:1429:                | "SHELLDLL_DefView"
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:1430:                | "WallpaperEngine1Control"
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:1431:                | "QuietWallProductionHost"
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:1952:            || 
+self.policy.has(policy::RESOURCE_PRESSURE)
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:1953:            || !self.topology.qualified()
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:1954:            || 
+self.topology.outputs.is_empty()
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:1955:        {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:1956:            return false;
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:1957:        }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:1958:        let outputs_snapshot = 
+self.topology.outputs.clone();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:2466:        
+startup_trace().mark(Stage::Mapping);
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:2467:        if !self.topology.qualified() || 
+self.topology.outputs.is_empty() {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:2468:            let reason = 
+Self::host_fallback_reason(
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:2469:                self.topology.qualified(),
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:2470:                
+self.topology.outputs.is_empty(),
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:2471:                &self.topology.reason,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:2472:            );
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:2473:            self.fallback_internal(&reason);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:2474:            self.attach_tray();
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:2781:    fn host_fallback_reason(
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:2782:        qualified: bool,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:2783:        outputs_empty: bool,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:2784:        topology_reason: &str,
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:2785:    ) -> String {
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:2786:        if qualified && outputs_empty {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:2787:            "display output mapping is not 
+ready yet".to_string()
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:2788:        } else if 
+topology_reason.is_empty() {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:2789:            "desktop host structure is not 
+ready or unsupported".to_string()
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:2790:        } else {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:2791:            topology_reason.to_string()
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4482:                        
+litewall_core::host::HostBackend::RaisedProgman => "raised-progman",
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4483:                        
+litewall_core::host::HostBackend::ClassicWorkerW => "classic-workerw",
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4484:                        
+litewall_core::host::HostBackend::Unsupported => "static",
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4485:                    }
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4486:                } else {
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4487:                    "static"
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4488:                },
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4489:            )
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4626:            "limitations",
+> C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4627:            "guarded beta: detected raised 
+Progman or classic WorkerW, at most two unambiguous SDR outputs, <=4K pixel budget each, independent saved 
+assignments; no cross-adapter surface sharing; physical multi-monitor qualification remains a release gate",
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4628:        );
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4629:        value.set("hibernated", 
+self.hibernated);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4630:        value.set("hibernated_count", 
+self.hibernated_count as f64);
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4631:        value.set("notifications_sent", 
+f64::from(self.notifications_sent));
+  C:\dev\wallpaper-engine-1\crates\litewall-runtime\src\controller.rs:4632:        value.set("taskbar", 
+self.taskbar.status_json());
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\coverage.rs:154:        let is_shell = eq_ascii("Progman")
+> C:\dev\wallpaper-engine-1\crates\litewall-win\src\coverage.rs:155:            || eq_ascii("WorkerW")
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\coverage.rs:156:            || eq_ascii("SHELLDLL_DefView")
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\coverage.rs:157:            || eq_ascii("Shell_TrayWnd")
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\coverage.rs:158:            || eq_ascii("Shell_SecondaryTrayWnd")
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\coverage.rs:159:            || eq_ascii("tooltips_class32")
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\coverage.rs:160:            || eq_ascii("#32768");
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\desktop.rs:7:use litewall_core::host::foreground_geometry as 
+geometry;
+> C:\dev\wallpaper-engine-1\crates\litewall-win\src\desktop.rs:8:use litewall_core::host::{choose_host_backend, 
+host_qualified, HostBackend, HostSignals};
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\desktop.rs:9:use litewall_core::output_topology::{OutputCallback, 
+OutputMapping};
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\desktop.rs:10:use litewall_core::startup_trace::{startup_trace, 
+Stage};
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\desktop.rs:11:use litewall_core::{Error, Json, Result};
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\desktop.rs:12:use std::sync::atomic::{AtomicIsize, AtomicU32, 
+AtomicU64, Ordering};
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\desktop.rs:13:use windows::core::{PCWSTR, PWSTR};
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\desktop.rs:75:impl Topology {
+> C:\dev\wallpaper-engine-1\crates\litewall-win\src\desktop.rs:76:    pub fn qualified(&self) -> bool {
+> C:\dev\wallpaper-engine-1\crates\litewall-win\src\desktop.rs:77:        host_qualified(
+> C:\dev\wallpaper-engine-1\crates\litewall-win\src\desktop.rs:78:            self.backend != HostBackend::Unsupported,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\desktop.rs:79:            self.monitors,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\desktop.rs:80:            true,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\desktop.rs:81:            true,
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\desktop.rs:82:        )
+  C:\dev\wallpaper-engine-1\crates\litewall-win\src\desktop.rs:83:    }
+
+
+
+
+=== 4. START_MENU.RS LINES 1710-2035 ===
+            StartTargetKind::MainSurface => {
+                if active {
+                    let obj_name = fe_get_name(target.insp);
+                    if obj_name == "StartInnerFrame" {
+                        let _ = set_solid_brush_dp(target.do_iface, props.border_bg, 0x0000_0000);
+                        set_corner_radius_dp(
+                            target.do_iface,
+                            props.border_corner_radius,
+                            props.border_corner_radius,
+                            cfg.corner_radius,
+                        );
+                        target.bg_modified = true;
+                    } else {
+                        let (fill_brush, mode_used, rim_brush) = match cfg.style {
+                            STYLE_GLASS => {
+                                // Airy glacial light frosted glass distinct from Clear & Prism
+                                let (fill, mode_used) = liquid_glass_brush(
+                                    target.insp,
+                                    12.0,
+                                    1.22,
+                                    0xB8CDE6,
+                                    0.12 + 0.44 * (t as f32),
+                                    glass_fallback_argb(0xB8CDE6, t, 0x26),
+                                );
+                                (
+                                    fill,
+                                    mode_used,
+                                    liquid_rim_brush(
+                                        0xCCFF_FFFF,
+                                        0x48FF_FFFF,
+                                        0x26FF_FFFF,
+                                        0x76FF_FFFF,
+                                    ),
+                                )
+                            }
+                            STYLE_PRISM => {
+                                // Futuristic panoramic sapphire crystal + diagonal iridescent rim
+                                let (fill, mode_used) = liquid_glass_brush(
+                                    target.insp,
+                                    16.0,
+                                    1.42,
+                                    0x09111F,
+                                    0.18 + 0.68 * (t as f32),
+                                    glass_fallback_argb(0x09111F, t, 0x3C),
+                                );
+                                (
+                                    fill,
+                                    mode_used,
+                                    prismatic_rim_brush(
+                                        false,
+                                        &[
+                                            (0xD8FF_5E7E, 0.00),
+                                            (0xDCFB_BF24, 0.20),
+                                            (0xD834_D399, 0.40),
+                                            (0xE638_BDF8, 0.60),
+                                            (0xDC81_8CF8, 0.80),
+                                            (0xD8E8_79F9, 1.00),
+                                        ],
+                                    ),
+                                )
+                            }
+                            _ => {
+                                // Clear (0% crystal clear hit-testable tint, deepening smoothly)
+                                let fill_argb = if cfg.opacity == 0 {
+                                    0x0108_0C14
+                                } else {
+                                    glass_fallback_argb(0x080C14, t, 0x04)
+                                };
+                                (
+                                    solid_brush(fill_argb),
+                                    3,
+                                    liquid_rim_brush(
+                                        0x72FF_FFFF,
+                                        0x2AFF_FFFF,
+                                        0x20FF_FFFF,
+                                        0x42FF_FFFF,
+                                    ),
+                                )
+                            }
+                        };
+                        let hr = set_brush_dp(target.do_iface, props.border_bg, fill_brush);
+                        ctx.last_hr.store(hr.0, Ordering::Release);
+                        if let Some(s) = ctx.shared() {
+                            s.last_hr.store(hr.0, Ordering::Release);
+                        }
+                        if hr.is_ok() {
+                            ctx.inc_vtc_apply_ok();
+                        }
+                        diag_start_log(&format!(
+                            "Apply MainSurface style={} opacity={} brush_mode={} hr=0x{:08X}",
+                            cfg.style, cfg.opacity, mode_used, hr.0 as u32
+                        ));
+                        let _ = set_brush_dp(target.do_iface, props.border_brush, rim_brush);
+                        let tb = if cfg.style == STYLE_PRISM { 2 } else { 1 };
+                        set_boxed_thickness_dp(
+                            target.do_iface,
+                            props.border_thickness,
+                            props.border_thickness,
+                            1,
+                            tb,
+                            1,
+                            tb,
+                        );
+                        set_corner_radius_dp(
+                            target.do_iface,
+                            props.border_corner_radius,
+                            props.border_corner_radius,
+                            cfg.corner_radius,
+                        );
+                        target.bg_modified = true;
+                    }
+                } else if target.bg_modified {
+                    target.orig_bg.restore(target.do_iface, props.border_bg, false);
+                    target
+                        .orig_border_brush
+                        .restore(target.do_iface, props.border_brush, false);
+                    target.orig_border_thickness.restore(
+                        target.do_iface,
+                        props.border_thickness,
+                        false,
+                    );
+                    target.orig_corner_radius.restore(
+                        target.do_iface,
+                        props.border_corner_radius,
+                        false,
+                    );
+                    target.bg_modified = false;
+                }
+            }
+            StartTargetKind::AcrylicOverlay => {
+                if active {
+                    if cfg.style == STYLE_PRISM {
+                        let sheen = prismatic_rim_brush(
+                            false,
+                            &[
+                                (0x205C_E6FF, 0.0),
+                                (0x0400_0000, 0.45),
+                                (0x189B_7BFF, 1.0),
+                            ],
+                        );
+                        let _ = set_brush_dp(target.do_iface, props.border_bg, sheen);
+                        let one = boxed_double(1.0);
+                        if !one.is_null() {
+                            let _ = do_set_value(target.do_iface, props.ui_opacity, one);
+                            com_release(one);
+                        }
+                        if !props.ui_hit_test.is_null() && !props.false_box.is_null() {
+                            let _ =
+                                do_set_value(target.do_iface, props.ui_hit_test, props.false_box);
+                        }
+                    } else {
+                        target
+                            .orig_hit_test
+                            .restore(target.do_iface, props.ui_hit_test, false);
+                        let _ = set_solid_brush_dp(target.do_iface, props.border_bg, 0x0000_0000);
+                        let zero = boxed_double(0.0);
+                        if !zero.is_null() {
+                            let _ = do_set_value(target.do_iface, props.ui_opacity, zero);
+                            com_release(zero);
+                        }
+                    }
+                    set_corner_radius_dp(
+                        target.do_iface,
+                        props.border_corner_radius,
+                        props.border_corner_radius,
+                        cfg.corner_radius,
+                    );
+                    target.bg_modified = true;
+                } else if target.bg_modified {
+                    target.orig_bg.restore(target.do_iface, props.border_bg, false);
+                    target
+                        .orig_opacity
+                        .restore(target.do_iface, props.ui_opacity, false);
+                    target
+                        .orig_hit_test
+                        .restore(target.do_iface, props.ui_hit_test, false);
+                    target.orig_corner_radius.restore(
+                        target.do_iface,
+                        props.border_corner_radius,
+                        false,
+                    );
+                    target.bg_modified = false;
+                }
+            }
+            StartTargetKind::DropShadow => {
+                if active {
+                    let is_prism = cfg.style == STYLE_PRISM;
+                    let (is_classic, host_avail) = inspect_host_frame_context(
+                        props.vth_statics,
+                        target.insp,
+                        target.do_iface,
+                    );
+                    let dims = compute_safe_start_dims(
+                        cfg.style,
+                        cfg.size,
+                        cfg.hide_search,
+                        cfg.hide_footer,
+                        host_avail,
+                    );
+                    if is_classic {
+                        target
+                            .orig_max_width
+                            .restore(target.do_iface, props.fe_max_width, false);
+                        target
+                            .orig_horiz_align
+                            .restore(target.do_iface, props.fe_horiz_align, false);
+                        target
+                            .orig_vert_align
+                            .restore(target.do_iface, props.fe_vert_align, false);
+                    } else {
+                        let mw_box = boxed_double(dims.menu_w);
+                        if !mw_box.is_null() {
+                            let _ = do_set_value(target.do_iface, props.fe_max_width, mw_box);
+                            com_release(mw_box);
+                        }
+                        if !props.fe_horiz_align.is_null() && !props.horiz_center_box.is_null() {
+                            let _ = do_set_value(
+                                target.do_iface,
+                                props.fe_horiz_align,
+                                props.horiz_center_box,
+                            );
+                        }
+                        if !props.fe_vert_align.is_null() && !props.vert_bottom_box.is_null() {
+                            let _ = do_set_value(
+                                target.do_iface,
+                                props.fe_vert_align,
+                                props.vert_bottom_box,
+                            );
+                        }
+                    }
+                    if is_prism {
+                        set_boxed_thickness_dp(
+                            target.do_iface,
+                            props.fe_margin,
+                            props.border_thickness,
+                            0,
+                            0,
+                            0,
+                            22,
+                        );
+                    } else {
+                        target
+                            .orig_margin
+                            .restore(target.do_iface, props.fe_margin, false);
+                    }
+                    set_corner_radius_dp(
+                        target.do_iface,
+                        props.border_corner_radius,
+                        props.border_corner_radius,
+                        cfg.corner_radius,
+                    );
+                    if cfg.style == STYLE_CLEAR && cfg.opacity <= 15 {
+                        let zero = boxed_double(0.0);
+                        if !zero.is_null() {
+                            let _ = do_set_value(target.do_iface, props.ui_opacity, zero);
+                            com_release(zero);
+                        }
+                    } else {
+                        target
+                            .orig_opacity
+                            .restore(target.do_iface, props.ui_opacity, false);
+                    }
+                    target.bg_modified = true;
+                } else if target.bg_modified {
+                    target
+                        .orig_max_width
+                        .restore(target.do_iface, props.fe_max_width, false);
+                    target
+                        .orig_horiz_align
+                        .restore(target.do_iface, props.fe_horiz_align, false);
+                    target
+                        .orig_vert_align
+                        .restore(target.do_iface, props.fe_vert_align, false);
+                    target
+                        .orig_margin
+                        .restore(target.do_iface, props.fe_margin, false);
+                    target.orig_corner_radius.restore(
+                        target.do_iface,
+                        props.border_corner_radius,
+                        false,
+                    );
+                    target
+                        .orig_opacity
+                        .restore(target.do_iface, props.ui_opacity, false);
+                    target.bg_modified = false;
+                }
+            }
+            StartTargetKind::SizingFrame => {
+                if active {
+                    let is_prism = cfg.style == STYLE_PRISM;
+                    let (is_classic, host_avail) = inspect_host_frame_context(
+                        props.vth_statics,
+                        target.insp,
+                        target.do_iface,
+                    );
+                    let dims = compute_safe_start_dims(
+                        cfg.style,
+                        cfg.size,
+                        cfg.hide_search,
+                        cfg.hide_footer,
+                        host_avail,
+                    );
+                    let obj_type = insp_get_class_name(target.insp);
+                    let obj_name = fe_get_name(target.insp);
+                    let compact_h = cfg.hide_recommended && cfg.hide_all_apps;
+                    if is_classic {
+                        target
+                            .orig_width
+                            .restore(target.do_iface, props.fe_width, false);
+                        target
+                            .orig_min_width
+                            .restore(target.do_iface, props.fe_min_width, false);
+                        target
+                            .orig_max_width
+                            .restore(target.do_iface, props.fe_max_width, false);
+                        target
+                            .orig_horiz_align
+                            .restore(target.do_iface, props.fe_horiz_align, false);
+                        target
+                            .orig_vert_align
+                            .restore(target.do_iface, props.fe_vert_align, false);
+                        if obj_name == "MainMenu" || obj_type.ends_with("StartSizingFrame") {
+                            if compact_h {
+                                let zh = boxed_double(0.0);
+                                if !zh.is_null() {

@@ -1,0 +1,14 @@
+2. How to restore it anytime
+Restore the working app + settings (instant, no rebuild):
+
+PowerShell
+powershell -ExecutionPolicy Bypass -File "$HOME\Backups\backupwallpaper1engine\RESTORE.ps1"
+Restore the app + settings + source code:
+
+PowerShell
+powershell -ExecutionPolicy Bypass -File "$HOME\Backups\backupwallpaper1engine\RESTORE.ps1" -IncludeSource
+3. Best habit before future edits
+Whenever you have a version you like, either re-run step 1 (or change $dest to include a date like backupwallpaper1engine_v2) and snapshot your code in Git with one line:
+
+PowerShell
+git -C "C:\dev\wallpaper-engine-1" add crates Cargo.toml release; git -C "C:\dev\wallpaper-engine-1" commit -m "working snapshot"

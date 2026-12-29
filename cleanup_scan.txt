@@ -1,0 +1,527 @@
+﻿=== CREATOR / SUPPORT ===
+\crates\litewall-core\build.rs:L29: println!("cargo:rerun-if-env-changed=LITEWALL_SUPPORT");
+\crates\litewall-core\build.rs:L41: let mut support = String::from("");
+\crates\litewall-core\build.rs:L59: if let Some(value) = json_string(&text, "support_url") {
+\crates\litewall-core\build.rs:L60: support = value;
+\crates\litewall-core\build.rs:L77: if let Ok(value) = std::env::var("LITEWALL_SUPPORT") {
+\crates\litewall-core\build.rs:L78: support = value;
+\crates\litewall-core\build.rs:L88: println!("cargo:rustc-env=LITEWALL_SUPPORT={support}");
+\crates\litewall-core\src\adaptive.rs:L75: pub supports_dcomp_nv12: bool,
+\crates\litewall-core\src\adaptive.rs:L76: pub supports_nv12_srv: bool,
+\crates\litewall-core\src\adaptive.rs:L89: if facts.supports_dcomp_nv12
+\crates\litewall-core\src\adaptive.rs:L358: supports_dcomp_nv12: true,
+\crates\litewall-core\src\adaptive.rs:L359: supports_nv12_srv: true,
+\crates\litewall-core\src\adaptive.rs:L375: supports_dcomp_nv12: false,
+\crates\litewall-core\src\blocker.rs:L12: pub unsupported_display: bool,
+\crates\litewall-core\src\blocker.rs:L96: if input.unsupported_display {
+\crates\litewall-core\src\blocker.rs:L98: code: "unsupported-display",
+\crates\litewall-core\src\blocker.rs:L99: text: "This display is not supported for motion (HDR/color management, size limit, or clone mode).".into(),
+\crates\litewall-core\src\build.rs:L9: pub const SUPPORT: &str = env!("LITEWALL_SUPPORT");
+\crates\litewall-core\src\build.rs:L67: .set("support_url", SUPPORT);
+\crates\litewall-core\src\config.rs:L254: .ok_or_else(|| Error::new("unsupported config schema"))?;
+\crates\litewall-core\src\config.rs:L256: return Err(Error::new("unsupported config schema"));
+\crates\litewall-core\src\config.rs:L294: return Err(Error::new("unsupported wallpaper type"));
+\crates\litewall-core\src\host.rs:L7: Unsupported,
+\crates\litewall-core\src\host.rs:L26: return HostBackend::Unsupported;
+\crates\litewall-core\src\host.rs:L37: HostBackend::Unsupported
+\crates\litewall-core\src\host.rs:L41: backend_supported: bool,
+\crates\litewall-core\src\host.rs:L46: if !backend_supported {
+\crates\litewall-core\src\output_topology.rs:L26: pub supported: bool,
+\crates\litewall-core\src\output_topology.rs:L410: let mut supported = current.supported;
+\crates\litewall-core\src\output_topology.rs:L417: supported = false;
+\crates\litewall-core\src\output_topology.rs:L423: supported = false;
+\crates\litewall-core\src\output_topology.rs:L424: prior.supported = false;
+\crates\litewall-core\src\output_topology.rs:L427: snapshot[index].supported = supported;
+\crates\litewall-core\src\output_topology.rs:L549: if mapping.supported && poster_verified {
+\crates\litewall-core\src\presenters.rs:L286: return Busy::Unsupported;
+\crates\litewall-core\src\presenters.rs:L379: Unsupported,
+\crates\litewall-core\src\producer.rs:L50: /// This slice supports only freeze-all/follow-running shared suspension.
+\crates\litewall-core\src\radial.rs:L621: return Err(Error::new("unsupported radial schema"));
+\crates\litewall-core\src\start_menu.rs:L126: return Err(Error::new("unsupported start_menu schema"));
+\crates\litewall-core\src\status.rs:L43: if row.get("fallback_reason").and_then(Json::as_str) == Some("unsupported display") {
+\crates\litewall-core\src\status.rs:L44: return "Static fallback: unsupported display";
+\crates\litewall-core\src\taskbar.rs:L199: return Err(Error::new("unsupported taskbar schema"));
+\crates\litewall-core\src\taskbar.rs:L310: fn effective_style_supports_themes_and_ignores_start_menu() {
+\crates\litewall-core\src\updates.rs:L231: /// Supports both the compact Cloudflare Worker JSON (`version`, `url`, `notes`)
+\crates\litewall-core\src\updates.rs:L367: let cf = r####"{"version":"2.2.0","url":"https://github.com/HM-dev3/lite-wallpaper/releases/latest","notes":"### Performance update\nFaster shader load"}"####;
+\crates\litewall-core\src\updates.rs:L372: "https://github.com/HM-dev3/lite-wallpaper/releases/latest"
+\crates\litewall-core\src\updates.rs:L376: let gh = r#"{"tag_name":"v3.0.0","html_url":"https://github.com/HM-dev3/lite-wallpaper/releases/tag/v3.0.0","body":"\uFEFF## Wallpaper Engine 1.0 3.0.0\nAdaptive CPU Engine, Glass Taskbar, 31 Widgets & Smooth Crossfade!\n\n### Highlights\n- **Adaptive Engine:** Auto-scales GPU/CPU budget on older laptops.\n- **Smooth Crossfade:** Hardware transition between wallpapers (#9).\n- `WallpaperEngine1-3.0.0-Setup.exe` — Windows installer\n- See [CHANGELOG.md](https://github.com/HM-dev3/lite-wallpaper/blob/main/CHANGELOG.md) for more.","draft":false,"prerelease":false}"#;
+\crates\litewall-core\src\updates.rs:L396: let draft = r#"{"tag_name":"v2.9.0","html_url":"https://github.com/HM-dev3/lite-wallpaper/releases","draft":true}"#;
+\crates\litewall-core\src\updates.rs:L407: url: "https://github.com/HM-dev3/lite-wallpaper/releases/latest".into(),
+\crates\litewall-core\src\widgets.rs:L778: return Err(Error::new("unsupported widgets schema"));
+\crates\litewall-core\tests\model_tests.rs:L281: assert_eq!(owner.dispatch.busy(one), Busy::Unsupported);
+\crates\litewall-core\tests\model_tests.rs:L739: fn producer_supports_eight_outputs_and_gpu_key_completion() {
+\crates\litewall-core\tests\product_logic_tests.rs:L804: HostBackend::Unsupported
+\crates\litewall-core\tests\product_logic_tests.rs:L855: HostBackend::Unsupported
+\crates\litewall-core\tests\product_logic_tests.rs:L907: mapping.supported = true;
+\crates\litewall-core\tests\product_logic_tests.rs:L992: "https://example.com/support"
+\crates\litewall-core\tests\product_logic_tests.rs:L1104: // 3. OutputTopology keeps INVALID_HOST on unsupported/failed outputs
+\crates\litewall-core\tests\product_logic_tests.rs:L1117: let unsupported = OutputMapping {
+\crates\litewall-core\tests\product_logic_tests.rs:L1122: supported: false,
+\crates\litewall-core\tests\product_logic_tests.rs:L1126: assert!(topo.commit(ticket, &[unsupported], &mut ops, Some(101)));
+\crates\litewall-core\tests\product_logic_tests.rs:L1285: supported: true,
+\crates\litewall-core\tests\product_logic_tests.rs:L1346: supported: true,
+\crates\litewall-core\tests\product_logic_tests.rs:L1385: supported: true,
+\crates\litewall-core\tests\topology_tests.rs:L201: supported: true,
+\crates\litewall-core\tests\topology_tests.rs:L453: let mut unsupported = Fixture::new();
+\crates\litewall-core\tests\topology_tests.rs:L454: let mut unsupported_a = a.clone();
+\crates\litewall-core\tests\topology_tests.rs:L455: unsupported_a.supported = false;
+\crates\litewall-core\tests\topology_tests.rs:L456: assert!(unsupported.commit(&[unsupported_a, b.clone()]));
+\crates\litewall-core\tests\topology_tests.rs:L457: assert!(!unsupported.topology.outputs()[0].borrow().dynamic);
+\crates\litewall-core\tests\topology_tests.rs:L458: assert!(unsupported.topology.outputs()[1].borrow().dynamic);
+\crates\litewall-media\src\capability.rs:L14: D3D11CreateDevice, ID3D11Device, ID3D11VideoDevice, D3D11_CREATE_DEVICE_BGRA_SUPPORT,
+\crates\litewall-media\src\capability.rs:L15: D3D11_CREATE_DEVICE_VIDEO_SUPPORT, D3D11_SDK_VERSION, D3D11_VIDEO_DECODER_DESC,
+\crates\litewall-media\src\capability.rs:L35: pub fn is_supported_codec(codec: &GUID) -> bool {
+\crates\litewall-media\src\capability.rs:L71: "Unsupported codec"
+\crates\litewall-media\src\capability.rs:L76: /// DXGI samples establish playback support.
+\crates\litewall-media\src\capability.rs:L111: pub fn native_device_support(codec: &GUID, width: u32, height: u32, adapter_id: u64) -> bool {
+\crates\litewall-media\src\capability.rs:L143: D3D11_CREATE_DEVICE_VIDEO_SUPPORT,
+\crates\litewall-media\src\capability.rs:L162: let supported = match unsafe { video.CheckVideoDecoderFormat(&profile, DXGI_FORMAT_NV12) } {
+\crates\litewall-media\src\capability.rs:L163: Ok(supported) => supported,
+\crates\litewall-media\src\capability.rs:L166: if !supported.as_bool() {
+\crates\litewall-media\src\capability.rs:L178: pub fn sdr_transfer_supported(value: u32) -> bool {
+\crates\litewall-media\src\capability.rs:L188: pub fn sdr_primaries_supported(value: u32) -> bool {
+\crates\litewall-media\src\capability.rs:L195: pub fn sdr_matrix_supported(value: u32) -> bool {
+\crates\litewall-media\src\capability.rs:L201: pub fn sdr_nominal_range_supported(value: u32) -> bool {
+\crates\litewall-media\src\capability.rs:L221: pub fn rotation_supported(value: Option<u32>) -> bool {
+\crates\litewall-media\src\capability.rs:L229: if !is_supported_codec(&codec) {
+\crates\litewall-media\src\capability.rs:L230: return Err(Error::new("Unsupported native playback codec"));
+\crates\litewall-media\src\capability.rs:L257: return Err(Error::new("Interlaced video is unsupported"));
+\crates\litewall-media\src\capability.rs:L259: if !rotation_supported(unsafe { media_type.GetUINT32(&MF_MT_VIDEO_ROTATION) }.ok()) {
+\crates\litewall-media\src\capability.rs:L261: "Unsupported video rotation angle (only 0/90/180/270 supported)",
+\crates\litewall-media\src\capability.rs:L268: return Err(Error::new("Non-square pixels are unsupported"));
+\crates\litewall-media\src\capability.rs:L271: if !sdr_transfer_supported(value) {
+\crates\litewall-media\src\capability.rs:L273: "Unsupported HDR/transfer path; SDR (BT.709/sRGB) required",
+\crates\litewall-media\src\capability.rs:L278: if !sdr_primaries_supported(value) {
+\crates\litewall-media\src\capability.rs:L280: "Unsupported color primaries; SDR (BT.709/BT.601) required",
+\crates\litewall-media\src\capability.rs:L285: if !sdr_matrix_supported(value) {
+\crates\litewall-media\src\capability.rs:L287: "Unsupported color matrix; SDR (BT.709/BT.601) required",
+\crates\litewall-media\src\capability.rs:L292: if !sdr_nominal_range_supported(value) {
+\crates\litewall-media\src\capability.rs:L293: return Err(Error::new("Unsupported color range; SDR range required"));
+\crates\litewall-media\src\capability.rs:L302: 0xC00D36B4 => "Media Foundation does not support this file format.",
+\crates\litewall-media\src\capability.rs:L303: 0xC00D36C4 => "The file is corrupt or its container format is not supported.",
+\crates\litewall-media\src\capability.rs:L306: 0xC00D6D76 => "The display adapter or driver does not support hardware decoding for this file. Update the GPU driver or choose an H.264 copy.",
+\crates\litewall-media\src\capability.rs:L310: 0x887A0004 => "The display adapter or driver does not support a required video feature for this file.",
+\crates\litewall-media\src\capability.rs:L372: let supported = match unsafe { video.CheckVideoDecoderFormat(&profile, DXGI_FORMAT_NV12) } {
+\crates\litewall-media\src\capability.rs:L373: Ok(supported) => supported,
+\crates\litewall-media\src\capability.rs:L376: if !supported.as_bool() {
+\crates\litewall-media\src\capability.rs:L430: D3D11_CREATE_DEVICE_BGRA_SUPPORT | D3D11_CREATE_DEVICE_VIDEO_SUPPORT,
+\crates\litewall-media\src\capability.rs:L435: D3D11_CREATE_DEVICE_BGRA_SUPPORT,
+\crates\litewall-media\src\capability.rs:L440: crate::d3d::create_warp_d3d_device(D3D11_CREATE_DEVICE_BGRA_SUPPORT)
+\crates\litewall-media\src\capability.rs:L446: let supports_nv12_srv = crate::d3d::probe_nv12_srv(&device, level);
+\crates\litewall-media\src\capability.rs:L448: let supports_dcomp_nv12 = if is_warp {
+\crates\litewall-media\src\capability.rs:L461: supports_dcomp_nv12,
+\crates\litewall-media\src\capability.rs:L462: supports_nv12_srv,
+\crates\litewall-media\src\capability.rs:L523: fn supported_codecs_include_h264_hevc_av1_vp8_vp9() {
+\crates\litewall-media\src\capability.rs:L525: assert!(super::is_supported_codec(&MFVideoFormat_H264));
+\crates\litewall-media\src\capability.rs:L526: assert!(super::is_supported_codec(&MFVideoFormat_HEVC));
+\crates\litewall-media\src\capability.rs:L527: assert!(super::is_supported_codec(&MFVideoFormat_AV1));
+\crates\litewall-media\src\capability.rs:L528: assert!(super::is_supported_codec(&super::MF_VIDEO_FORMAT_VP80));
+\crates\litewall-media\src\capability.rs:L529: assert!(super::is_supported_codec(&super::MF_VIDEO_FORMAT_VP90));
+\crates\litewall-media\src\capability.rs:L530: assert!(!super::is_supported_codec(&MFVideoFormat_WMV3));
+\crates\litewall-media\src\capability.rs:L545: assert!(super::rotation_supported(angle), "{angle:?}");
+\crates\litewall-media\src\capability.rs:L548: assert!(!super::rotation_supported(bad), "{bad:?}");
+\crates\litewall-media\src\d3d.rs:L276: pub supports_nv12_srv: bool,
+\crates\litewall-media\src\d3d.rs:L277: pub supports_sw_nv12_planes: bool,
+\crates\litewall-media\src\d3d.rs:L278: pub supports_dcomp_nv12: bool,
+\crates\litewall-media\src\d3d.rs:L279: pub vp_nv12_supported: bool,
+\crates\litewall-media\src\d3d.rs:L281: pub vp_rotation_supported: bool,
+\crates\litewall-media\src\d3d.rs:L374: fn format_supports_sample(device: &ID3D11Device, fmt: windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT) -> bool {
+\crates\litewall-media\src\d3d.rs:L375: unsafe { device.CheckFormatSupport(fmt) }
+\crates\litewall-media\src\d3d.rs:L376: .is_ok_and(|sup| (sup & D3D11_FORMAT_SUPPORT_SHADER_SAMPLE.0 as u32) != 0)
+\crates\litewall-media\src\d3d.rs:L381: && format_supports_sample(device, DXGI_FORMAT_R8_UNORM)
+\crates\litewall-media\src\d3d.rs:L382: && format_supports_sample(device, DXGI_FORMAT_R8G8_UNORM)
+\crates\litewall-media\src\d3d.rs:L515: let supported = probe_dcomp_nv12(adapter, device, level);
+\crates\litewall-media\src\d3d.rs:L518: guard.insert(adapter_luid, supported);
+\crates\litewall-media\src\d3d.rs:L521: supported
+\crates\litewall-media\src\d3d.rs:L558: if (in_sup & D3D11_VIDEO_PROCESSOR_FORMAT_SUPPORT_INPUT.0 as u32) == 0
+\crates\litewall-media\src\d3d.rs:L559: || (out_sup & D3D11_VIDEO_PROCESSOR_FORMAT_SUPPORT_OUTPUT.0 as u32) == 0
+\crates\litewall-media\src\d3d.rs:L567: let rotation_supported =
+\crates\litewall-media\src\d3d.rs:L578: if filter_cap_supported(caps.FilterCaps, *filter)
+\crates\litewall-media\src\d3d.rs:L584: (true, filter_mask, rotation_supported)
+\crates\litewall-media\src\d3d.rs:L629: D3D11_CREATE_DEVICE_BGRA_SUPPORT | D3D11_CREATE_DEVICE_VIDEO_SUPPORT,
+\crates\litewall-media\src\d3d.rs:L632: create_d3d_device_for_adapter(&adapter_base, D3D11_CREATE_DEVICE_BGRA_SUPPORT)
+\crates\litewall-media\src\d3d.rs:L635: let warp = create_warp_d3d_device(D3D11_CREATE_DEVICE_BGRA_SUPPORT)?;
+\crates\litewall-media\src\d3d.rs:L678: let (vp_nv12_supported, vp_filter_mask, vp_rotation_supported) =
+\crates\litewall-media\src\d3d.rs:L697: let supports_sw_nv12_planes = probe_sw_nv12_planes(&device, feature_level);
+\crates\litewall-media\src\d3d.rs:L698: let supports_nv12_srv = probe_nv12_srv(&device, feature_level);
+\crates\litewall-media\src\d3d.rs:L699: let supports_dcomp_nv12 = if is_warp {
+\crates\litewall-media\src\d3d.rs:L718: supports_dcomp_nv12,
+\crates\litewall-media\src\d3d.rs:L719: supports_nv12_srv,
+\crates\litewall-media\src\d3d.rs:L739: supports_nv12_srv,
+\crates\litewall-media\src\d3d.rs:L740: supports_sw_nv12_planes,
+\crates\litewall-media\src\d3d.rs:L741: supports_dcomp_nv12,
+\crates\litewall-media\src\d3d.rs:L742: vp_nv12_supported,
+\crates\litewall-media\src\d3d.rs:L744: vp_rotation_supported,
+\crates\litewall-media\src\d3d.rs:L880: pub fn filter_cap_supported(filter_caps: u32, filter: D3D11_VIDEO_PROCESSOR_FILTER) -> bool {
+\crates\litewall-media\src\d3d.rs:L1555: pub rotation_supported: bool,
+\crates\litewall-media\src\d3d.rs:L1637: rotation_supported: true,
+\crates\litewall-media\src\d3d.rs:L1748: require(self.domain.supports_nv12_srv, "NV12 SRV unavailable")?;
+\crates\litewall-media\src\d3d.rs:L1985: || !self.domain.vp_nv12_supported
+\crates\litewall-media\src\d3d.rs:L1989: if format.rotation != 0 && !self.domain.vp_rotation_supported {
+\crates\litewall-media\src\d3d.rs:L2000: if self.transition_active() && (format.is_bgra || self.domain.supports_nv12_srv) {
+\crates\litewall-media\src\d3d.rs:L2008: && self.domain.supports_dcomp_nv12;
+\crates\litewall-media\src\d3d.rs:L2013: } else if format.is_bgra || self.domain.supports_nv12_srv {
+\crates\litewall-media\src\d3d.rs:L2231: self.rotation_supported = true;
+\crates\litewall-media\src\d3d.rs:L2276: self.rotation_supported = true;
+\crates\litewall-media\src\d3d.rs:L2333: "input format support",
+\crates\litewall-media\src\d3d.rs:L2337: "BGRA support",
+\crates\litewall-media\src\d3d.rs:L2340: input & D3D11_VIDEO_PROCESSOR_FORMAT_SUPPORT_INPUT.0 as u32 != 0
+\crates\litewall-media\src\d3d.rs:L2341: && output & D3D11_VIDEO_PROCESSOR_FORMAT_SUPPORT_OUTPUT.0 as u32 != 0,
+\crates\litewall-media\src\d3d.rs:L2372: self.rotation_supported =
+\crates\litewall-media\src\d3d.rs:L2384: if filter_cap_supported(caps.FilterCaps, *filter) {
+\crates\litewall-media\src\d3d.rs:L2421: if self.domain.supports_nv12_srv && self.prepare_shader(&format).is_ok() {
+\crates\litewall-media\src\d3d.rs:L2436: if format.is_bgra || self.domain.supports_nv12_srv {
+\crates\litewall-media\src\d3d.rs:L2551: let effective_rot = if self.rotation_supported {
+\crates\litewall-media\src\d3d.rs:L2566: if self.rotation_supported {
+\crates\litewall-media\src\d3d.rs:L3551: require(interlaced == 0, "interlaced decoded sample unsupported")?;
+\crates\litewall-media\src\d3d.rs:L3798: let hw_supported = unsafe {
+\crates\litewall-media\src\d3d.rs:L3803: if hw_supported {
+\crates\litewall-media\src\d3d.rs:L3827: capability::rotation_supported(Some(rotation)),
+\crates\litewall-media\src\d3d.rs:L3828: "unsupported video rotation angle",
+\crates\litewall-media\src\d3d.rs:L3871: capability::sdr_matrix_supported(value),
+\crates\litewall-media\src\d3d.rs:L3878: capability::sdr_nominal_range_supported(value),
+\crates\litewall-media\src\d3d.rs:L3885: capability::sdr_transfer_supported(value),
+\crates\litewall-media\src\d3d.rs:L3892: capability::sdr_primaries_supported(value),
+\crates\litewall-media\src\d3d.rs:L3907: domain.supports_dcomp_nv12 || domain.supports_nv12_srv || domain.video_device.is_some();
+\crates\litewall-media\src\d3d.rs:L3929: let sw_nv12_ok = if domain.supports_sw_nv12_planes && format.width >= 2 && format.height >= 2
+\crates\litewall-media\src\d3d.rs:L4110: if fmt_sup & D3D11_VIDEO_PROCESSOR_FORMAT_SUPPORT_INPUT.0 as u32 == 0 {
+\crates\litewall-media\src\d3d.rs:L4152: "at least one hardware adapter should support BGRA VideoProcessorInputView"
+\crates\litewall-media\src\d3d.rs:L4194: if domain.supports_nv12_srv {
+\crates\litewall-media\src\d3d.rs:L4273: assert!(super::filter_cap_supported(
+\crates\litewall-media\src\d3d.rs:L4277: assert!(!super::filter_cap_supported(
+\crates\litewall-media\src\d3d.rs:L4281: assert!(super::filter_cap_supported(
+\crates\litewall-media\src\d3d.rs:L4335: super::create_warp_d3d_device(D3D11_CREATE_DEVICE_BGRA_SUPPORT).expect("WARP D3D11");
+\crates\litewall-media\src\d3d.rs:L4428: super::create_warp_d3d_device(D3D11_CREATE_DEVICE_BGRA_SUPPORT).expect("WARP D3D11");
+\crates\litewall-media\src\session.rs:L1591: return Err(Error::new("at least one supported consumer"));
+\crates\litewall-media\src\session.rs:L4068: if self.dispatch.busy(identity) == litewall_core::presenters::Busy::Unsupported {
+\crates\litewall-media\src\session.rs:L5003: "visual_supported_mask",
+\crates\litewall-media\src\session.rs:L5222: return Err(Error::new("unsupported decoded format change"));
+\crates\litewall-runtime\src\controller.rs:L1961: let should_be_dynamic = target.mapping.supported
+\crates\litewall-runtime\src\controller.rs:L2547: if !mapping.supported {
+\crates\litewall-runtime\src\controller.rs:L2548: failures.push("output unsupported".into());
+\crates\litewall-runtime\src\controller.rs:L2550: if mapping.supported && target.poster_verified {
+\crates\litewall-runtime\src\controller.rs:L2767: "desktop host structure is not ready or unsupported".to_string()
+\crates\litewall-runtime\src\controller.rs:L2798: || lower.contains("unsupported decoded format")
+\crates\litewall-runtime\src\controller.rs:L2799: || lower.contains("unsupported format")
+\crates\litewall-runtime\src\controller.rs:L2913: if output.supported && !adapters.contains(&output.adapter) {
+\crates\litewall-runtime\src\controller.rs:L4348: unsupported_display: !target.mapping.supported,
+\crates\litewall-runtime\src\controller.rs:L4373: } else if !target.mapping.supported {
+\crates\litewall-runtime\src\controller.rs:L4374: "unsupported display".to_string()
+\crates\litewall-runtime\src\controller.rs:L4399: unsupported_display: false,
+\crates\litewall-runtime\src\controller.rs:L4462: litewall_core::host::HostBackend::Unsupported => "static",
+\crates\litewall-runtime\src\controller.rs:L6103: assert!(!Controller::is_transient_gpu_reason("unsupported codec"));
+\crates\litewall-runtime\src\controller.rs:L6124: "HDR / 10-bit video is unsupported"
+\crates\litewall-runtime\src\controller.rs:L6127: "Unsupported decoded format change"
+\crates\litewall-runtime\src\controller.rs:L6228: "desktop host structure is not ready or unsupported"
+\crates\litewall-ui\src\app.rs:L5: SOCIAL_BUTTON_BASE, SUPPORT_BUTTON, UPDATE_BUTTON, WALLPAPER_SOURCE_BASE, WHEEL_BUTTON,
+\crates\litewall-ui\src\app.rs:L11: use crate::social_links::{SocialLinks, WallpaperSources, SUPPORT_LINK};
+\crates\litewall-ui\src\app.rs:L1204: (Kind::Button, SUPPORT_LINK.label, SUPPORT_BUTTON),
+\crates\litewall-ui\src\app.rs:L1337: let widget = self.add(Kind::Button, link.name, SOCIAL_BUTTON_BASE + index as i32);
+\crates\litewall-ui\src\app.rs:L1346: if let Some(widget) = self.control_mut(SUPPORT_BUTTON) {
+\crates\litewall-ui\src\app.rs:L1347: widget.name = "Support Wallpaper Engine 1.0 (Buy Me a Coffee)".into();
+\crates\litewall-ui\src\app.rs:L1348: widget.hint = SUPPORT_LINK.subtitle.into();
+\crates\litewall-ui\src\app.rs:L1824: let sw = render::SUPPORT_PILL_W;
+\crates\litewall-ui\src\app.rs:L1832: let support_rect = Rect::new(sx, 17.0, sw, 26.0);
+\crates\litewall-ui\src\app.rs:L1834: let wheel_rect = Rect::new(support_rect.x - 8.0 - ww, 17.0, ww, 26.0);
+\crates\litewall-ui\src\app.rs:L1842: } else if placement.id == SUPPORT_BUTTON {
+\crates\litewall-ui\src\app.rs:L1844: placement.rect = support_rect;
+\crates\litewall-ui\src\app.rs:L1858: if let Some(widget) = self.controls.get_mut(&SUPPORT_BUTTON) {
+\crates\litewall-ui\src\app.rs:L1860: widget.rect = support_rect;
+\crates\litewall-ui\src\app.rs:L3795: items.push("All supported displays".into());
+\crates\litewall-ui\src\app.rs:L4022: let social_end = SOCIAL_BUTTON_BASE + SocialLinks::all.len() as i32;
+\crates\litewall-ui\src\app.rs:L4023: if (SOCIAL_BUTTON_BASE..social_end).contains(&widget.id) {
+\crates\litewall-ui\src\app.rs:L4024: if let Some(link) = SocialLinks::all.get((widget.id - SOCIAL_BUTTON_BASE) as usize) {
+\crates\litewall-ui\src\app.rs:L4043: if widget.id == SUPPORT_BUTTON {
+\crates\litewall-ui\src\app.rs:L4044: render::support_pill(&mut self.canvas, rect, &component);
+\crates\litewall-ui\src\app.rs:L6664: let social_end = SOCIAL_BUTTON_BASE + SocialLinks::all.len() as i32;
+\crates\litewall-ui\src\app.rs:L6665: if (SOCIAL_BUTTON_BASE..social_end).contains(&id) {
+\crates\litewall-ui\src\app.rs:L6666: if let Some(link) = SocialLinks::all.get((id - SOCIAL_BUTTON_BASE) as usize) {
+\crates\litewall-ui\src\app.rs:L6690: if id == SUPPORT_BUTTON {
+\crates\litewall-ui\src\app.rs:L6691: self.open_external(SUPPORT_LINK.url);
+\crates\litewall-ui\src\app.rs:L7866: let supported = |candidate: &Path| {
+\crates\litewall-ui\src\app.rs:L7909: if child.is_file() && supported(&child) {
+\crates\litewall-ui\src\app.rs:L7919: if candidate.is_file() && supported(candidate) {
+\crates\litewall-ui\src\app.rs:L7931: "Drop a supported video (.mp4, .mkv, .webm), GIF, or image file.".into();
+\crates\litewall-ui\src\app.rs:L9164: && plan.bool_field("target_device_supported") == Some(true)
+\crates\litewall-ui\src\app.rs:L9945: by_id.insert(SOCIAL_BUTTON_BASE + index, Kind::Button);
+\crates\litewall-ui\src\app.rs:L10017: SUPPORT_BUTTON,
+\crates\litewall-ui\src\app.rs:L10103: .chain((0..SocialLinks::all.len() as i32).map(|i| SOCIAL_BUTTON_BASE + i))
+\crates\litewall-ui\src\layout.rs:L3: use crate::social_links::{SocialLinks, WallpaperSources};
+\crates\litewall-ui\src\layout.rs:L83: pub const SOCIAL_BUTTON_BASE: i32 = 300;
+\crates\litewall-ui\src\layout.rs:L86: pub const SUPPORT_BUTTON: i32 = 296;
+\crates\litewall-ui\src\layout.rs:L201: // Visible App Wheel button, Support (Buy Me a Coffee) button & optional glowing update badge in top header
+\crates\litewall-ui\src\layout.rs:L211: SUPPORT_BUTTON,
+\crates\litewall-ui\src\layout.rs:L759: SOCIAL_BUTTON_BASE + index as i32,
+\crates\litewall-ui\src\main.rs:L10: mod social_links;
+\crates\litewall-ui\src\media_jobs.rs:L462: return Err(Error::new("Preview supports up to an 8K pixel budget"));
+\crates\litewall-ui\src\media_jobs.rs:L590: "Unsupported"
+\crates\litewall-ui\src\media_jobs.rs:L714: return Err(Error::new("Rotated-source optimization is unsupported"));
+\crates\litewall-ui\src\media_jobs.rs:L729: return Err(Error::new("HDR optimization is not supported"));
+\crates\litewall-ui\src\media_jobs.rs:L800: let mut device_ok = capability::native_device_support(&MFVideoFormat_H264, tw, th, adapter);
+\crates\litewall-ui\src\media_jobs.rs:L810: device_ok = capability::native_device_support(&MFVideoFormat_H264, tw, th, adapter);
+\crates\litewall-ui\src\media_jobs.rs:L817: .set("target_device_supported", device_ok)
+\crates\litewall-ui\src\media_jobs.rs:L819: "source_device_supported",
+\crates\litewall-ui\src\media_jobs.rs:L820: capability::native_device_support(&codec, coded_width, coded_height, adapter),
+\crates\litewall-ui\src\media_jobs.rs:L860: && plan.bool_field("source_device_supported").unwrap_or(false)
+\crates\litewall-ui\src\media_jobs.rs:L883: "No supported target decoder"
+\crates\litewall-ui\src\media_jobs.rs:L992: if expected.bool_field("target_device_supported") != Some(true) {
+\crates\litewall-ui\src\media_jobs.rs:L994: "Selected adapter lacks a supported H.264 decoder; no useful native target is available",
+\crates\litewall-ui\src\render.rs:L11: use crate::social_links::{SocialLink, SocialPlatform, WallpaperSource};
+\crates\litewall-ui\src\render.rs:L763: let support_reserve = SUPPORT_PILL_W + 10.0;
+\crates\litewall-ui\src\render.rs:L774: (header_right - s.center.x - pill_w - wheel_reserve - support_reserve - update_reserve - 12.0)
+\crates\litewall-ui\src\render.rs:L810: pub const SUPPORT_PILL_W: f32 = 104.0;
+\crates\litewall-ui\src\render.rs:L868: pub fn support_pill(c: &mut Canvas, r: Rect, v: &Component) {
+\crates\litewall-ui\src\render.rs:L897: "Support ↗",
+\crates\litewall-ui\src\render.rs:L1262: "The file is missing, moved, or unsupported."
+\crates\litewall-ui\src\social_links.rs:L32: pub struct SupportLink {
+\crates\litewall-ui\src\social_links.rs:L39: pub const SUPPORT_LINK: SupportLink = SupportLink {
+\crates\litewall-ui\src\social_links.rs:L40: name: "Support Wallpaper Engine 1.0",
+\crates\litewall-ui\src\social_links.rs:L41: label: "Support",
+\crates\litewall-ui\src\social_links.rs:L73: subtitle: "@HM-dev3",
+\crates\litewall-ui\src\social_links.rs:L79: subtitle: "@hasib_on",
+\crates\litewall-ui\src\social_links.rs:L85: subtitle: "@hasib_on",
+\crates\litewall-ui\src\social_links.rs:L91: subtitle: "@hasib_on_",
+\crates\litewall-ui\src\social_links.rs:L97: subtitle: "@hasib_on",
+\crates\litewall-ui\src\social_links.rs:L120: ("GitHub", "@HM-dev3", ""),
+\crates\litewall-ui\src\social_links.rs:L121: ("Telegram", "@hasib_on", ""),
+\crates\litewall-ui\src\social_links.rs:L122: ("X", "@hasib_on", ""),
+\crates\litewall-ui\src\social_links.rs:L125: "@hasib_on_",
+\crates\litewall-ui\src\social_links.rs:L128: ("TikTok", "@hasib_on", ""),
+\crates\litewall-ui\src\social_links.rs:L200: fn support_link_is_exact_safe_and_separate_from_social_links() {
+\crates\litewall-ui\src\social_links.rs:L201: use super::SUPPORT_LINK;
+\crates\litewall-ui\src\social_links.rs:L202: assert_eq!(SUPPORT_LINK.url, "");
+\crates\litewall-ui\src\social_links.rs:L203: assert!(litewall_core::build::safe_link(SUPPORT_LINK.url));
+\crates\litewall-ui\src\social_links.rs:L204: assert!(!SocialLinks::all.iter().any(|link| link.url == SUPPORT_LINK.url));
+\crates\litewall-win\src\desktop.rs:L78: self.backend != HostBackend::Unsupported,
+\crates\litewall-win\src\desktop.rs:L96: HostBackend::Unsupported => "unsupported",
+\crates\litewall-win\src\desktop.rs:L470: let shell_kind = image.as_deref().and_then(supported_shell_process);
+\crates\litewall-win\src\desktop.rs:L578: topology.backend == HostBackend::Unsupported && (!covers || worker.0.is_null());
+\crates\litewall-win\src\desktop.rs:L582: HostBackend::Unsupported => "UnknownDesktop",
+\crates\litewall-win\src\desktop.rs:L592: "desktop host structure is not ready or unsupported"
+\crates\litewall-win\src\desktop.rs:L752: self.hwnd.0.is_null() && topology.qualified() && output.supported,
+\crates\litewall-win\src\desktop.rs:L1041: fn supported_shell_process(image_path: &str) -> Option<&'static str> {
+\crates\litewall-win\src\desktop.rs:L1195: cover, is_desktop_shell_overlay, is_non_app_toolwindow, supported_shell_process,
+\crates\litewall-win\src\desktop.rs:L1237: fn supported_shell_process_accepts_explorer_and_rustyfiles() {
+\crates\litewall-win\src\desktop.rs:L1239: supported_shell_process(r"C:\Windows\explorer.exe"),
+\crates\litewall-win\src\desktop.rs:L1243: supported_shell_process(r"C:\Program Files\RustyFiles\RustyFiles.EXE"),
+\crates\litewall-win\src\desktop.rs:L1246: assert_eq!(supported_shell_process(r"C:\Windows\System32\cmd.exe"), None);
+\crates\litewall-win\src\desktop.rs:L1247: assert_eq!(supported_shell_process(""), None);
+\crates\litewall-win\src\mapping.rs:L94: // ERROR_NOT_SUPPORTED (50) or ERROR_INVALID_PARAMETER (87); those outputs
+\crates\litewall-win\src\mapping.rs:L95: // do not support HDR.
+\crates\litewall-win\src\mapping.rs:L472: output.supported = shell.qualified() && output.adapter != 0;
+\crates\litewall-win\src\mapping.rs:L482: result[index].supported = false;
+\crates\litewall-win\src\mapping.rs:L483: result[prior].supported = false;
+\crates\litewall-win\src\qos.rs:L51: pub fn unsupported() -> Self {
+\crates\litewall-win\src\qos.rs:L103: .set("supported", self.capable)
+\crates\litewall-win\src\start_menu.rs:L3: //! Gracefully reports unsupported on Windows 10 (`< 22000`) with zero errors.
+\crates\litewall-win\src\updates.rs:L71: return Err(Error::new("unsupported update URL scheme"));
+=== SOCIAL_LINKS.RS ===
+//! Central, immutable registry for the official social profiles.
+//!
+//! This is the single source of truth for profile names, handles and URLs.
+//! The UI maps `platform` to a monochrome icon; the registry stores no icons.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SocialPlatform {
+    Github,
+    Telegram,
+    X,
+    Instagram,
+    Tiktok,
+    Facebook,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SocialLink {
+    pub platform: SocialPlatform,
+    pub name: &'static str,
+    pub subtitle: &'static str,
+    pub url: &'static str,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WallpaperSource {
+    pub name: &'static str,
+    pub subtitle: &'static str,
+    pub url: &'static str,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SupportLink {
+    pub name: &'static str,
+    pub label: &'static str,
+    pub subtitle: &'static str,
+    pub url: &'static str,
+}
+
+pub const SUPPORT_LINK: SupportLink = SupportLink {
+    name: "Support Wallpaper Engine 1.0",
+    label: "Support",
+    subtitle: "Offline Build",
+    url: "",
+};
+
+pub struct WallpaperSources;
+
+impl WallpaperSources {
+    #[allow(non_upper_case_globals)]
+    pub const all: [WallpaperSource; 2] = [
+        WallpaperSource {
+            name: "WallpaperWaves",
+            subtitle: "wallpaperwaves.com",
+            url: "https://wallpaperwaves.com/",
+        },
+        WallpaperSource {
+            name: "MotionBGs",
+            subtitle: "motionbgs.com",
+            url: "https://motionbgs.com/",
+        },
+    ];
+}
+
+pub struct SocialLinks;
+
+impl SocialLinks {
+    // Kept as `all` to match the requested registry API; the array is immutable.
+    #[allow(non_upper_case_globals)]
+    pub const all: [SocialLink; 6] = [
+        SocialLink {
+            platform: SocialPlatform::Github,
+            name: "GitHub",
+            subtitle: "@HM-dev3",
+            url: "",
+        },
+        SocialLink {
+            platform: SocialPlatform::Telegram,
+            name: "Telegram",
+            subtitle: "@hasib_on",
+            url: "",
+        },
+        SocialLink {
+            platform: SocialPlatform::X,
+            name: "X",
+            subtitle: "@hasib_on",
+            url: "",
+        },
+        SocialLink {
+            platform: SocialPlatform::Instagram,
+            name: "Instagram",
+            subtitle: "@hasib_on_",
+            url: "",
+        },
+        SocialLink {
+            platform: SocialPlatform::Tiktok,
+            name: "TikTok",
+            subtitle: "@hasib_on",
+            url: "",
+        },
+        SocialLink {
+            platform: SocialPlatform::Facebook,
+            name: "Facebook",
+            subtitle: "Facebook",
+            url: "",
+        },
+    ];
+
+    #[cfg(test)]
+    pub fn find(platform: SocialPlatform) -> Option<&'static SocialLink> {
+        Self::all.iter().find(|link| link.platform == platform)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{SocialLink, SocialLinks, SocialPlatform};
+
+    fn expected() -> [(&'static str, &'static str, &'static str); 6] {
+        [
+            ("GitHub", "@HM-dev3", ""),
+            ("Telegram", "@hasib_on", ""),
+            ("X", "@hasib_on", ""),
+            (
+                "Instagram",
+                "@hasib_on_",
+                "",
+            ),
+            ("TikTok", "@hasib_on", ""),
+            (
+                "Facebook",
+                "Facebook",
+                "",
+            ),
+        ]
+    }
+
+    #[test]
+    fn registry_has_all_six_profiles_in_order_with_exact_data() {
+        assert_eq!(SocialLinks::all.len(), 6);
+        for (index, (name, subtitle, url)) in expected().into_iter().enumerate() {
+            let link = SocialLinks::all[index];
+            assert_eq!(link.name, name);
+            assert_eq!(link.subtitle, subtitle);
+            assert_eq!(link.url, url);
+        }
+    }
+
+    #[test]
+    fn registry_is_immutable_by_construction_and_find_is_consistent() {
+        // The registry is a const array of Copy values; there is no mutable
+        // global or setter. A local copy can be inspected without changing it.
+        let copy: [SocialLink; 6] = SocialLinks::all;
+        assert_eq!(copy, SocialLinks::all);
+        for link in SocialLinks::all {
+            assert_eq!(SocialLinks::find(link.platform), Some(&link));
+        }
+    }
+
+    #[test]
+    fn profile_urls_are_unique() {
+        let mut urls = SocialLinks::all.map(|link| link.url);
+        urls.sort_unstable();
+        for pair in urls.windows(2) {
+            assert_ne!(pair[0], pair[1]);
+        }
+    }
+
+    #[test]
+    fn every_profile_url_passes_the_external_link_guard() {
+        for link in SocialLinks::all {
+            assert!(litewall_core::build::safe_link(link.url), "{}", link.url);
+        }
+    }
+
+    #[test]
+    fn instagram_query_parameter_is_preserved_exactly() {
+        let link = SocialLinks::find(SocialPlatform::Instagram).expect("instagram");
+        assert_eq!(
+            link.url,
+            ""
+        );
+    }
+
+    #[test]
+    fn wallpaper_download_sources_are_exact_and_safe() {
+        use super::WallpaperSources;
+        assert_eq!(WallpaperSources::all.len(), 2);
+        assert_eq!(
+            WallpaperSources::all[0].url,
+            "https://wallpaperwaves.com/"
+        );
+        assert_eq!(WallpaperSources::all[1].url, "https://motionbgs.com/");
+        for src in WallpaperSources::all {
+            assert!(litewall_core::build::safe_link(src.url), "{}", src.url);
+        }
+        assert_ne!(WallpaperSources::all[0].url, WallpaperSources::all[1].url);
+    }
+
+    #[test]
+    fn support_link_is_exact_safe_and_separate_from_social_links() {
+        use super::SUPPORT_LINK;
+        assert_eq!(SUPPORT_LINK.url, "");
+        assert!(litewall_core::build::safe_link(SUPPORT_LINK.url));
+        assert!(!SocialLinks::all.iter().any(|link| link.url == SUPPORT_LINK.url));
+    }
+}
+=== NITROSENSE ===
+NitroSense | ULICTekInc.NitroSenseforNotebook_nt9dgb7efx6bt!NitroSense

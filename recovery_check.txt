@@ -1,0 +1,109 @@
+﻿=== 1. GIT LAST 5 COMMITS ===
+5d27927 | 2026-12-18 20:24:25 +0500 | Fix RustyFiles desktop compatibility (#10) and radial wheel auto-hide (#11)
+81a568c | 2026-12-18 03:46:01 +0500 | chore: fix Rust 1.100 clippy warnings for Windows CI
+3a75896 | 2026-12-18 03:29:42 +0500 | feat: release Lite Wallpaper 3.0.0 ΓÇö adaptive engine, desktop tools, 31 widgets, crossfade & all fixes
+65567db | 2026-12-10 17:57:55 +0500 | docs: make the Buy Me a Coffee support banner larger and more visible
+7959b3e | 2026-12-10 17:55:12 +0500 | docs: add Buy Me a Coffee support button and FUNDING.yml
+
+=== 2. GIT STATUS ===
+?? apply_hang.txt
+?? apply_root.txt
+?? arch_inspect.txt
+?? audit.txt
+?? bugs_trace.txt
+?? build1.ps1
+?? build2.ps1
+?? build3.ps1
+?? build3_scan.txt
+?? build4.ps1
+?? build4_scan.txt
+?? build4a.ps1
+?? build5.ps1
+?? cleanup_scan.txt
+?? code_inspect.txt
+?? crates/litewall-win/src/app_icons.rs
+?? crates/litewall-win/src/desktop_icons.rs
+?? crates/litewall-win/src/drag_wheel.rs
+?? crates/litewall-win/src/mac_dock.rs
+?? crates/litewall-win/src/search_hub.rs
+?? crates/litewall-win/src/smart_hud.rs
+?? debug_scan.txt
+?? final_diag.txt
+?? finish_build.ps1
+?? fix_build1.ps1
+?? fix_build2.ps1
+?? fix_fullscreen_blend.ps1
+?? fix_search_now.ps1
+?? fix_search_replace.ps1
+?? fix_theme_taskbar.ps1
+?? full_app_audit.txt
+?? lag_trace.txt
+?? last_two_blocks.txt
+?? minimize_bug.txt
+?? prep_build2.ps1
+?? preview_stuck.txt
+?? recheck_final.txt
+?? recovery_check.txt
+?? refine_prism_overglow.ps1
+?? repair_step1.ps1
+?? repair_step2a.ps1
+?? set_video_trace.txt
+?? spin_final_clue.txt
+?? spin_loop_exact.txt
+?? spin_pinpoint.txt
+?? splice_points.txt
+?? step2.ps1
+?? step2_full_scan.txt
+?? step2_sources.txt
+?? step2b.ps1
+?? step2b_scan.txt
+?? step3.ps1
+?? theme_and_layouts.ps1
+?? ui_engine_scan.txt
+?? widget_truth.txt
+?? widgets_trace.txt
+
+=== 3. REPO PS1 SCRIPTS ===
+
+Name                      LastWriteTime      
+----                      -------------      
+build1.ps1                20-12-2026 01:11:21
+build2.ps1                20-12-2026 01:27:14
+build3.ps1                20-12-2026 01:53:28
+build4.ps1                20-12-2026 02:19:45
+build4a.ps1               20-12-2026 13:16:34
+build5.ps1                20-12-2026 13:35:55
+finish_build.ps1          20-12-2026 16:21:15
+fix_build1.ps1            20-12-2026 01:13:32
+fix_build2.ps1            20-12-2026 01:33:00
+fix_fullscreen_blend.ps1  20-12-2026 14:32:33
+fix_search_now.ps1        20-12-2026 15:23:00
+fix_search_replace.ps1    20-12-2026 15:35:01
+fix_theme_taskbar.ps1     20-12-2026 15:52:06
+prep_build2.ps1           20-12-2026 01:20:34
+refine_prism_overglow.ps1 20-12-2026 16:08:06
+repair_step1.ps1          20-12-2026 13:53:37
+repair_step2a.ps1         20-12-2026 14:15:53
+step2.ps1                 20-12-2026 00:16:41
+step2b.ps1                20-12-2026 15:44:19
+step3.ps1                 20-12-2026 00:18:28
+theme_and_layouts.ps1     20-12-2026 16:02:39
+
+
+
+=== 4. EXISTING WALLPAPERENGINE1 EXE COPIES ===
+
+FullName                                                              Length LastWriteTime      
+--------                                                              ------ -------------      
+C:\Apps\WallpaperEngine1\WallpaperEngine1.exe                        1768960 21-12-2026 23:42:00
+C:\Apps\WallpaperEngine1\WallpaperEngine1.Runtime.exe                2514944 21-12-2026 23:42:00
+C:\dev\wallpaper-engine-1\target\release\WallpaperEngine1.exe        1768960 21-12-2026 23:42:00
+C:\dev\wallpaper-engine-1\target\release\WallpaperEngine1Runtime.exe 2514944 21-12-2026 23:42:00
+
+
+
+=== 5. EDITOR LOCAL HISTORY (app.rs / ipc.rs) ===
+
+=== 6. RESTORED CONFIG.JSON ===
+{"active":true,"fit":"fill","monitor_mode":"per-monitor","path":"C:\\Users\\lords\\Downloads\\6c25730cdf4e29e4f2f06f523d274eca_720w.mp4","poster":"C:\\Users\\lords\\OneDrive\\Pictures\\WallpaperEngine1\\poster-{9B3C0897-7A51-4D3C-8935-AE43BB55E77C}.png","schema":1,"settings":{"audio":{"auto_mute_fullscreen":true,"auto_mute_other_audio":true,"muted":true,"volume":50},"behavior":{"adaptive_mode":"eco","covered":"pause","focus":"keep","fullscreen":"release","hotkeys":true,"pause_apps":["code.exe","devenv.exe","obs64.exe"],"power":"pause","transition_ms":500},"fps_cap":0,"speed":1,"visual":{"brightness":-3,"contrast":0,"hue":0,"saturation":0,"sharpness":0}},"type":"video"}
+
